@@ -1,0 +1,404 @@
+{% load tz %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if is_zip %}ZIP Contents{% else %}Document Details{% endif %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            background: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 2rem 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+        }
+
+        .header-section {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1a202c;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .template-badge {
+            background: #f3f4f6;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            color: #4b5563;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .stats {
+            text-align: right;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .action-bar {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        thead th {
+            padding: 1.25rem 1rem;
+            text-align: left;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e5e7eb;
+            transition: all 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody td {
+            padding: 1.25rem 1rem;
+            vertical-align: middle;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .file-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #1a202c;
+            font-size: 0.9375rem;
+        }
+
+        .file-meta {
+            font-size: 0.8125rem;
+            color: #6b7280;
+            margin-top: 0.125rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 0.5rem;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            text-decoration: none;
+        }
+
+        .btn-view {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-view:hover {
+            background: #4338ca;
+            transform: scale(1.1);
+        }
+
+        .btn-download {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #059669;
+            transform: scale(1.1);
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+
+        .btn-back, .btn-download-all, .btn-delete-all {
+            padding: 0.875rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-back {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .btn-download-all {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-download-all:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .btn-delete-all {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-delete-all:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>
+                        <div class="header-icon">
+                            <i class="bi bi-{% if is_zip %}file-zip{% else %}file-earmark-word{% endif %}"></i>
+                        </div>
+                        {% if is_zip %}ZIP Archive Contents{% else %}Document Details{% endif %}
+                    </h1>
+                    <div class="template-badge">
+                        <i class="bi bi-file-text"></i> {{ doc.template.name }}
+                    </div>
+                </div>
+                <div class="stats">
+                    <div class="stat-number">{{ doc.row_count }}</div>
+                    <div class="stat-label">DOCUMENT{% if doc.row_count > 1 %}S{% endif %}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <a href="{% url 'merge_history' %}?template={{ filter_template_id }}" class="btn-back">
+                <i class="bi bi-arrow-left"></i>
+                Back to History
+            </a>
+            <a href="{% url 'download_merged_document' doc.id %}" class="btn-download-all">
+                <i class="bi bi-download"></i>
+                Download {% if is_zip %}All{% else %}Document{% endif %}
+            </a>
+            <form method="POST" action="{% url 'delete_merged_document' doc.id %}" style="display: inline;"
+                  onsubmit="return confirm('Delete permanently?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-delete-all">
+                    <i class="bi bi-trash"></i>
+                    Delete
+                </button>
+            </form>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Content -->
+        {% if is_zip %}
+            <!-- ZIP File List -->
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 55%;">FILE NAME</th>
+                            <th style="width: 15%;">SIZE</th>
+                            <th style="width: 30%; text-align: right;">ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in zip_files %}
+                            <tr>
+                                <td>
+                                    <div class="file-info">
+                                        <div class="file-icon">
+                                            <i class="bi bi-file-earmark-word"></i>
+                                        </div>
+                                        <div class="file-details">
+                                            <div class="file-name">{{ file.name }}</div>
+                                            <div class="file-meta">Document {{ forloop.counter }} of {{ zip_files|length }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span style="color: #4b5563; font-weight: 600;">{{ file.size|filesizeformat }}</span>
+                                </td>
+                                <td>
+                                    <div class="actions">
+                                        <a href="{% url 'view_individual_file' doc.id file.index %}" class="btn-icon btn-view" title="View">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="{% url 'download_individual_file' doc.id file.index %}" class="btn-icon btn-download" title="Download">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        <form method="POST" action="{% url 'delete_individual_file' doc.id file.index %}" style="display: inline;"
+                                              onsubmit="return confirm('Delete {{ file.name }}?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn-icon btn-delete" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <!-- Single Document Fields -->
+            <div style="background: white; border-radius: 1rem; padding: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 1.5rem;">
+                    {% for field in doc.fields.all %}
+                        <div style="background: #f7fafc; padding: 1.25rem; border-radius: 0.75rem; border-left: 4px solid #667eea;">
+                            <div style="font-weight: 700; color: #2d3748; font-size: 0.875rem; text-transform: uppercase; margin-bottom: 0.5rem;">
+                                <i class="bi bi-tag-fill" style="color: #667eea;"></i>
+                                {{ field.name }}
+                            </div>
+                            <div style="color: #4a5568; font-size: 1rem;">
+                                {{ field.value|default:"—" }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

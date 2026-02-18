@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard - Mail Merge App</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+        }
+
+        .navbar {
+            background-color: #007bff;
+            padding: 15px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+        }
+
+        .container {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .card-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            width: 220px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);    
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card a {
+            display: block;
+            padding: 8px;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: auto;   /* This pushes button to bottom */
+        }
+
+        .card a:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div>
+        <strong>Mail Merge App</strong>
+    </div>
+    <div>
+        Welcome, {{ request.user.username }}
+        <a href="{% url 'logout' %}">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <h2>Dashboard</h2>
+    <p>Manage your templates and generate documents easily.</p>
+
+    <div class="card-container">
+
+        <div class="card">
+            <h3>Upload Template</h3>
+            <p>Upload your .docx template file.</p>
+            <a href="{% url 'upload_template' %}">Upload</a>
+        </div>
+
+        <div class="card">
+            <h3>Existing Template</h3>
+            <p>Checkout the existing templates for merging.</p>
+            <a href="{% url 'existing_template' %}">View</a>
+        </div>
+
+        <div class="card">
+            <h3>Overview</h3>
+            <p>Review applicatin usage and report</p>
+            <a href="#">open</a>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

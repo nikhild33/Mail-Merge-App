@@ -1,0 +1,16 @@
+<h2 class="title">Upload Template</h2>
+
+<!-- Warning Box (hidden initially) -->
+<div id="warningBox" class="warning hidden">
+   ⚠ Please upload a .docx file only!
+</div>
+
+<form method="post" enctype="multipart/form-data" 
+      action="{% url 'upload_template' %}" 
+      onsubmit="return validateTemplateUpload()">
+
+  {% csrf_token %}
+  {{ form.as_p }}
+
+  <button class="btn-primary" type="submit">Upload</button>
+</form>

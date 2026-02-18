@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Templates Dashboard</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .subtitle {
+            margin-bottom: 15px;
+        }
+
+        .template-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .template-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .actions a {
+            margin-left: 10px;
+            text-decoration: none;
+        }
+
+        .btn-small {
+            padding: 6px 10px;
+            border-radius: 5px;
+            background: #3498db;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+        }
+
+        /* Popup Style */
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .popup-box {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 300px;
+            text-align: center;
+        }
+
+        .popup-buttons {
+            margin-top: 15px;
+        }
+
+        .popup-buttons button {
+            padding: 6px 12px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .confirm-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .cancel-btn {
+            background: #95a5a6;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<h3 class="subtitle">Existing Templates</h3>
+
+<ul class="template-list">
+    {% for t in templates %}
+    <li class="template-item">
+        {{ t.name|default:t.file.name }}
+
+        <div class="actions">
+            <a class="btn-small" href="{% url 'fill_fields' t.id %}">Use Template</a>
+            <a class="btn-small" href="{% url 'merge_history' %}?template={{ t.id }}">Merge History</a>
+
+            <a class="btn-small delete-btn"
+               href="#"
+               onclick="openDeletePopup('{% url 'delete_template' t.id %}')">
+                <i class="fa-solid fa-trash"></i>
+            </a>
+        </div>
+    </li>
+    {% empty %}
+    <li>No templates uploaded yet.</li>
+    {% endfor %}
+</ul>
+
+<!-- DELETE POPUP -->
+<div class="popup-overlay" id="deletePopup">
+    <div class="popup-box">
+        <h3>Delete Template?</h3>
+        <p>Are you sure you want to delete this template?</p>
+
+        <div class="popup-buttons">
+            <button class="confirm-btn" onclick="confirmDelete()">Yes, Delete</button>
+            <button class="cancel-btn" onclick="closeDeletePopup()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let deleteUrl = "";
+
+    function openDeletePopup(url) {
+        deleteUrl = url;
+        document.getElementById("deletePopup").style.display = "flex";
+    }
+
+    function closeDeletePopup() {
+        document.getElementById("deletePopup").style.display = "none";
+    }
+
+    function confirmDelete() {
+        window.location.href = deleteUrl;
+    }
+</script>
+
+</body>
+</html>
