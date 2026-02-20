@@ -91,6 +91,124 @@
             font-weight: 600;
         }
 
+        /* Search Filter Section */
+        .search-section {
+            background: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .search-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .search-title i {
+            color: #667eea;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .search-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .search-select, .search-input {
+            width: 100%;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.9375rem;
+            transition: all 0.2s;
+        }
+
+        .search-select:focus, .search-input:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-search {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-clear {
+            background: #6b7280;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-clear:hover {
+            background: #4b5563;
+            color: white;
+        }
+
+        .active-filter {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .active-filter-text {
+            font-size: 0.875rem;
+            color: #92400e;
+        }
+
         /* Table Container */
         .table-container {
             background: white;
@@ -352,6 +470,24 @@
             .stats {
                 text-align: center;
             }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .search-group {
+                width: 100%;
+            }
+
+            .search-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            .btn-search, .btn-clear {
+                width: 100%;
+                justify-content: center;
+            }
         }
     </style>
 </head>
@@ -375,10 +511,71 @@
                 </div>
                 <div class="stats">
                     <div class="stat-number">{{ total_files }}</div>
-                        <div class="stat-label">TOTAL FILES</div>
+                    <div class="stat-label">TOTAL FILES</div>
                 </div>
             </div>
         </div>
+
+        <!-- Search Filter Section -->
+        {% if available_fields %}
+        <div class="search-section">
+            <div class="search-title">
+                <i class="bi bi-funnel"></i>
+                Filter by Field Value
+            </div>
+            <form method="GET" action="{% url 'merge_history' %}" class="search-form">
+                {% if template %}
+                    <input type="hidden" name="template" value="{{ template.id }}">
+                {% endif %}
+                
+                <div class="search-group">
+                    <label class="search-label">Select Field</label>
+                    <select name="search_field" class="search-select" required>
+                        <option value="">Choose a field...</option>
+                        {% for field in available_fields %}
+                            <option value="{{ field }}" {% if search_field == field %}selected{% endif %}>
+                                {{ field }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="search-group">
+                    <label class="search-label">Search Value</label>
+                    <input 
+                        type="text" 
+                        name="search_value" 
+                        class="search-input" 
+                        placeholder="Enter value to search..."
+                        value="{{ search_value|default:'' }}"
+                        required
+                    >
+                </div>
+
+                <div class="search-buttons">
+                    <button type="submit" class="btn-search">
+                        <i class="bi bi-search"></i>
+                        Search
+                    </button>
+                    {% if search_field or search_value %}
+                        <a href="{% url 'merge_history' %}{% if template %}?template={{ template.id }}{% endif %}" class="btn-clear">
+                            <i class="bi bi-x-circle"></i>
+                            Clear
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+
+            {% if search_field and search_value %}
+                <div class="active-filter">
+                    <span class="active-filter-text">
+                        <i class="bi bi-filter-circle-fill"></i>
+                        Showing documents where <strong>{{ search_field }}</strong> contains "<strong>{{ search_value }}</strong>"
+                    </span>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
 
         <!-- Messages -->
         {% if messages %}
@@ -483,18 +680,33 @@
                 <div class="empty-icon">
                     <i class="bi bi-inbox"></i>
                 </div>
-                <h2 class="empty-title">No Documents Yet</h2>
+                <h2 class="empty-title">
+                    {% if search_field and search_value %}
+                        No Matching Documents
+                    {% else %}
+                        No Documents Yet
+                    {% endif %}
+                </h2>
                 <p class="empty-text">
-                    {% if template %}
+                    {% if search_field and search_value %}
+                        No documents found with {{ search_field }} containing "{{ search_value }}". Try a different search.
+                    {% elif template %}
                         This template hasn't been used to generate any documents.
                     {% else %}
                         Start creating merged documents from your templates.
                     {% endif %}
                 </p>
-                <a href="{% url 'existing_template' %}" class="btn-primary-lg">
-                    <i class="bi bi-file-earmark-text"></i>
-                    Browse Templates
-                </a>
+                {% if search_field and search_value %}
+                    <a href="{% url 'merge_history' %}{% if template %}?template={{ template.id }}{% endif %}" class="btn-primary-lg">
+                        <i class="bi bi-x-circle"></i>
+                        Clear Search
+                    </a>
+                {% else %}
+                    <a href="{% url 'existing_template' %}" class="btn-primary-lg">
+                        <i class="bi bi-file-earmark-text"></i>
+                        Browse Templates
+                    </a>
+                {% endif %}
             </div>
         {% endif %}
 

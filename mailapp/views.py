@@ -3,10 +3,12 @@ from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
-from .forms import RegisterForm, TemplateUploadForm
-from .models import TemplateFile, TemplateField, MergedDocument, MergedField
+
+from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
+from .models import FieldPreset
 from .utils import extract_placeholders, merge_docx
 from django.contrib import messages
+from django.http import JsonResponse
 from django.utils import timezone
 from django.urls import reverse
 from django.core.files.storage import default_storage
@@ -16,6 +18,7 @@ import os
 import zipfile
 import json
 from django.core.files.base import ContentFile
+from django.views.decorators.cache import never_cache
 
 
 def register_view(request):
@@ -30,252 +33,34 @@ def register_view(request):
     return render(request, "register.html", {"form": form})
 
 
-def login_view(request):
-    if request.method == "POST":
-        form = AuthenticationForm(request, data=request.POST)
-        if form.is_valid():
-            user = form.get_user()
-            login(request, user)
-            return redirect("dashboard")
-    else:
-        form = AuthenticationForm()
-    return render(request, "login.html", {"form": form})
+# def login_view(request):
+#     if request.method == "POST":
+#         form = AuthenticationForm(request, data=request.POST)
+#         if form.is_valid():
+#             user = form.get_user()
+#             login(request, user)
+#             return redirect("dashboard")
+#     else:
+#         form = AuthenticationForm()
+#     return render(request, "login.html", {"form": form})
 
-
+@never_cache
 @login_required
 def dashboard(request):
     return render(request, "dashboard.html")
 
 
-def logout_view(request):
-    logout(request)
-    return redirect("login")
+# def logout_view(request):
+#     logout(request)
+#     return redirect("login")
 
 
-@login_required
-def upload_template(request):
-    if request.method == "POST":
-        form = TemplateUploadForm(request.POST, request.FILES)
-
-        if form.is_valid():
-            uploaded_file = request.FILES.get("file")
-
-            if not uploaded_file:
-                messages.error(request, "No file selected")
-                return redirect("upload_template")
-
-            filename = uploaded_file.name.lower()
-
-            if not filename.endswith(".docx"):
-                messages.error(request, "Only .docx files are allowed")
-                return redirect("upload_template")
-
-            # Check duplicate for same user
-            if TemplateFile.objects.filter(
-                user=request.user,
-                name=uploaded_file.name
-            ).exists():
-                messages.warning(request, f"You have already uploaded '{uploaded_file.name}'")
-                return redirect("upload_template")
-
-            template = form.save(commit=False)
-            template.user = request.user
-            template.save()
-
-            messages.success(request, f"Template '{uploaded_file.name}' uploaded successfully!")
-            return redirect("existing_template")
-
-    else:
-        form = TemplateUploadForm()
-
-    return render(request, "upload_template.html", {"form": form})
 
 
-@login_required
-def existing_template(request):
-    templates = TemplateFile.objects.filter(user=request.user).order_by("-id")
-    return render(request, "existing_template.html", {"templates": templates})
 
 
-def fill_fields(request, template_id):
-    """Main view - delegates to helpers"""
-    template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
-    
-    if request.method == "POST":
-        return handle_merge_request(request, template)
-    
-    return handle_field_form(request, template)
 
 
-def handle_merge_request(request, template):
-    """Handle POST - create merged document(s) - single or bulk"""
-    
-    rows_data_json = request.POST.get('rows_data', None)
-    
-    if rows_data_json:
-        rows_data = json.loads(rows_data_json)
-        
-        if len(rows_data) == 1:
-            # Single row - return single file
-            return generate_single_document(template, rows_data[0])
-        else:
-            # Multiple rows - return ZIP file
-            return generate_zip_documents(template, rows_data)
-    else:
-        return redirect('fill_fields', template_id=template.id)
-
-
-def generate_single_document(template, field_values):
-    """Generate a single document and return it"""
-    placeholders = extract_placeholders(template.file.path)
-    field_values_clean = {p: field_values.get(p, "") for p in placeholders}
-    
-    # Generate file first
-    output_path = tempfile.mktemp(prefix=f"merged_single_", suffix=".docx")
-    merge_docx(template.file.path, field_values_clean, output_path)
-    
-    # Create merged document record with row_count = 1
-    summary = " | ".join(list(field_values_clean.values())[:3])
-    merged_doc = MergedDocument.objects.create(
-        template=template,
-        row_count=1,  # ✅ Single document
-        summary=summary
-    )
-    
-    # Save field values
-    for name, value in field_values_clean.items():
-        MergedField.objects.create(
-            merged_doc=merged_doc,
-            name=name.replace("_", " ").title(),
-            value=value
-        )
-    
-    # Attach file to database
-    with open(output_path, "rb") as f:
-        merged_doc.file.save(
-            f"merged_{merged_doc.template.id}_{merged_doc.id}.docx",
-            ContentFile(f.read())
-        )
-    merged_doc.save()
-    
-    # Return file for download
-    response = FileResponse(
-        open(output_path, 'rb'),
-        as_attachment=True,
-        filename=f"{template.name.replace('.docx', '')}_merged.docx"
-    )
-    
-    return response
-
-
-def generate_zip_documents(template, rows_data):
-    """Generate multiple documents and return as ZIP"""
-    placeholders = extract_placeholders(template.file.path)
-    temp_files = []
-    all_field_values = []
-    summary_parts = []
-    
-    # Create temporary directory for files
-    temp_dir = tempfile.mkdtemp()
-    
-    # Generate each document
-    for idx, row in enumerate(rows_data, 1):
-        field_values = {p: row.get(p, "") for p in placeholders}
-        all_field_values.append(field_values)
-        
-        # Generate file
-        output_path = tempfile.mktemp(prefix=f"merged_{idx}_", suffix=".docx")
-        merge_docx(template.file.path, field_values, output_path)
-        
-        temp_files.append({
-            'path': output_path,
-            'name': f"{template.name.replace('.docx', '')}_{idx}.docx"
-        })
-        
-        # Add to summary (first value from each row for preview)
-        first_value = list(field_values.values())[0] if field_values else f"Row {idx}"
-        summary_parts.append(first_value)
-    
-    # Create ZIP file
-    zip_path = os.path.join(temp_dir, f"{template.name}_bulk.zip")
-    
-    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-        for file_info in temp_files:
-            zipf.write(file_info['path'], file_info['name'])
-    
-    # Create ONE merged document record with total row count
-    summary = " | ".join(summary_parts[:3])  # First 3 rows as preview
-    if len(summary_parts) > 3:
-        summary += f" ... (+{len(summary_parts) - 3} more)"
-    
-    merged_doc = MergedDocument.objects.create(
-        template=template,
-        row_count=len(rows_data),  # ✅ Total number of documents merged
-        summary=summary
-    )
-    
-    # Save all field values
-    for idx, field_values in enumerate(all_field_values, 1):
-        for name, value in field_values.items():
-            MergedField.objects.create(
-                merged_doc=merged_doc,
-                name=f"{name.replace('_', ' ').title()} (Row {idx})",
-                value=value
-            )
-    
-    # Attach ZIP file to the merged document
-    with open(zip_path, "rb") as f:
-        merged_doc.file.save(
-            f"merged_{merged_doc.template.id}_{merged_doc.id}.zip",
-            ContentFile(f.read())
-        )
-    merged_doc.save()
-    
-    # Clean up temp individual document files
-    for file_info in temp_files:
-        try:
-            os.remove(file_info['path'])
-        except:
-            pass
-    
-    # Return ZIP file for download
-    response = FileResponse(
-        open(zip_path, 'rb'),
-        as_attachment=True,
-        filename=f"{template.name.replace('.docx', '')}_bulk.zip"
-    )
-    
-    return response
-
-
-def handle_field_form(request, template):
-    """Handle GET - show empty form"""
-    placeholder_data = refresh_template_fields(template)
-    return render(request, "fill_fields.html", {
-        "template": template,
-        "fields": template.fields.all(),
-        "placeholders": placeholder_data
-    })
-
-
-def refresh_template_fields(template):
-    """Regenerate template fields from placeholders"""
-    placeholders = extract_placeholders(template.file.path)
-    TemplateField.objects.filter(template=template).delete()
-    
-    placeholder_data = []
-    for p in placeholders:
-        display_name = p.replace("_", " ").title()
-        TemplateField.objects.create(
-            template=template,
-            name=display_name
-        )
-        placeholder_data.append({
-            'raw': p,
-            'display': display_name
-        })
-    
-    return placeholder_data
 
 
 def delete_template(request, pk):
@@ -287,7 +72,7 @@ def delete_template(request, pk):
 
 @login_required
 def merge_history(request):
-    """View all merged documents for the current user"""
+    """View all merged documents for the current user with filtering"""
     merged_docs = MergedDocument.objects.filter(
         template__user=request.user
     ).select_related('template').prefetch_related('fields')
@@ -298,6 +83,45 @@ def merge_history(request):
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
         merged_docs = merged_docs.filter(template=template)
     
+    # Get available fields for filtering (only from the current template if filtered)
+    available_fields = set()
+    if template:
+        # Get unique field names from this template
+        fields_queryset = MergedField.objects.filter(
+            merged_doc__template=template
+        ).values_list('name', flat=True).distinct()
+        
+        # Clean field names (remove row numbers)
+        for field_name in fields_queryset:
+            # Remove (Row X) suffix if present
+            clean_name = field_name.split(' (Row')[0].strip()
+            available_fields.add(clean_name)
+    else:
+        # Get all unique field names across all user's documents
+        fields_queryset = MergedField.objects.filter(
+            merged_doc__template__user=request.user
+        ).values_list('name', flat=True).distinct()
+        
+        for field_name in fields_queryset:
+            clean_name = field_name.split(' (Row')[0].strip()
+            available_fields.add(clean_name)
+    
+    available_fields = sorted(list(available_fields))
+    
+    # Apply field-based filtering
+    search_field = request.GET.get('search_field')
+    search_value = request.GET.get('search_value')
+    
+    if search_field and search_value:
+        # Filter documents that have a field matching the search criteria
+        matching_doc_ids = MergedField.objects.filter(
+            merged_doc__template__user=request.user,
+            name__icontains=search_field,
+            value__icontains=search_value
+        ).values_list('merged_doc_id', flat=True).distinct()
+        
+        merged_docs = merged_docs.filter(id__in=matching_doc_ids)
+    
     # Calculate total files count
     total_files = sum(doc.row_count for doc in merged_docs)
     
@@ -305,8 +129,10 @@ def merge_history(request):
         'merged_docs': merged_docs,
         'template': template,
         'total_files': total_files,
+        'available_fields': available_fields,
+        'search_field': search_field,
+        'search_value': search_value,
     })
-
 
 @login_required
 def merge_history_detail(request, doc_id):
@@ -551,3 +377,164 @@ def delete_individual_file(request, doc_id, file_index):
 
 
 
+@login_required
+def fill_single_document(request, template_id):
+    """Fill fields for single document merge - Form style"""
+    template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    
+    if request.method == "POST":
+        field_values = {}
+        placeholders = extract_placeholders(template.file.path)
+        
+        for placeholder in placeholders:
+            field_values[placeholder] = request.POST.get(placeholder, "")
+        
+        merged_doc_id = generate_single_document(template, field_values)
+        messages.success(request, "Document generated successfully!")
+        return redirect(f"{reverse('merge_history')}?template={template.id}")
+    
+    # GET request - prepare field data with presets
+    placeholders = extract_placeholders(template.file.path)
+    fields_with_presets = template.fields.prefetch_related('presets').all()
+    
+    # Build a cleaner data structure
+    fields_data = []
+    for placeholder in placeholders:
+        display_name = placeholder.replace("_", " ").title()
+        
+        # Find matching template field
+        matching_field = None
+        for tf in fields_with_presets:
+            if tf.name == display_name:
+                matching_field = tf
+                break
+        
+        # Get preset values
+        preset_values = []
+        if matching_field and matching_field.presets.exists():
+            preset_values = list(matching_field.presets.values_list('value', flat=True))
+        
+        fields_data.append({
+            'raw_name': placeholder,
+            'display_name': display_name,
+            'presets': preset_values
+        })
+    
+    return render(request, "fill_single_form.html", {
+        "template": template,
+        "fields_data": fields_data
+    })
+
+
+def generate_single_document(template, field_values):
+    """Generate a single document and return it"""
+    placeholders = extract_placeholders(template.file.path)
+    field_values_clean = {p: field_values.get(p, "") for p in placeholders}
+    
+    # Generate file first
+    output_path = tempfile.mktemp(prefix=f"merged_single_", suffix=".docx")
+    merge_docx(template.file.path, field_values_clean, output_path)
+    
+    # Create merged document record with row_count = 1
+    summary = " | ".join(list(field_values_clean.values())[:3])
+    merged_doc = MergedDocument.objects.create(
+        template=template,
+        row_count=1,  # ✅ Single document
+        summary=summary
+    )
+    
+    # Save field values
+    for name, value in field_values_clean.items():
+        MergedField.objects.create(
+            merged_doc=merged_doc,
+            name=name.replace("_", " ").title(),
+            value=value
+        )
+    
+    # Attach file to database
+    with open(output_path, "rb") as f:
+        merged_doc.file.save(
+            f"merged_{merged_doc.template.id}_{merged_doc.id}.docx",
+            ContentFile(f.read())
+        )
+    merged_doc.save()
+    
+    # Return file for download
+    response = FileResponse(
+        open(output_path, 'rb'),
+        as_attachment=True,
+        filename=f"{template.name.replace('.docx', '')}_merged.docx"
+    )
+    
+    return response
+
+
+
+@login_required
+def manage_field_presets(request, template_id):
+    """Manage predefined values for template fields"""
+    template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    
+    if request.method == 'POST':
+        field_id = request.POST.get('field_id')
+        preset_value = request.POST.get('preset_value')
+        
+        if field_id and preset_value:
+            field = get_object_or_404(TemplateField, id=field_id, template=template)
+            FieldPreset.objects.create(
+                template_field=field,
+                value=preset_value
+            )
+            messages.success(request, f"Added preset value for {field.name}")
+        
+        # ✅ Make sure to redirect to the SAME template
+        return redirect('manage_field_presets', template_id=template.id)
+    
+    fields_with_presets = template.fields.prefetch_related('presets').all()
+    
+    return render(request, 'manage_presets.html', {
+        'template': template,
+        'fields': fields_with_presets
+    })
+
+
+@login_required
+def delete_preset(request, preset_id):
+    """Delete a preset value"""
+    if request.method == 'POST':
+        preset = get_object_or_404(FieldPreset, id=preset_id, template_field__template__user=request.user)
+        field_id = preset.template_field.id
+        field_name = preset.template_field.name
+        preset.delete()
+        messages.success(request, f"Deleted preset from {field_name}")
+        return redirect('edit_field_presets', field_id=field_id)
+    return redirect('existing_template')
+
+
+
+@login_required
+def update_preset(request, preset_id):
+    """Update a preset value via AJAX"""
+    if request.method == 'POST':
+        preset = get_object_or_404(FieldPreset, id=preset_id, template_field__template__user=request.user)
+        new_value = request.POST.get('preset_value')
+        
+        if new_value:
+            preset.value = new_value
+            preset.save()
+            return JsonResponse({'success': True})
+        
+        return JsonResponse({'success': False, 'error': 'No value provided'})
+    
+    return JsonResponse({'success': False, 'error': 'Invalid request'})
+
+@login_required
+def edit_field_presets(request, field_id):
+    """Edit presets for a specific field"""
+    field = get_object_or_404(TemplateField, id=field_id, template__user=request.user)
+    presets = field.presets.all().order_by('value')
+    
+    return render(request, 'edit_field_presets.html', {
+        'field': field,
+        'presets': presets
+    })

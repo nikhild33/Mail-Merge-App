@@ -93,6 +93,26 @@
             background: #95a5a6;
             color: white;
         }
+
+        .btn-single {
+            background: #10b981;
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-single:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            color: white;
+        }
+
     </style>
 </head>
 <body>
@@ -106,6 +126,15 @@
 
         <div class="actions">
             <a class="btn-small" href="{% url 'fill_fields' t.id %}">Use Template</a>
+            
+            <a class="btn-single" href="{% url 'fill_single_document' t.id %}">
+        <i class="bi bi-file-earmark-plus"></i> Single Merge
+        </a>
+
+            <a class="btn-small" href="{% url 'manage_field_presets' t.id %}">
+            <i class="bi bi-sliders"></i> Manage Presets
+            </a>
+
             <a class="btn-small" href="{% url 'merge_history' %}?template={{ t.id }}">Merge History</a>
 
             <a class="btn-small delete-btn"

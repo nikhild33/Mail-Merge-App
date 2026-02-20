@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import TemplateFile
+from template.models import TemplateFile
 
 
 # Register your models here.
