@@ -7,8 +7,19 @@ from django.contrib.auth.models import User
 
 # Create your models here.
 class TemplateFile(models.Model):
+
+    CATEGORY_CHOICES = [
+        ('offer_letter', 'Offer Letter'),
+        ('invoice', 'Invoice'),
+        ('certificate', 'Certificate'),
+        ('contract', 'Contract'),
+        ('other', 'Other'),
+    ]
+
+
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
+    category = models.CharField(max_length=50,choices=CATEGORY_CHOICES,)
     file = models.FileField(upload_to="templates/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
 

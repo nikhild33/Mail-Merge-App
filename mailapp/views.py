@@ -3,7 +3,7 @@ from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
-
+from .forms import RegisterForm
 from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
 from .models import FieldPreset
 from .utils import extract_placeholders, merge_docx
@@ -176,41 +176,6 @@ def merge_history_detail(request, doc_id):
     })
 
 
-@login_required
-def download_individual_file(request, doc_id, file_index):
-    """Download a single file from ZIP"""
-    import zipfile
-    
-    merged_doc = get_object_or_404(
-        MergedDocument,
-        id=doc_id,
-        template__user=request.user
-    )
-    
-    if not merged_doc.file or not merged_doc.file.name.endswith('.zip'):
-        messages.error(request, "This is not a ZIP file")
-        return redirect('merge_history')
-    
-    try:
-        with zipfile.ZipFile(merged_doc.file.path, 'r') as zip_file:
-            file_info = zip_file.filelist[file_index]
-            
-            # Extract to temporary file
-            temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.docx')
-            temp_file.write(zip_file.read(file_info.filename))
-            temp_file.close()
-            
-            # Return file
-            response = FileResponse(
-                open(temp_file.name, 'rb'),
-                as_attachment=True,
-                filename=file_info.filename
-            )
-            return response
-    except Exception as e:
-        messages.error(request, f"Error extracting file: {str(e)}")
-        return redirect('merge_history_detail', doc_id=doc_id)
-
 
 @login_required
 def download_merged_document(request, doc_id):
@@ -266,113 +231,6 @@ def delete_merged_document(request, doc_id):
     return redirect('merge_history')
 
 
-@login_required
-def view_individual_file(request, doc_id, file_index):
-    """View field details of a single file from ZIP"""
-    import zipfile
-    
-    merged_doc = get_object_or_404(
-        MergedDocument,
-        id=doc_id,
-        template__user=request.user
-    )
-    
-    if not merged_doc.file or not merged_doc.file.name.endswith('.zip'):
-        messages.error(request, "This is not a ZIP file")
-        return redirect('merge_history')
-    
-    try:
-        with zipfile.ZipFile(merged_doc.file.path, 'r') as zip_file:
-            file_info = zip_file.filelist[file_index]
-            
-        # Get fields for this specific row (Row numbers start from 1)
-        row_number = file_index + 1
-        fields = merged_doc.fields.filter(name__icontains=f"(Row {row_number})")
-        
-        # Debug: Check what we're getting
-        print(f"Looking for Row {row_number}")
-        print(f"Found {fields.count()} fields")
-        for field in merged_doc.fields.all():
-            print(f"Field: {field.name}")
-        
-        return render(request, 'individual_file_view.html', {
-            'doc': merged_doc,
-            'file_name': file_info.filename,
-            'file_index': file_index,
-            'row_number': row_number,
-            'fields': fields
-        })
-    except Exception as e:
-        messages.error(request, f"Error reading file: {str(e)}")
-        return redirect('merge_history_detail', doc_id=doc_id)
-    
-
-@login_required
-def delete_individual_file(request, doc_id, file_index):
-    """Delete a single file from ZIP archive"""
-    import zipfile
-    
-    if request.method != 'POST':
-        return redirect('merge_history_detail', doc_id=doc_id)
-    
-    merged_doc = get_object_or_404(
-        MergedDocument,
-        id=doc_id,
-        template__user=request.user
-    )
-    
-    if not merged_doc.file or not merged_doc.file.name.endswith('.zip'):
-        messages.error(request, "This is not a ZIP file")
-        return redirect('merge_history')
-    
-    try:
-        # Create a new ZIP without the deleted file
-        temp_zip = tempfile.NamedTemporaryFile(delete=False, suffix='.zip')
-        temp_zip.close()
-        
-        deleted_file_name = None
-        remaining_files = 0
-        
-        with zipfile.ZipFile(merged_doc.file.path, 'r') as old_zip:
-            with zipfile.ZipFile(temp_zip.name, 'w', zipfile.ZIP_DEFLATED) as new_zip:
-                for idx, item in enumerate(old_zip.filelist):
-                    if idx == file_index:
-                        deleted_file_name = item.filename
-                        continue  # Skip this file
-                    new_zip.writestr(item, old_zip.read(item.filename))
-                    remaining_files += 1
-        
-        # Check if there are files remaining
-        if remaining_files == 0:
-            # If no files left, delete the entire merged document
-            os.remove(temp_zip.name)
-            merged_doc.delete()
-            messages.success(request, "All files deleted. ZIP archive removed.")
-            return redirect('merge_history')
-        
-        # Replace old ZIP with new ZIP
-        with open(temp_zip.name, 'rb') as f:
-            merged_doc.file.save(
-                merged_doc.file.name.split('/')[-1],
-                ContentFile(f.read())
-            )
-        
-        # Update row count
-        merged_doc.row_count = remaining_files
-        merged_doc.save()
-        
-        # Delete associated fields for this row
-        merged_doc.fields.filter(name__contains=f"(Row {file_index + 1})").delete()
-        
-        # Clean up temp file
-        os.remove(temp_zip.name)
-        
-        messages.success(request, f"Deleted '{deleted_file_name}' from archive")
-        return redirect('merge_history_detail', doc_id=doc_id)
-        
-    except Exception as e:
-        messages.error(request, f"Error deleting file: {str(e)}")
-        return redirect('merge_history_detail', doc_id=doc_id)
 
 
 
@@ -395,7 +253,9 @@ def fill_single_document(request, template_id):
     
     # GET request - prepare field data with presets
     placeholders = extract_placeholders(template.file.path)
-    fields_with_presets = template.fields.prefetch_related('presets').all()
+    fields_with_presets = {field.name: field 
+    for field in template.fields.prefetch_related('presets').all()
+    }
     
     # Build a cleaner data structure
     fields_data = []
@@ -403,11 +263,8 @@ def fill_single_document(request, template_id):
         display_name = placeholder.replace("_", " ").title()
         
         # Find matching template field
-        matching_field = None
-        for tf in fields_with_presets:
-            if tf.name == display_name:
-                matching_field = tf
-                break
+        matching_field = fields_with_presets.get(placeholder)
+       
         
         # Get preset values
         preset_values = []

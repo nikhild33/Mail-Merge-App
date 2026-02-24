@@ -1,0 +1,212 @@
+/* professional-dashboard.css - Private Company Mail Merge App */
+/* Color Theme: Neon Purple - Professional Corporate with Modern Edge */
+
+/* === RESET & BASE === */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f8f7fc;
+    color: #2d2a3a;
+    line-height: 1.5;
+    min-height: 100vh;
+}
+
+/* === NAVBAR - Professional Deep Purple === */
+.navbar {
+    background: #2a1b4b;
+    padding: 0 2rem;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 70px;
+    box-shadow: 0 4px 12px rgba(42, 27, 75, 0.15);
+    border-bottom: 1px solid #e2d9f0;
+}
+
+.navbar div:first-child strong {
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: #ffffff;
+}
+
+.navbar div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-size: 0.95rem;
+}
+
+.navbar .user-greeting {
+    color: #e0d6f5;
+    font-weight: 500;
+}
+
+/* Logout Button Styling */
+.navbar form {
+    margin: 0;
+}
+
+.navbar button {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid #6b4f9c;
+    color: #ffffff;
+    padding: 0.4rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.3px;
+}
+
+.navbar button:hover {
+    background: #3f2b6b;
+    border-color: #8a6fc9;
+}
+
+/* === MAIN CONTAINER === */
+.container {
+    max-width: 1200px;
+    margin: 2.5rem auto;
+    padding: 0 2rem;
+    text-align: center;
+}
+
+.container h2 {
+    font-size: 2rem;
+    font-weight: 500;
+    color: #2a1b4b;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.5px;
+}
+
+.container p {
+    color: #5f5b70;
+    font-size: 1rem;
+    margin-bottom: 2rem;
+}
+
+/* === CARD GRID === */
+.card-container {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+}
+
+/* === CARD STYLING - Clean White with Purple Accents === */
+.card {
+    background: #ffffff;
+    padding: 2rem 1.5rem 1.8rem;
+    width: 260px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px -5px rgba(42, 27, 75, 0.08);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #ece7f5;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 25px -8px rgba(42, 27, 75, 0.12);
+    border-color: #d3c6f0;
+}
+
+.card h3 {
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: #2a1b4b;
+    margin-bottom: 0.75rem;
+    border-bottom: 2px solid #f0ebf9;
+    padding-bottom: 0.75rem;
+}
+
+.card p {
+    color: #5f5b70;
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    flex-grow: 1;
+    line-height: 1.6;
+}
+
+/* Card Link/Button - Professional Purple */
+.card a {
+    display: inline-block;
+    padding: 0.7rem 1.2rem;
+    background: #2a1b4b;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    border: 1px solid #3f2b6b;
+    margin-top: auto;
+    text-align: center;
+    letter-spacing: 0.3px;
+}
+
+.card a:hover {
+    background: #3f2b6b;
+    border-color: #6b4f9c;
+}
+
+/* Optional arrow indicator */
+.card a::after {
+    content: " →";
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    display: inline-block;
+}
+
+.card a:hover::after {
+    opacity: 1;
+    transform: translateX(4px);
+}
+
+/* === RESPONSIVE TOUCH === */
+@media (max-width: 768px) {
+    .navbar {
+        padding: 0 1.5rem;
+    }
+    
+    .navbar div:first-child strong {
+        font-size: 1.2rem;
+    }
+    
+    .container {
+        padding: 1.5rem;
+    }
+    
+    .card-container {
+        gap: 1.5rem;
+    }
+    
+    .card {
+        width: 100%;
+        max-width: 320px;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar {
+        flex-direction: column;
+        height: auto;
+        padding: 1rem;
+        gap: 0.5rem;
+    }
+    
+    .navbar div:last-child {
+        width: 100%;
+        justify-content: center;
+    }
+}

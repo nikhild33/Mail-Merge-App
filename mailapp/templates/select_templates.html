@@ -1,0 +1,17 @@
+{% load static %}
+<link rel="stylesheet" href="{% static '/select_temp.css' %}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📧</text></svg>">
+<h2>Select Templates</h2>
+
+<form method="POST" action="{% url 'multi_merge_load' %}">
+    {% csrf_token %}
+
+    {% for template in templates %}
+        <div>
+            <input type="checkbox" name="templates" value="{{ template.id }}">
+            {{ template.name }}
+        </div>
+    {% endfor %}
+
+    <button type="submit">Load Fields</button>
+</form>

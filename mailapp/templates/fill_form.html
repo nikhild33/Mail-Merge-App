@@ -1,0 +1,26 @@
+<h2>Fill Details</h2>
+<form method="POST">
+    {% csrf_token %}
+
+    {% for field in fields %}
+    <div class="form-group">
+        <label>{{ field.name }}</label>
+        {% if field.presets.all %}
+            <select name="{{ field.name }}" class="form-control">
+                <option value="">Select value</option>
+                {% for preset in field.presets.all %}
+                    <option value="{{ preset.value }}">{{ preset.value }}</option>
+                {% endfor %}
+            </select>
+        {% else %}
+            <input type="text" name="{{ field.name }}" class="form-control" required>
+        {% endif %}
+    </div>
+{% endfor %}
+
+{% for id in template_ids %}
+    <input type="hidden" name="template_ids" value="{{ id }}">
+{% endfor %}
+
+    <button type="submit" name="generate">Generate</button>
+</form>
