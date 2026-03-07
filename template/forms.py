@@ -1,5 +1,5 @@
 from django import forms
-from .models import TemplateFile
+from .models import TemplateFile,Category
 
 
 
@@ -8,4 +8,4 @@ from .models import TemplateFile
 class TemplateUploadForm(forms.ModelForm):
     class Meta:
         model = TemplateFile
-        fields = ["name","category", "file"]
+        fields = ["name","file"]

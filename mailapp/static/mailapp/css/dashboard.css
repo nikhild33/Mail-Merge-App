@@ -1,5 +1,5 @@
 /* professional-dashboard.css - Private Company Mail Merge App */
-/* Color Theme: Neon Purple - Professional Corporate with Modern Edge */
+/* Color Theme: Slate Blue-Grey - Professional Corporate */
 
 /* === RESET & BASE === */
 * {
@@ -10,26 +10,40 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background-color: #f8f7fc;
-    color: #2d2a3a;
+    background: linear-gradient(135deg, #f0f3f5 0%, #e3e8ec 100%);
+    color: #2c3e50;
     line-height: 1.5;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
-/* === NAVBAR - Professional Deep Purple === */
+/* === NAVBAR - Professional Slate Blue-Grey with Icon === */
 .navbar {
-    background: #2a1b4b;
+    background: linear-gradient(135deg, #4A5C6A, #2E3F4D);
     padding: 0 2rem;
     color: #ffffff;
     display: flex;
     justify-content: space-between;
     align-items: center;
     height: 70px;
-    box-shadow: 0 4px 12px rgba(42, 27, 75, 0.15);
-    border-bottom: 1px solid #e2d9f0;
+    box-shadow: 0 4px 20px rgba(74, 92, 106, 0.25);
+    border-bottom: 1px solid #8A9AA8;
 }
 
-.navbar div:first-child strong {
+/* Brand with Icon - Reduced gap between icon and text */
+.navbar .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.navbar .brand i {
+    font-size: 1.8rem;
+    color: #B0C0CC;
+}
+
+.navbar .brand strong {
     font-size: 1.4rem;
     font-weight: 600;
     letter-spacing: 0.3px;
@@ -44,21 +58,21 @@ body {
 }
 
 .navbar .user-greeting {
-    color: #e0d6f5;
+    color: #e0e6ec;
     font-weight: 500;
 }
 
-/* Logout Button Styling */
+/* Logout Button Styling - Matching base.html */
 .navbar form {
     margin: 0;
 }
 
 .navbar button {
     background: rgba(255, 255, 255, 0.1);
-    border: 1px solid #6b4f9c;
+    border: 1px solid #8A9AA8;
     color: #ffffff;
     padding: 0.4rem 1.2rem;
-    border-radius: 6px;
+    border-radius: 30px;
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
@@ -67,8 +81,8 @@ body {
 }
 
 .navbar button:hover {
-    background: #3f2b6b;
-    border-color: #8a6fc9;
+    background: #2E3F4D;
+    border-color: #B0C0CC;
 }
 
 /* === MAIN CONTAINER === */
@@ -77,19 +91,21 @@ body {
     margin: 2.5rem auto;
     padding: 0 2rem;
     text-align: center;
+    flex: 1;
+    width: 100%;
 }
 
 .container h2 {
-    font-size: 2rem;
-    font-weight: 500;
-    color: #2a1b4b;
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: #4A5C6A;
     margin-bottom: 0.5rem;
     letter-spacing: -0.5px;
 }
 
 .container p {
-    color: #5f5b70;
-    font-size: 1rem;
+    color: #6b7a88;
+    font-size: 1.1rem;
     margin-bottom: 2rem;
 }
 
@@ -102,62 +118,65 @@ body {
     flex-wrap: wrap;
 }
 
-/* === CARD STYLING - Clean White with Purple Accents === */
+/* === CARD STYLING - Clean White with Slate Blue-Grey Accents === */
 .card {
     background: #ffffff;
     padding: 2rem 1.5rem 1.8rem;
-    width: 260px;
-    border-radius: 12px;
-    box-shadow: 0 8px 20px -5px rgba(42, 27, 75, 0.08);
+    width: 280px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px -8px rgba(74, 92, 106, 0.15);
     display: flex;
     flex-direction: column;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
-    border: 1px solid #ece7f5;
+    border: 1px solid #e0e6ec;
 }
 
 .card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 15px 25px -8px rgba(42, 27, 75, 0.12);
-    border-color: #d3c6f0;
+    transform: translateY(-5px);
+    box-shadow: 0 20px 30px -10px rgba(74, 92, 106, 0.25);
+    border-color: #8A9AA8;
 }
 
 .card h3 {
-    font-size: 1.4rem;
-    font-weight: 500;
-    color: #2a1b4b;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #4A5C6A;
     margin-bottom: 0.75rem;
-    border-bottom: 2px solid #f0ebf9;
+    border-bottom: 2px solid #e3e8ec;
     padding-bottom: 0.75rem;
 }
 
 .card p {
-    color: #5f5b70;
+    color: #6b7a88;
     font-size: 0.95rem;
     margin-bottom: 1.5rem;
     flex-grow: 1;
     line-height: 1.6;
 }
 
-/* Card Link/Button - Professional Purple */
+/* Card Link/Button - Professional Slate Blue-Grey */
 .card a {
     display: inline-block;
-    padding: 0.7rem 1.2rem;
-    background: #2a1b4b;
+    padding: 0.8rem 1.2rem;
+    background: linear-gradient(135deg, #4A5C6A, #2E3F4D);
     color: white;
     text-decoration: none;
-    border-radius: 6px;
-    font-weight: 500;
+    border-radius: 40px;
+    font-weight: 600;
     font-size: 0.95rem;
     transition: all 0.2s ease;
-    border: 1px solid #3f2b6b;
+    border: 1px solid #2E3F4D;
     margin-top: auto;
     text-align: center;
     letter-spacing: 0.3px;
+    box-shadow: 0 4px 10px -4px rgba(74, 92, 106, 0.3);
 }
 
 .card a:hover {
-    background: #3f2b6b;
-    border-color: #6b4f9c;
+    background: linear-gradient(135deg, #5A6C7A, #3E4F5D);
+    border-color: #8A9AA8;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -6px rgba(74, 92, 106, 0.4);
 }
 
 /* Optional arrow indicator */
@@ -170,7 +189,24 @@ body {
 
 .card a:hover::after {
     opacity: 1;
-    transform: translateX(4px);
+    transform: translateX(5px);
+}
+
+/* === FOOTER - Stays at Bottom === */
+.footer {
+    background: linear-gradient(135deg, #2E3F4D, #1A2A35);
+    padding: 1.5rem;
+    text-align: center;
+    border-top: 1px solid rgba(176, 192, 204, 0.15);
+    width: 100%;
+    margin-top: auto;
+}
+
+.copyright p {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.3px;
 }
 
 /* === RESPONSIVE TOUCH === */
@@ -179,12 +215,20 @@ body {
         padding: 0 1.5rem;
     }
     
-    .navbar div:first-child strong {
+    .navbar .brand strong {
         font-size: 1.2rem;
+    }
+    
+    .navbar .brand i {
+        font-size: 1.6rem;
     }
     
     .container {
         padding: 1.5rem;
+    }
+    
+    .container h2 {
+        font-size: 1.8rem;
     }
     
     .card-container {
@@ -193,7 +237,11 @@ body {
     
     .card {
         width: 100%;
-        max-width: 320px;
+        max-width: 300px;
+    }
+    
+    .footer {
+        padding: 1.2rem;
     }
 }
 
@@ -205,8 +253,38 @@ body {
         gap: 0.5rem;
     }
     
+    .navbar .brand {
+        width: 100%;
+        justify-content: center;
+        gap: 6px;
+    }
+    
     .navbar div:last-child {
         width: 100%;
         justify-content: center;
+    }
+    
+    .container {
+        margin: 1.5rem auto;
+    }
+    
+    .container h2 {
+        font-size: 1.6rem;
+    }
+    
+    .card {
+        padding: 1.5rem 1.2rem;
+    }
+    
+    .card h3 {
+        font-size: 1.3rem;
+    }
+    
+    .footer {
+        padding: 1rem;
+    }
+    
+    .copyright p {
+        font-size: 0.85rem;
     }
 }

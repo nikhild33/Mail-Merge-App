@@ -1,16 +1,86 @@
-<h2 class="title">Upload Template</h2>
+{% extends 'base.html' %}
+{% load static %}
 
-<!-- Warning Box (hidden initially) -->
-<div id="warningBox" class="warning hidden">
-   ⚠ Please upload a .docx file only!
+{% block title %}Upload Template - DocuMerge{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/upload.css' %}">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+{% endblock %}
+
+{% block content %}
+<div class="upload-wrapper">
+
+    <a href="javascript:history.back()" class="back-arrow">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="upload-container">
+
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-cloud-upload-alt"></i>
+                Upload Template
+            </h2>
+            <p class="subtitle">Upload a .docx file to create a template</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Template Name -->
+            <div class="form-group">
+                <label>Template Name</label>
+                <input type="text" name="name" class="form-input" required>
+            </div>
+
+            <!-- CATEGORY (Searchable + Typing Enabled) -->
+            <div class="form-group">
+                <label>Category</label>
+                <select name="category" id="categorySelect" required>
+                    <option value=""></option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.name }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- File Upload (Single Line Only) -->
+            <div class="form-group">
+                <label>Choose File</label>
+                <input type="file" name="file" class="form-input" accept=".docx" required>
+                <small class="hint">Only .docx files allowed</small>
+            </div>
+
+            <button type="submit" class="submit-btn">
+                <i class="fas fa-upload"></i>
+                Upload Template
+            </button>
+
+        </form>
+        
+    </div>
+    <div class="tips-section">
+            <h3 class="tips-title">
+                <i class="fas fa-lightbulb"></i>
+                Template Tips
+            </h3>
+            <ul class="tips-list">
+                {% verbatim %}
+                <li><i class="fas fa-check-circle"></i> Use placeholders like <code>{{ name }}</code>,
+                    <code>{{ date }}</code>
+                </li>
+                {% endverbatim %}
+                <li><i class="fas fa-check-circle"></i> Save your file as .docx format</li>
+                <li><i class="fas fa-check-circle"></i> Organize templates with categories</li>
+                <li><i class="fas fa-check-circle"></i> Maximum file size: 10MB</li>
+            </ul>
+        </div>
 </div>
+{% endblock %}
 
-<form method="post" enctype="multipart/form-data" 
-      action="{% url 'upload_template' %}" 
-      onsubmit="return validateTemplateUpload()">
-
-  {% csrf_token %}
-  {{ form.as_p }}
-
-  <button class="btn-primary" type="submit">Upload</button>
-</form>
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{% static 'mailapp/js/upload.js' %}"></script>
+{% endblock %}

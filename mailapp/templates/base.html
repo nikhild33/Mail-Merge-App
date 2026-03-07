@@ -1,53 +1,63 @@
- <nav class="top-navbar">
-        <a href="/" class="brand">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DocuMerge - Document Management System{% endblock %}</title>
+    
+    <!-- Bootstrap Icons CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Base CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'mailapp/css/base.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="top-navbar">
+        <div class="brand">
             <i class="bi bi-file-earmark-richtext"></i>
-            DocuMerge
-        </a>
+            Mail Merge Application
+        </div>
         <div class="nav-links">
             <a href="/"><i class="bi bi-house-door"></i> Home</a>
             <a href="/existing/"><i class="bi bi-folder"></i> Templates</a>
             <a href="/upload/"><i class="bi bi-cloud-upload"></i> Upload</a>
-            <a href="#"><i class="bi bi-person-circle"></i> Profile</a>
+            <!-- Logout Button -->
+            <form method="post" action="{% url 'logout' %}" 
+                class="logout-form"
+                onsubmit="return confirm('Are you sure you want to logout?');"
+                style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">
+            <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+        </form>
         </div>
     </nav>
-.top-navbar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 60px;
-            background: #1e293b;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-            z-index: 1030;
-            display: flex;
-            align-items: center;
-            padding: 0 2rem;
-        }
 
-        .top-navbar .brand {
-            color: white;
-            font-size: 1.5rem;
-            font-weight: 700;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+    <!-- Main Content Area -->
+    <main class="main-content">
+        {% block content %}
+        <!-- Page specific content goes here -->
+        {% endblock %}
+    </main>
 
-        .top-navbar .nav-links {
-            margin-left: auto;
-            display: flex;
-            gap: 2rem;
-            align-items: center;
-        }
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="copyright">
+            <p>&copy; 2026 Mail Merge Application. All rights reserved.</p>
+        </div>
+    </footer>
 
-        .top-navbar .nav-links a {
-            color: rgba(255,255,255,0.8);
-            text-decoration: none;
-            transition: color 0.3s;
-            font-weight: 500;
-        }
-
-        .top-navbar .nav-links a:hover {
-            color: white;
-        }
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

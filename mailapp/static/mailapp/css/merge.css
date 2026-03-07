@@ -1,201 +1,397 @@
-/* multi-template-merge.css */
-/* Consistent with Professional Neon Purple Theme */
+/* merge.css - Slate Blue-Grey Theme */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-/* Container Styling */
-.container {
-    max-width: 600px;
-    margin: 2rem auto;
-    padding: 2rem;
-    background: #ffffff;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px -5px rgba(42, 27, 75, 0.1);
-    border: 1px solid #ece7f5;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #f0f3f5 0%, #e3e8ec 100%);
+    min-height: 100vh;
+}
+
+/* Main Content Adjustment */
+.main-content {
+    padding: 20px;
+    min-height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+/* Back Arrow - Left Top Corner */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid #d0d9e0;
+    border-radius: 12px;
+    color: #4A5C6A;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    transition: all 0.2s ease;
+    z-index: 1000;
+}
+
+.back-arrow:hover {
+    background: #4A5C6A;
+    color: white;
+    border-color: #4A5C6A;
+    transform: translateX(-3px);
+    box-shadow: 0 8px 18px rgba(74, 92, 106, 0.15);
+}
+
+.back-arrow i {
+    font-size: 20px;
+}
+
+/* Template Wrapper - Centers the card */
+.template-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+/* Template Container - Professional Card */
+.template-container {
+    width: 100%;
+    max-width: 500px;
+    background: white;
+    border-radius: 28px;
+    box-shadow: 0 20px 40px -12px rgba(74, 92, 106, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    overflow: hidden;
+    animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* Header Section */
-.container h2 {
-    color: #2a1b4b;
-    font-size: 1.8rem;
-    font-weight: 500;
-    margin-bottom: 0.5rem;
+.header-section {
+    padding: 30px 25px 15px 25px;
+    text-align: center;
+    border-bottom: 1px solid #e0e6ec;
+}
+
+.page-title {
+    color: #2c3e50;
+    font-size: 24px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
     letter-spacing: -0.3px;
 }
 
-.container hr {
-    border: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #2a1b4b, #8a6fc9, #2a1b4b);
-    margin: 1rem 0 2rem 0;
-    opacity: 0.3;
-    border-radius: 2px;
+.page-title i {
+    color: #4A5C6A;
+    font-size: 24px;
+    background: #e3e8ec;
+    padding: 10px;
+    border-radius: 14px;
 }
 
-/* Form Styling */
-.container form {
+/* Template Form */
+.template-form {
     width: 100%;
 }
 
 /* Form Group */
-.mb-3 {
-    margin-bottom: 1.8rem;
-    width: 100%;
+.form-group {
+    padding: 25px 25px 15px 25px;
+    text-align: center;
 }
 
-/* Label Styling */
 .form-label {
     display: block;
-    color: #2a1b4b;
+    color: #4b5563;
     font-weight: 500;
-    font-size: 0.95rem;
-    margin-bottom: 0.5rem;
-    letter-spacing: 0.3px;
-}
-
-/* Select Dropdown Styling */
-.form-select {
-    width: 100%;
-    padding: 0.8rem 1rem;
-    font-size: 1rem;
-    color: #2d2a3a;
-    background-color: #f8f7fc;
-    border: 2px solid #e2d9f0;
-    border-radius: 10px;
-    transition: all 0.2s ease;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232a1b4b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 1rem center;
-    background-size: 16px;
-}
-
-.form-select:hover {
-    border-color: #8a6fc9;
-    background-color: #ffffff;
-}
-
-.form-select:focus {
-    outline: none;
-    border-color: #2a1b4b;
-    background-color: #ffffff;
-    box-shadow: 0 0 0 4px rgba(42, 27, 75, 0.1);
-}
-
-/* Button Styling - Consistent with Card Buttons */
-.btn-primary {
-    display: inline-block;
-    padding: 0.8rem 2rem;
-    background: #2a1b4b;
-    color: white;
-    text-decoration: none;
-    border-radius: 8px;
-    font-weight: 500;
-    font-size: 1rem;
-    transition: all 0.2s ease;
-    border: 1px solid #3f2b6b;
+    font-size: 15px;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
     text-align: center;
-    letter-spacing: 0.3px;
+}
+
+/* Icon styling removed - no icon in label */
+
+/* Select Wrapper */
+.select-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+/* Select2 Custom Styling - Smaller Size */
+.select2-container {
+    width: 100% !important;
+    max-width: 350px !important;
+}
+
+.select2-container .select2-selection--single {
+    height: 42px !important;
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    background-color: #f9fafc !important;
+}
+
+.select2-container .select2-selection--single:hover {
+    border-color: #4A5C6A !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(74, 92, 106, 0.08) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    line-height: 22px !important;
+    padding-left: 4px !important;
+    font-size: 14px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: #94a3b8 !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 38px !important;
+    right: 8px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: #4A5C6A transparent transparent transparent !important;
+    border-width: 5px 4px 0 4px !important;
+}
+
+/* Dropdown Results Styling */
+.select2-dropdown {
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05) !important;
+}
+
+.select2-results__option {
+    padding: 10px 12px !important;
+    font-size: 14px !important;
+    font-family: 'Inter', sans-serif !important;
+}
+
+.select2-results__option--highlighted {
+    background-color: #4A5C6A !important;
+    color: white !important;
+}
+
+.select2-container--default .select2-results__option--selected {
+    background-color: #e3e8ec !important;
+    color: #4A5C6A !important;
+}
+
+/* Search Field in Dropdown */
+.select2-search--dropdown {
+    padding: 10px !important;
+}
+
+.select2-search--dropdown .select2-search__field {
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    font-family: 'Inter', sans-serif !important;
+    outline: none !important;
+}
+
+.select2-search--dropdown .select2-search__field:focus {
+    border-color: #4A5C6A !important;
+}
+
+/* Bottom Bar - Only Next Button */
+.bottom-bar {
+    padding: 10px 25px 35px 25px;
+    background: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-top: 1px solid #e0e6ec;
+}
+
+/* Next Button - Select Templates Style */
+.submit-btn {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, #4A5C6A, #2E3F4D);
+    color: white;
+    border: none;
+    border-radius: 40px;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    min-width: 120px;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+    min-width: 130px;
+    justify-content: center;
+    box-shadow: 0 8px 16px -6px rgba(74, 92, 106, 0.3);
 }
 
-.btn-primary:hover {
-    background: #3f2b6b;
-    border-color: #6b4f9c;
+.submit-btn i {
+    font-size: 15px;
+    transition: transform 0.2s ease;
+}
+
+.submit-btn:hover {
+    background: linear-gradient(135deg, #5A6C7A, #3E4F5D);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(42, 27, 75, 0.2);
+    box-shadow: 0 12px 20px -8px rgba(74, 92, 106, 0.4);
 }
 
-.btn-primary:active {
+.submit-btn:hover i {
+    transform: translateX(5px);
+}
+
+.submit-btn:active {
     transform: translateY(0);
-    box-shadow: none;
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
-    .container {
-        margin: 1.5rem;
-        padding: 1.5rem;
+    .back-arrow {
+        top: 70px;
+        left: 20px;
+        width: 40px;
+        height: 40px;
     }
     
-    .container h2 {
-        font-size: 1.5rem;
+    .back-arrow i {
+        font-size: 18px;
     }
     
-    .btn-primary {
-        width: 100%;
-        padding: 0.8rem 1rem;
+    .template-container {
+        max-width: 450px;
+        border-radius: 24px;
+    }
+    
+    .header-section {
+        padding: 25px 20px 12px 20px;
+    }
+    
+    .page-title {
+        font-size: 22px;
+    }
+    
+    .page-title i {
+        font-size: 22px;
+        padding: 8px;
+    }
+    
+    .form-group {
+        padding: 20px 20px 10px 20px;
+    }
+    
+    .form-label {
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    
+    /* Removed .form-label i styles */
+    
+    .select2-container {
+        max-width: 300px !important;
+    }
+    
+    .bottom-bar {
+        padding: 5px 20px 30px 20px;
+    }
+    
+    .submit-btn {
+        padding: 9px 24px;
+        font-size: 14px;
+        min-width: 120px;
     }
 }
 
 @media (max-width: 480px) {
-    .container {
-        margin: 1rem;
-        padding: 1.2rem;
+    .back-arrow {
+        top: 60px;
+        left: 15px;
+        width: 36px;
+        height: 36px;
     }
     
-    .form-select {
-        padding: 0.7rem 0.9rem;
-        font-size: 0.95rem;
+    .back-arrow i {
+        font-size: 16px;
     }
-}
-
-/* Optional: Loading State for Button */
-.btn-primary.loading {
-    position: relative;
-    color: transparent;
-    pointer-events: none;
-}
-
-.btn-primary.loading::after {
-    content: '';
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: #ffffff;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: translate(-50%, -50%) rotate(360deg); }
-}
-
-/* Error State Styling */
-.form-select.error {
-    border-color: #dc3545;
-    background-color: #fff8f8;
-}
-
-.error-message {
-    color: #dc3545;
-    font-size: 0.85rem;
-    margin-top: 0.3rem;
-    display: block;
-}
-
-/* Success State Styling */
-.form-select.success {
-    border-color: #28a745;
-    background-color: #f8fff8;
-}
-
-/* Helper Text */
-.form-text {
-    color: #5f5b70;
-    font-size: 0.85rem;
-    margin-top: 0.3rem;
-    display: block;
-}
-
-/* Disabled State */
-.form-select:disabled {
-    background-color: #e9ecef;
-    border-color: #ced4da;
-    cursor: not-allowed;
-    opacity: 0.7;
+    
+    .template-container {
+        max-width: 92%;
+        border-radius: 20px;
+    }
+    
+    .header-section {
+        padding: 22px 18px 10px 18px;
+    }
+    
+    .page-title {
+        font-size: 20px;
+    }
+    
+    .page-title i {
+        font-size: 20px;
+        padding: 7px;
+    }
+    
+    .form-group {
+        padding: 18px 18px 8px 18px;
+    }
+    
+    .form-label {
+        font-size: 13px;
+        text-align: center;
+    }
+    
+    /* Removed .form-label i styles */
+    
+    .select2-container {
+        max-width: 100% !important;
+    }
+    
+    .bottom-bar {
+        padding: 5px 18px 25px 18px;
+    }
+    
+    .submit-btn {
+        width: 100%;
+        padding: 10px 20px;
+        font-size: 14px;
+        min-width: auto;
+    }
 }

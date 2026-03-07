@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Overview & Analytics - DocuMerge{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/overview.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="overview-wrapper">
+    <!-- Back Arrow -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="overview-container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="header-icon">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div class="header-title">
+                <h1 class="page-title">Overview & Analytics</h1>
+                <p class="page-subtitle">Track your template usage and document generation statistics</p>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ total_templates|default:"0" }}</div>
+                    <div class="stat-label">Total Templates</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-file-export"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ total_merged_docs|default:"0" }}</div>
+                    <div class="stat-label">Total Merged Documents</div>
+                </div>
+            </div>
+
+            
+
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-value">{{ merges_this_month|default:"0" }}</div>
+                    <div class="stat-label">Merges This Month</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="activity-section">
+            <h2 class="section-title">
+                <i class="fas fa-clock"></i>
+                Recent Activity
+            </h2>
+            <div class="activity-grid">
+                <!-- Recent Templates -->
+                <div class="activity-card">
+                    <div class="activity-header">
+                        <i class="fas fa-file-alt"></i>
+                        <h3>Recent Templates</h3>
+                    </div>
+                    <div class="activity-list">
+                        {% for template in recent_templates %}
+                            <div class="activity-item">
+                                <div class="activity-item-icon">
+                                    <i class="fas fa-file"></i>
+                                </div>
+                                <div class="activity-item-content">
+                                    <div class="activity-item-title">{{ template.name }}</div>
+                                    <div class="activity-item-date">{{ template.uploaded_at|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="activity-empty">
+                                <i class="fas fa-inbox"></i>
+                                <p>No templates uploaded yet.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Recent Merges -->
+                <div class="activity-card">
+                    <div class="activity-header">
+                        <i class="fas fa-file-export"></i>
+                        <h3>Recent Merges</h3>
+                    </div>
+                    <div class="activity-list">
+                        {% for merge in recent_merges %}
+                            <div class="activity-item">
+                                <div class="activity-item-icon">
+                                    <i class="fas fa-file-word"></i>
+                                </div>
+                                <div class="activity-item-content">
+                                    <div class="activity-item-title">{{ merge.template.name }}</div>
+                                    <div class="activity-item-date">{{ merge.created_at|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="activity-empty">
+                                <i class="fas fa-inbox"></i>
+                                <p>No documents generated yet.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Analytics -->
+        <div class="analytics-section">
+            <h2 class="section-title">
+                <i class="fas fa-chart-bar"></i>
+                Category Analytics
+            </h2>
+            <div class="table-container">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Templates</th>
+                            <th>Merges</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in category_stats %}
+                            <tr>
+                                <td>
+                                    <span class="category-badge">{{ cat.category__name|default:"Uncategorized" }}</span>
+                                </td>
+                                <td>
+                                    <span class="stat-badge">{{ cat.template_count }}</span>
+                                </td>
+                                <td>
+                                    <span class="stat-badge">{{ cat.merge_count }}</span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center empty-message">
+                                    No category data available.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Template Usage -->
+        <div class="analytics-section">
+            <h2 class="section-title">
+                <i class="fas fa-chart-line"></i>
+                Template Usage
+            </h2>
+            
+            <!-- Usage Summary -->
+            <div class="usage-summary">
+                <div class="summary-item">
+                    <span class="summary-label">Most Used:</span>
+                    <span class="summary-value">
+                        {% if most_used_template %}
+                            {{ most_used_template.name }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Least Used:</span>
+                    <span class="summary-value">
+                        {% if least_used_template %}
+                            {{ least_used_template.name }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Template</th>
+                            <th>Merge Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for template in template_usage %}
+                            <tr>
+                                <td>{{ template.name }}</td>
+                                <td>
+                                    <span class="count-badge">{{ template.merge_count }}</span>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2" class="text-center empty-message">
+                                    No usage data available.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Field Analytics -->
+        <div class="analytics-section">
+            <h2 class="section-title">
+                <i class="fas fa-tags"></i>
+                Field Analytics
+            </h2>
+
+            <div class="field-summary">
+                <div class="summary-card">
+                    <div class="summary-icon">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="summary-content">
+                        <div class="summary-label">Most Common Field</div>
+                        <div class="summary-value">
+                            {% if most_common_field %}
+                                {{ most_common_field.name }}
+                            {% else %}
+                                No field usage data yet.
+                            {% endif %}
+                        </div>
+                        {% if most_common_field %}
+                            <div class="summary-meta">{{ most_common_field.usage_count }} uses</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">Templates With Most Fields</h3>
+            <div class="templates-list">
+                {% for template in templates_with_most_fields %}
+                    <div class="template-item">
+                        <span class="template-name">{{ template.name }}</span>
+                        <span class="field-count">{{ template.field_count }} fields</span>
+                    </div>
+                {% empty %}
+                    <div class="empty-message">
+                        No field data available.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/overview.js' %}"></script>
+{% endblock %}

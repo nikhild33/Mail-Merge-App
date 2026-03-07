@@ -1,185 +1,180 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Templates Dashboard</title>
+{% extends 'base.html' %}
+{% load static %}
 
-    <!-- Font Awesome -->
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+{% block title %}Existing Templates - DocuMerge{% endblock %}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f9;
-            padding: 30px;
-        }
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/existing_templates.css' %}">
+{% endblock %}
 
-        .subtitle {
-            margin-bottom: 15px;
-        }
+{% block content %}
+<div class="templates-wrapper">
 
-        .template-list {
-            list-style: none;
-            padding: 0;
-        }
+    <!-- ✅ ADDED MESSAGE BLOCK (ONLY CHANGE) -->
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <!-- ✅ END MESSAGE BLOCK -->
 
-        .template-item {
-            background: white;
-            padding: 15px;
-            margin-bottom: 12px;
-            border-radius: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-        }
+    <!-- Header -->
+    <div class="header-section">
+        <div class="header-left">
+            <a href="{% url 'dashboard' %}" class="back-arrow" title="Go back to dashboard">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <h2 class="page-title">
+                <i class="fas fa-folder-open"></i>
+                Existing Templates
+            </h2>
+        </div>
 
-        .actions a {
-            margin-left: 10px;
-            text-decoration: none;
-        }
-
-        .btn-small {
-            padding: 6px 10px;
-            border-radius: 5px;
-            background: #3498db;
-            color: white;
-        }
-
-        .delete-btn {
-            background: #e74c3c;
-        }
-
-        /* Popup Style */
-        .popup-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: none;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .popup-box {
-            background: white;
-            padding: 25px;
-            border-radius: 8px;
-            width: 300px;
-            text-align: center;
-        }
-
-        .popup-buttons {
-            margin-top: 15px;
-        }
-
-        .popup-buttons button {
-            padding: 6px 12px;
-            margin: 5px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .confirm-btn {
-            background: #e74c3c;
-            color: white;
-        }
-
-        .cancel-btn {
-            background: #95a5a6;
-            color: white;
-        }
-
-        .btn-single {
-            background: #10b981;
-            color: white;
-            padding: 0.75rem 1.25rem;
-            border-radius: 0.5rem;
-            text-decoration: none;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            transition: all 0.2s;
-        }
-
-        .btn-single:hover {
-            background: #059669;
-            transform: translateY(-2px);
-            color: white;
-        }
-
-    </style>
-</head>
-<body>
-
-<h3 class="subtitle">Existing Templates</h3>
-<div class="multiple">
-    <a href="{% url 'multi_merge_category' %}" class="btn btn-success">
-    Multiple Merge
-</a>
-</div>
-<ul class="template-list">
-    {% for t in templates %}
-    <li class="template-item">
-        {{ t.name|default:t.file.name }}
-
-        <div class="actions">
-            <a class="btn-small" href="{% url 'fill_single_document' t.id %}">
-        <i class="bi bi-file-earmark-plus"></i> Single Merge
+        <a href="{% url 'multi_merge_category' %}" class="btn-multiple">
+            <i class="fas fa-layer-group"></i>
+            Multiple Merge
         </a>
-
-            <a class="btn-small" href="{% url 'manage_field_presets' t.id %}">
-            <i class="bi bi-sliders"></i> Manage Presets
-            </a>
-
-            <a class="btn-small" href="{% url 'merge_history' %}?template={{ t.id }}">Merge History</a>
-
-            <a class="btn-small delete-btn"
-               href="#"
-               onclick="openDeletePopup('{% url 'delete_template' t.id %}')">
-                <i class="fa-solid fa-trash"></i>
-            </a>
-        </div>
-    </li>
-    {% empty %}
-    <li>No templates uploaded yet.</li>
-    {% endfor %}
-</ul>
-
-<!-- DELETE POPUP -->
-<div class="popup-overlay" id="deletePopup">
-    <div class="popup-box">
-        <h3>Delete Template?</h3>
-        <p>Are you sure you want to delete this template?</p>
-
-        <div class="popup-buttons">
-            <button class="confirm-btn" onclick="confirmDelete()">Yes, Delete</button>
-            <button class="cancel-btn" onclick="closeDeletePopup()">Cancel</button>
-        </div>
     </div>
+
+    <!-- FILTER BAR -->
+    <form method="get" class="filter-bar">
+        <div class="filter-group">
+
+            <!-- CATEGORY FILTER -->
+            <div class="filter-item">
+                <label for="categoryFilter">
+                    <i class="fas fa-tag"></i>
+                </label>
+
+                <select id="categoryFilter" name="category" class="filter-select">
+                    <option value="">All Categories</option>
+
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}"
+                            {% if request.GET.category == cat.id|stringformat:"s" %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ cat.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- SORT FILTER -->
+            <div class="filter-item">
+                <label for="sortBy">
+                    <i class="fas fa-sort-amount-down"></i>
+                </label>
+
+                <select id="sortBy" name="sort" class="filter-select">
+                    <option value="-id" {% if request.GET.sort == '-id' or not request.GET.sort %}selected{% endif %}>Newest</option>
+                    <option value="id" {% if request.GET.sort == 'id' %}selected{% endif %}>Oldest</option>
+                    <option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>A-Z</option>
+                    <option value="-name" {% if request.GET.sort == '-name' %}selected{% endif %}>Z-A</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button type="submit" style="display:none;"></button>
+
+        {% if request.GET.category or request.GET.sort %}
+            <a href="{% url 'existing_template' %}" class="clear-filters">
+                <i class="fas fa-times"></i> Clear
+            </a>
+        {% endif %}
+    </form>
+
+
+    <!-- TEMPLATE LIST -->
+    <div class="templates-container">
+        {% for t in templates %}
+        <div class="template-card">
+
+            <div class="template-info">
+                <div class="template-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+
+                <div class="template-details">
+                    <h3 class="template-name">
+                        {{ t.name|default:t.file.name }}
+                    </h3>
+
+                    <div class="template-meta">
+                        {% if t.category %}
+                        <span class="meta-item">
+                            <i class="fas fa-tag"></i>
+                            {{ t.category.name }}
+                        </span>
+                        {% endif %}
+
+                        <span class="meta-item">
+                            <i class="far fa-calendar"></i>
+                            {{ t.uploaded_at|date:"M d, Y" }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="template-actions">
+                <a href="{% url 'fill_single_document' t.id %}" class="action-btn single">
+                    <i class="fas fa-file-signature"></i>
+                    <span>Single</span>
+                </a>
+
+                <a href="{% url 'manage_field_presets' t.id %}" class="action-btn presets">
+                    <i class="fas fa-sliders-h"></i>
+                    <span>Presets</span>
+                </a>
+
+                <a href="{% url 'merge_history' %}?template={{ t.id }}" class="action-btn history">
+                    <i class="fas fa-history"></i>
+                    <span>History</span>
+                </a>
+
+                <form method="POST"
+                     action="{% url 'delete_template' t.id %}"
+                        style="display:inline;"
+                        onsubmit="return confirm('Are you sure you want to delete this template?');">
+                {% csrf_token %}
+                    <button type="submit" class="action-btn delete">
+            <i class="fas fa-trash"></i>
+    </button>
+</form>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="fas fa-folder-open"></i>
+            <h3>No Templates Found</h3>
+
+            <p>
+                {% if request.GET.category %}
+                    No templates found in selected category.
+                    <a href="{% url 'existing_template' %}" class="clear-link">Clear filters</a>
+                {% else %}
+                    Upload your first template to get started.
+                {% endif %}
+            </p>
+
+            <a href="{% url 'upload_template' %}" class="btn-upload">
+                <i class="fas fa-cloud-upload-alt"></i>
+                Upload Template
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
 </div>
+{% endblock %}
 
-<script>
-    let deleteUrl = "";
-
-    function openDeletePopup(url) {
-        deleteUrl = url;
-        document.getElementById("deletePopup").style.display = "flex";
-    }
-
-    function closeDeletePopup() {
-        document.getElementById("deletePopup").style.display = "none";
-    }
-
-    function confirmDelete() {
-        window.location.href = deleteUrl;
-    }
-</script>
-
-</body>
-</html>
+{% block extra_js %}
+<script src="{% static 'mailapp/js/existing_templates.js' %}"></script>
+{% endblock %}

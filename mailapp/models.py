@@ -20,6 +20,7 @@ class FieldPreset(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
+        unique_together = ['template_field', 'value']
         ordering = ['value']
     
     def __str__(self):

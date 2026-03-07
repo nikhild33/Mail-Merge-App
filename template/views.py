@@ -5,13 +5,14 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
 from .forms import TemplateUploadForm
-from .models import TemplateFile, TemplateField, MergedDocument, MergedField
+from .models import TemplateFile, TemplateField, MergedDocument, MergedField,Category
 from mailapp.models import FieldPreset
 from mailapp.utils import extract_placeholders, merge_docx
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
 from django.urls import reverse
+from django.db.models import Count
 from django.utils.text import slugify
 from django.core.files import File
 from django.core.files.storage import default_storage
@@ -136,8 +137,7 @@ def handle_merge_request(request, template):
     return redirect('fill_fields', template_id=template.id)
 
 
-
-
+@never_cache
 @login_required
 def upload_template(request):
     if request.method == "POST":
@@ -156,7 +156,6 @@ def upload_template(request):
                 messages.error(request, "Only .docx files are allowed")
                 return redirect("upload_template")
 
-            # Check duplicate for same user
             if TemplateFile.objects.filter(
                 user=request.user,
                 name=uploaded_file.name
@@ -166,12 +165,29 @@ def upload_template(request):
 
             template = form.save(commit=False)
             template.user = request.user
+
+            # ✅ CATEGORY HANDLING (case-insensitive)
+            category_name = request.POST.get("category", "").strip()
+
+            if category_name:
+                category = Category.objects.filter(
+                    user=request.user,
+                    name__iexact=category_name
+                ).first()
+
+                if not category:
+                    category = Category.objects.create(
+                        user=request.user,
+                        name=category_name
+                    )
+
+                template.category = category
+
             template.save()
 
-            #  NEW PART — Extract & Save Fields
+            # Extract placeholders
             placeholders = extract_placeholders(template.file.path)
 
-            # Clear old fields if any (safe)
             template.fields.all().delete()
 
             for index, field_name in enumerate(placeholders):
@@ -186,15 +202,37 @@ def upload_template(request):
 
     else:
         form = TemplateUploadForm()
+    
+    categories = Category.objects.filter(user=request.user)
 
-    return render(request, "upload_template.html", {"form": form})
+    return render(request, "upload_template.html", {"form": form, "categories": categories})
 
+
+@never_cache
 @login_required
 def existing_template(request):
-    templates = TemplateFile.objects.filter(user=request.user).order_by("-id")
-    print(templates.count())  # check how many are returned
-    return render(request, "existing_template.html", {"templates": templates})
+    templates = TemplateFile.objects.filter(
+        user=request.user
+    ).select_related('category')
 
+    category_id = request.GET.get('category')
+    sort_by = request.GET.get('sort', '-id')
+
+    if category_id and category_id.isdigit():
+        templates = templates.filter(category_id=int(category_id))
+
+    categories = Category.objects.filter(user=request.user)
+
+    valid_sort_fields = ['id', '-id', 'name', '-name', 'category__name', '-category__name']
+    if sort_by in valid_sort_fields:
+        templates = templates.order_by(sort_by)
+    else:
+        templates = templates.order_by('-id')
+
+    return render(request, "existing_template.html", {
+        "templates": templates,
+        "categories": categories,
+    })
 
 # Main entry point for merging
 # GET → show form
@@ -214,7 +252,11 @@ def fill_fields(request, template_id):
 
 @login_required
 def multi_merge_category(request):
-    categories = TemplateFile.objects.values_list('category', flat=True).distinct()
+    categories = Category.objects.filter(
+        user=request.user,
+        templates__isnull=False   # ✅ use related_name
+    ).distinct().order_by('name')
+
     return render(request, 'category.html', {
         'categories': categories
     })
@@ -232,52 +274,90 @@ def multi_merge_templates(request):
 
 @login_required
 def multi_merge_load(request):
-    template_ids = request.POST.getlist('templates') if 'generate' not in request.POST else request.POST.getlist('template_ids')
+
+    template_ids = (
+        request.POST.getlist('templates')
+        if 'generate' not in request.POST
+        else request.POST.getlist('template_ids')
+    )
+
     templates = TemplateFile.objects.filter(id__in=template_ids)
 
-    # STEP 1 → Show form
+    # ==========================================================
+    # STEP 1 → Show Combined Form With Merged Presets
+    # ==========================================================
     if request.method == "POST" and "generate" not in request.POST:
 
         combined_fields = {}
+
         for template in templates:
             for field in template.fields.prefetch_related('presets').all():
-                # Use field name as key to avoid duplicates
-                combined_fields[field.name] = field  
+
+                if field.name not in combined_fields:
+                    combined_fields[field.name] = {
+                        "name": field.name,
+                        "presets": set()
+                    }
+
+                # Merge presets from all templates
+                for preset in field.presets.all():
+                    combined_fields[field.name]["presets"].add(preset.value)
+
+        # Convert sets to sorted lists
+        fields_data = []
+        for field in combined_fields.values():
+            fields_data.append({
+                "name": field["name"],
+                "presets": sorted(list(field["presets"]))
+            })
 
         return render(request, 'fill_form.html', {
             'templates': templates,
-            'fields': combined_fields.values(),  # deduplicated
+            'fields': fields_data,
             'template_ids': template_ids
         })
 
-    # STEP 2 → Generate documents
+    # ==========================================================
+    # STEP 2 → Generate Documents Separately Per Template
+    # ==========================================================
     if request.method == "POST" and "generate" in request.POST:
 
-        # Collect values for all unique fields from form once
+        # Collect all submitted values once
         field_values = {}
-        for field in set(f.name for t in templates for f in t.fields.all()):
-            # Match HTML input names (raw_name)
-            field_values[field] = request.POST.get(field, "")
+        all_field_names = set(
+            f.name for t in templates for f in t.fields.all()
+        )
 
-        # Merge each template using the collected field values
+        for field_name in all_field_names:
+            field_values[field_name] = request.POST.get(field_name, "")
+
+        # Generate separate document for each template
         for template in templates:
-            # Only pick fields belonging to this template
-            data = {f.name: field_values[f.name] for f in template.fields.all()}
+
+            # Only use fields belonging to THIS template
+            data = {
+                f.name: field_values.get(f.name, "")
+                for f in template.fields.all()
+            }
 
             merged_file_path = merge_docx(template.file.path, data)
 
-            # Save MergedDocument
+            # Create merged document entry
             merged_doc = MergedDocument.objects.create(
                 template=template,
                 row_count=1,
                 summary=str(data)
             )
 
-            # Attach file
+            # Attach generated file
             with open(merged_file_path, 'rb') as f:
-                merged_doc.file.save(os.path.basename(merged_file_path), File(f), save=True)
+                merged_doc.file.save(
+                    os.path.basename(merged_file_path),
+                    File(f),
+                    save=True
+                )
 
-            # Save field values
+            # Save only relevant field values
             for name, value in data.items():
                 MergedField.objects.create(
                     merged_doc=merged_doc,
@@ -286,3 +366,109 @@ def multi_merge_load(request):
                 )
 
         return redirect('dashboard')
+    
+
+@login_required
+def overview(request):
+    user = request.user
+
+    # ================================
+    # BASIC STATS
+    # ================================
+
+    total_templates = TemplateFile.objects.filter(user=user).count()
+
+    total_merged_docs = MergedDocument.objects.filter(
+        template__user=user
+    ).count()
+
+    
+
+    start_of_month = timezone.now().replace(day=1)
+
+    merges_this_month = MergedDocument.objects.filter(
+        template__user=user,
+        created_at__gte=start_of_month
+    ).count()
+
+    # ================================
+    # RECENT ACTIVITY
+    # ================================
+
+    recent_templates = TemplateFile.objects.filter(
+        user=user
+    ).order_by('-uploaded_at')[:5]
+
+    recent_merges = MergedDocument.objects.filter(
+        template__user=user
+    ).select_related('template').order_by('-created_at')[:5]
+
+    # ================================
+    # CATEGORY ANALYTICS
+    # ================================
+
+    category_stats = (
+    TemplateFile.objects
+    .filter(user=user)
+    .values('category__name')
+    .annotate(
+        template_count=Count('id', distinct=True),
+        merge_count=Count('merged_documents', distinct=True)
+    )
+    .order_by('category__name')
+    )
+
+    # ================================
+    # TEMPLATE USAGE
+    # ================================
+
+    template_usage = (
+        TemplateFile.objects
+        .filter(user=user)
+        .annotate(merge_count=Count('merged_documents'))
+        .order_by('-merge_count')
+    )
+
+    most_used_template = template_usage.first()
+    least_used_template = template_usage.last()
+
+    # ================================
+    # FIELD ANALYTICS
+    # ================================
+
+    field_usage = (
+        MergedField.objects
+        .filter(merged_doc__template__user=user)
+        .values('name')
+        .annotate(usage_count=Count('id'))
+        .order_by('-usage_count')
+    )
+
+    most_common_field = field_usage.first()
+
+    templates_with_most_fields = (
+        TemplateFile.objects
+        .filter(user=user)
+        .annotate(field_count=Count('fields'))
+        .order_by('-field_count')[:5]
+    )
+
+    context = {
+        "total_templates": total_templates,
+        "total_merged_docs": total_merged_docs,
+        "merges_this_month": merges_this_month,
+
+        "recent_templates": recent_templates,
+        "recent_merges": recent_merges,
+
+        "category_stats": category_stats,
+
+        "template_usage": template_usage,
+        "most_used_template": most_used_template,
+        "least_used_template": least_used_template,
+
+        "most_common_field": most_common_field,
+        "templates_with_most_fields": templates_with_most_fields,
+    }
+
+    return render(request, "overview.html", context)

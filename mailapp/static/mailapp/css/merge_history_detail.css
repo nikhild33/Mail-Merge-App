@@ -1,0 +1,590 @@
+/* merge_history_detail.css - Professional Slate Blue-Grey Theme */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Main Content Adjustment */
+.main-content {
+    padding: 30px 20px;
+    min-height: calc(100vh - 140px);
+    background: linear-gradient(135deg, #f0f3f5 0%, #e3e8ec 100%);
+}
+
+/* Detail Wrapper */
+.detail-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+}
+
+/* Back Arrow */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid #d0d9e0;
+    border-radius: 12px;
+    color: #4A5C6A;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    z-index: 1000;
+}
+
+.back-arrow:hover {
+    background: #4A5C6A;
+    color: white;
+    border-color: #4A5C6A;
+    transform: translateX(-3px);
+    box-shadow: 0 8px 18px rgba(74, 92, 106, 0.2);
+}
+
+.back-arrow i {
+    font-size: 20px;
+}
+
+/* Detail Container */
+.detail-container {
+    margin-left: 60px;
+}
+
+/* Header Section */
+.header-section {
+    background: white;
+    border-radius: 20px;
+    padding: 25px 30px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(74, 92, 106, 0.08);
+    border: 1px solid #e0e6ec;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.header-left {
+    flex: 1;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-icon {
+    width: 50px;
+    height: 50px;
+    background: #4A5C6A;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.header-icon.zip-icon {
+    background: #f59e0b;
+}
+
+.title-wrapper {
+    flex: 1;
+}
+
+.page-title {
+    color: #4A5C6A;
+    font-size: 24px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.3px;
+}
+
+.file-name-display {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #6b7a88;
+    font-size: 15px;
+    background: #f5f7f9;
+    padding: 8px 16px;
+    border-radius: 40px;
+    max-width: 500px;
+}
+
+.file-name-display i {
+    color: #8A9AA8;
+    font-size: 14px;
+}
+
+.file-name-display span {
+    font-weight: 500;
+    color: #1e293b;
+    word-break: break-all;
+}
+
+.template-badge {
+    background: #e3e8ec;
+    padding: 8px 16px;
+    border-radius: 30px;
+    color: #4A5C6A;
+    font-weight: 500;
+    font-size: 14px;
+    margin-top: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.template-badge i {
+    color: #8A9AA8;
+}
+
+/* Action Bar */
+.action-bar {
+    background: white;
+    border-radius: 20px;
+    padding: 20px 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(74, 92, 106, 0.08);
+    border: 1px solid #e0e6ec;
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.action-btn {
+    padding: 12px 24px;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.back-btn {
+    background: #e3e8ec;
+    color: #4A5C6A;
+}
+
+.back-btn:hover {
+    background: #d0d9e0;
+    transform: translateY(-2px);
+}
+
+.download-btn {
+    background: #10b981;
+    color: white;
+}
+
+.download-btn:hover {
+    background: #059669;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -6px rgba(16, 185, 129, 0.3);
+}
+
+.delete-btn {
+    background: #ef4444;
+    color: white;
+}
+
+.delete-btn:hover {
+    background: #dc2626;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px -6px rgba(239, 68, 68, 0.3);
+}
+
+.delete-form {
+    display: inline;
+}
+
+/* Messages */
+.messages-container {
+    margin-bottom: 20px;
+}
+
+.alert {
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    position: relative;
+    animation: slideDown 0.3s ease;
+}
+
+.alert-success {
+    background: #e3f2e8;
+    border: 1px solid #a5d6b6;
+    color: #1e4a3a;
+}
+
+.alert-error {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.alert-info {
+    background: #e3e8ec;
+    border: 1px solid #d0d9e0;
+    color: #4A5C6A;
+}
+
+.alert i {
+    font-size: 18px;
+}
+
+.alert-close {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s ease;
+}
+
+.alert-close:hover {
+    opacity: 1;
+}
+
+/* Table Container (for ZIP files) */
+.table-container {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(74, 92, 106, 0.08);
+    border: 1px solid #e0e6ec;
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.detail-table thead {
+    background: #f5f7f9;
+    border-bottom: 2px solid #e0e6ec;
+}
+
+.detail-table thead th {
+    padding: 16px 20px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    color: #4A5C6A;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.detail-table thead th:last-child {
+    text-align: right;
+}
+
+.detail-table tbody tr {
+    border-bottom: 1px solid #e0e6ec;
+    transition: all 0.2s ease;
+}
+
+.detail-table tbody tr:hover {
+    background: #f9fafc;
+}
+
+.detail-table tbody td {
+    padding: 16px 20px;
+    vertical-align: middle;
+}
+
+.detail-table tbody td:last-child {
+    text-align: right;
+}
+
+/* File Info (for ZIP) */
+.file-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.file-icon {
+    width: 40px;
+    height: 40px;
+    background: #4A5C6A;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.file-details {
+    flex: 1;
+}
+
+.file-name {
+    font-weight: 500;
+    color: #1e293b;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.file-meta {
+    font-size: 12px;
+    color: #6b7a88;
+}
+
+.file-size {
+    color: #4b5563;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+/* Actions (for ZIP) */
+.actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.action-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    text-decoration: none;
+    color: white;
+}
+
+.view-icon {
+    background: #3b82f6;
+}
+
+.view-icon:hover {
+    background: #2563eb;
+    transform: scale(1.1);
+}
+
+.download-icon {
+    background: #10b981;
+}
+
+.download-icon:hover {
+    background: #059669;
+    transform: scale(1.1);
+}
+
+.delete-icon {
+    background: #ef4444;
+}
+
+.delete-icon:hover {
+    background: #dc2626;
+    transform: scale(1.1);
+}
+
+/* Fields Container - New Design */
+.fields-container {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(74, 92, 106, 0.08);
+    border: 1px solid #e0e6ec;
+}
+
+.fields-header {
+    background: #f5f7f9;
+    padding: 16px 25px;
+    border-bottom: 2px solid #e0e6ec;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #4A5C6A;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.fields-header i {
+    color: #8A9AA8;
+}
+
+.fields-list {
+    padding: 10px;
+}
+
+.field-row {
+    display: flex;
+    padding: 15px 20px;
+    border-bottom: 1px solid #e0e6ec;
+    transition: all 0.2s ease;
+}
+
+.field-row:hover {
+    background: #f9fafc;
+}
+
+.field-row:last-child {
+    border-bottom: none;
+}
+
+.field-label {
+    width: 200px;
+    font-weight: 600;
+    color: #4A5C6A;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.field-label i {
+    color: #8A9AA8;
+    font-size: 14px;
+}
+
+.field-value {
+    flex: 1;
+    color: #1e293b;
+    font-size: 15px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.empty-value {
+    color: #9ca3af;
+    font-style: italic;
+}
+
+/* Animations */
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .back-arrow {
+        top: 70px;
+        left: 20px;
+        width: 40px;
+        height: 40px;
+    }
+    
+    .back-arrow i {
+        font-size: 18px;
+    }
+    
+    .main-content {
+        padding: 20px 15px;
+    }
+    
+    .detail-container {
+        margin-left: 50px;
+    }
+    
+    .header-section {
+        padding: 20px;
+    }
+    
+    .header-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .action-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .action-btn {
+        justify-content: center;
+    }
+    
+    .field-row {
+        flex-direction: column;
+        padding: 15px;
+    }
+    
+    .field-label {
+        width: 100%;
+        margin-bottom: 8px;
+    }
+    
+    .detail-table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .back-arrow {
+        top: 60px;
+        left: 15px;
+        width: 36px;
+        height: 36px;
+    }
+    
+    .back-arrow i {
+        font-size: 16px;
+    }
+    
+    .detail-container {
+        margin-left: 45px;
+    }
+    
+    .page-title {
+        font-size: 22px;
+    }
+    
+    .file-name-display {
+        font-size: 13px;
+        padding: 6px 12px;
+    }
+    
+    .fields-header {
+        padding: 14px 18px;
+        font-size: 14px;
+    }
+}

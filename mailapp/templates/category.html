@@ -1,25 +1,73 @@
- {% load static %}
- <link rel="stylesheet" href="{% static 'mailapp/css/merge.css' %}">
-<div class="container mt-4">
-    
-    <h2>Multi Template Merge</h2>
-    <hr>
+{% extends 'base.html' %}
 
-    <form method="GET" action="{% url 'multi_merge_templates' %}">
-        
-        <div class="mb-3">
-            <label class="form-label">Select Category</label>
-            <select name="category" class="form-select" required>
-                <option value="">-- Select Category --</option>
-                {% for category in categories %}
-                    <option value="{{ category }}">{{ category }}</option>
-                {% endfor %}
-            </select>
+{% load static %}
+
+{% block title %}Multi Template Merge - DocuMerge{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/merge.css' %}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="template-wrapper">
+    <!-- Back Arrow - Leftmost corner, exactly like select templates -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Centered Container -->
+    <div class="template-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-layer-group"></i>
+                Multi Template Merge
+            </h2>
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            Next
-        </button>
+        <!-- Form -->
+        <form method="GET" action="{% url 'multi_merge_templates' %}" class="template-form">
+            {% csrf_token %}
+            
+            <!-- Category Selection -->
+            <div class="form-group">
+                <label class="form-label">
+                    Select Category
+                </label>
+                <div class="select-wrapper">
+                    <select name="category" class="template-select searchable-select" required>
+                        <option value="" disabled selected>-- Select Category --</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
 
-    </form>
+            <!-- Bottom Bar with Next Button -->
+            <div class="bottom-bar">
+                <button type="submit" class="submit-btn">
+                    <span>Next</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('.searchable-select').select2({
+            placeholder: '-- Select Category --',
+            allowClear: true,
+            width: '100%',
+            dropdownAutoWidth: true
+        });
+    });
+</script>
+{% endblock %}

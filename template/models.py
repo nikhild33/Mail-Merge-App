@@ -5,21 +5,24 @@ from django.core.files.storage import default_storage
 from django.contrib.auth.models import User
 
 
-# Create your models here.
-class TemplateFile(models.Model):
 
-    CATEGORY_CHOICES = [
-        ('offer_letter', 'Offer Letter'),
-        ('invoice', 'Invoice'),
-        ('certificate', 'Certificate'),
-        ('contract', 'Contract'),
-        ('other', 'Other'),
-    ]
+class Category(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        unique_together = [['user', 'name']]
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+class TemplateFile(models.Model):
 
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=255)
-    category = models.CharField(max_length=50,choices=CATEGORY_CHOICES,)
+    category = models.ForeignKey(Category,on_delete=models.SET_NULL,null=True,related_name='templates')
     file = models.FileField(upload_to="templates/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
@@ -34,11 +37,7 @@ class TemplateFile(models.Model):
 
 class TemplateField(models.Model):
     """Fields/placeholders found in a template"""
-    template = models.ForeignKey(
-        TemplateFile, 
-        on_delete=models.CASCADE,
-        related_name='fields'
-    )
+    template = models.ForeignKey(TemplateFile, on_delete=models.CASCADE,related_name='fields')
     name = models.CharField(max_length=255)  # Human-readable field name
     order = models.IntegerField(default=0)
     
@@ -90,3 +89,6 @@ class MergedField(models.Model):
     
     def __str__(self):
         return f"{self.name}: {self.value[:50]}"
+
+
+

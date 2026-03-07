@@ -1,17 +1,91 @@
+{% extends 'base.html' %}
+
 {% load static %}
-<link rel="stylesheet" href="{% static '/select_temp.css' %}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📧</text></svg>">
-<h2>Select Templates</h2>
 
-<form method="POST" action="{% url 'multi_merge_load' %}">
-    {% csrf_token %}
+{% block title %}Select Templates - DocuMerge{% endblock %}
 
-    {% for template in templates %}
-        <div>
-            <input type="checkbox" name="templates" value="{{ template.id }}">
-            {{ template.name }}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/select_temp.css' %}?v=4">
+<!-- Font Awesome is already in base.html, so you can remove this line -->
+{% endblock %}
+
+{% block content %}
+<div class="template-wrapper">
+    <!-- Back Arrow - Top Corner -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="template-container">
+        <!-- Header - Clean without selected count -->
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-layer-group"></i>
+                Select Templates
+            </h2>
         </div>
-    {% endfor %}
 
-    <button type="submit">Load Fields</button>
-</form>
+        <!-- Search Bar -->
+        <div class="search-section">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" class="search-input" placeholder="Search templates..." id="searchTemplates">
+            <span class="total-count" id="totalCount">0 templates</span>
+        </div>
+
+        <!-- Scrollable Template List -->
+        <form method="POST" action="{% url 'multi_merge_load' %}" class="template-form" id="templateForm">
+            {% csrf_token %}
+            
+            <!-- Select All Bar -->
+            <div class="select-all-bar">
+                <label class="select-all-label">
+                    <input type="checkbox" id="selectAll" class="select-all-checkbox">
+                    <span>Select All</span>
+                </label>
+                <button type="button" class="clear-btn" id="clearAll">Clear</button>
+            </div>
+
+            <!-- Scrollable Template List -->
+            <div class="templates-list" id="templatesList">
+                {% for template in templates %}
+                <div class="template-item" data-name="{{ template.name|lower }}">
+                    <label class="template-label">
+                        <input type="checkbox" name="templates" value="{{ template.id }}" 
+                               class="template-checkbox" id="temp-{{ template.id }}">
+                        <span class="template-name">
+                            <i class="fas fa-file-alt file-icon"></i>
+                            {{ template.name }}
+                        </span>
+                    </label>
+                </div>
+                {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-folder-open"></i>
+                    <p>No templates found</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Fixed Bottom Bar with Selection -->
+            <div class="bottom-bar">
+                <div class="selected-info">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="selectedCountText">0 templates selected</span>
+                </div>
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <span>Load Fields</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/select_temp.js' %}"></script>
+{% endblock %}
+
+
+
+

@@ -1,0 +1,201 @@
+/* base.css - Professional Slate Blue-Grey Theme */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #f0f3f5 0%, #e3e8ec 100%);
+    color: #2c3e50;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Navigation Bar */
+.top-navbar {
+    background: linear-gradient(135deg, #4A5C6A, #2E3F4D);
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 4px 20px rgba(74, 92, 106, 0.25);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+/* Brand */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: white;
+    cursor: default;
+    user-select: none;
+}
+
+.brand i {
+    font-size: 1.8rem;
+    color: #B0C0CC;
+}
+
+.nav-links {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Nav Links Styling */
+.nav-links a {
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 30px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-links a i {
+    font-size: 1.1rem;
+}
+
+.nav-links a:hover {
+    color: white;
+    background: rgba(176, 192, 204, 0.15);
+    transform: translateY(-2px);
+}
+
+/* Logout Form */
+.logout-form {
+    display: flex;
+    margin: 0;
+    padding: 0;
+}
+
+/* Logout Button - Matching Nav Links Exactly */
+.logout-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1rem;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Inter', sans-serif;
+    line-height: 1.5;
+    width: auto;
+}
+
+.logout-btn i {
+    font-size: 1.1rem;
+    color: #B0C0CC;
+    transition: all 0.3s ease;
+}
+
+.logout-btn:hover {
+    color: white;
+    background: rgba(176, 192, 204, 0.15);
+    transform: translateY(-2px);
+}
+
+.logout-btn:hover i {
+    color: white;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    padding: 40px 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    position: relative;
+}
+
+/* Footer */
+.footer {
+    background: linear-gradient(135deg, #2E3F4D, #1A2A35);
+    padding: 1.5rem;
+    text-align: center;
+    border-top: 1px solid rgba(176, 192, 204, 0.15);
+    margin-top: auto;
+    width: 100%;
+}
+
+.copyright p {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.3px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .top-navbar {
+        padding: 1rem;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .nav-links {
+        gap: 0.5rem;
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .nav-links a,
+    .logout-btn {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.9rem;
+    }
+    
+    .main-content {
+        padding: 30px 15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .brand {
+        font-size: 1.2rem;
+    }
+    
+    .brand i {
+        font-size: 1.4rem;
+    }
+    
+    .nav-links {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .nav-links a,
+    .logout-form,
+    .logout-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .footer {
+        padding: 1rem;
+    }
+    
+    .copyright p {
+        font-size: 0.85rem;
+    }
+}

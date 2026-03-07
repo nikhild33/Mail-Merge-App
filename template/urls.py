@@ -12,6 +12,8 @@ urlpatterns = [
     path('multi-merge/', views.multi_merge_category, name='multi_merge_category'),
     path('multi-merge/templates/', views.multi_merge_templates, name='multi_merge_templates'),
     path('multi-merge/load/', views.multi_merge_load, name='multi_merge_load'),
+
+    path('overview/', views.overview, name='overview'),
     
 
 

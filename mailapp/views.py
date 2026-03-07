@@ -83,28 +83,15 @@ def merge_history(request):
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
         merged_docs = merged_docs.filter(template=template)
     
-    # Get available fields for filtering (only from the current template if filtered)
-    available_fields = set()
+    # Get available fields for filtering (ONLY CHANGE HERE)
     if template:
-        # Get unique field names from this template
-        fields_queryset = MergedField.objects.filter(
-            merged_doc__template=template
-        ).values_list('name', flat=True).distinct()
-        
-        # Clean field names (remove row numbers)
-        for field_name in fields_queryset:
-            # Remove (Row X) suffix if present
-            clean_name = field_name.split(' (Row')[0].strip()
-            available_fields.add(clean_name)
+        available_fields = TemplateField.objects.filter(
+            template=template
+        ).values_list('name', flat=True)
     else:
-        # Get all unique field names across all user's documents
-        fields_queryset = MergedField.objects.filter(
-            merged_doc__template__user=request.user
+        available_fields = TemplateField.objects.filter(
+            template__user=request.user
         ).values_list('name', flat=True).distinct()
-        
-        for field_name in fields_queryset:
-            clean_name = field_name.split(' (Row')[0].strip()
-            available_fields.add(clean_name)
     
     available_fields = sorted(list(available_fields))
     
@@ -113,7 +100,6 @@ def merge_history(request):
     search_value = request.GET.get('search_value')
     
     if search_field and search_value:
-        # Filter documents that have a field matching the search criteria
         matching_doc_ids = MergedField.objects.filter(
             merged_doc__template__user=request.user,
             name__icontains=search_field,
@@ -327,28 +313,62 @@ def generate_single_document(template, field_values):
 
 
 
+from django.db import IntegrityError
+
 @login_required
 def manage_field_presets(request, template_id):
     """Manage predefined values for template fields"""
-    template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     
+    template = get_object_or_404(
+        TemplateFile,
+        id=template_id,
+        user=request.user
+    )
+
     if request.method == 'POST':
         field_id = request.POST.get('field_id')
         preset_value = request.POST.get('preset_value')
-        
+
         if field_id and preset_value:
-            field = get_object_or_404(TemplateField, id=field_id, template=template)
-            FieldPreset.objects.create(
+            # Clean input (important)
+            preset_value = preset_value.strip()
+
+            field = get_object_or_404(
+                TemplateField,
+                id=field_id,
+                template=template
+            )
+
+            # ✅ Duplicate check here
+            if FieldPreset.objects.filter(
                 template_field=field,
                 value=preset_value
-            )
-            messages.success(request, f"Added preset value for {field.name}")
-        
-        # ✅ Make sure to redirect to the SAME template
+            ).exists():
+
+                messages.error(
+                    request,
+                    f'"{preset_value}" already exists for {field.name}'
+                )
+            else:
+                try:
+                    FieldPreset.objects.create(
+                        template_field=field,
+                        value=preset_value
+                    )
+                    messages.success(
+                        request,
+                        f'Added preset value for {field.name}'
+                    )
+                except IntegrityError:
+                    messages.error(
+                        request,
+                        "Duplicate preset detected."
+                    )
+
         return redirect('manage_field_presets', template_id=template.id)
-    
+
     fields_with_presets = template.fields.prefetch_related('presets').all()
-    
+
     return render(request, 'manage_presets.html', {
         'template': template,
         'fields': fields_with_presets
@@ -363,9 +383,16 @@ def delete_preset(request, preset_id):
         field_id = preset.template_field.id
         field_name = preset.template_field.name
         preset.delete()
-        messages.success(request, f"Deleted preset from {field_name}")
-        return redirect('edit_field_presets', field_id=field_id)
+        
+        # Check if it's an AJAX request
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({'success': True})
+        else:
+            messages.success(request, f"Deleted preset from {field_name}")
+            return redirect('edit_field_presets', field_id=field_id)
+    
     return redirect('existing_template')
+
 
 
 
