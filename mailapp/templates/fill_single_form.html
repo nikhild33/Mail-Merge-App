@@ -2,10 +2,368 @@
 
 {% load static %}
 
-{% block title %}Fill Template - {{ template.name }} - DocuMerge{% endblock %}
+{% block title %}Fill Template · {{ template.name }} · Docu-Weave% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'mailapp/css/fill_single.css' %}">
+<style>
+    /* ===== SINGLE DOCUMENT FILL - MINIMAL ELEGANT DESIGN ===== */
+    .details-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        animation: fadeInUp 0.45s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Back navigation */
+    .back-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        background: rgba(126, 107, 86, 0.08);
+        border-radius: 50%;
+        color: #7E6B56;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-2px);
+    }
+
+    /* Main container */
+    .details-container {
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    /* Header section */
+    .header-section {
+        padding: 1.8rem 2rem 1rem 2rem;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.1);
+    }
+
+    .page-title {
+        font-size: 1.5rem;
+        font-weight: 550;
+        letter-spacing: -0.3px;
+        color: #2C2620;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .page-title i {
+        color: #7E6B56;
+        font-size: 1.4rem;
+    }
+
+    .page-subtitle {
+        color: #9C8B7A;
+        font-size: 0.85rem;
+        margin-left: 2.1rem;
+    }
+
+    /* Form card */
+    .form-card {
+        padding: 1.8rem 2rem 2rem 2rem;
+    }
+
+    /* Form fields grid */
+    .form-fields-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .form-group.full-width {
+        grid-column: span 2;
+    }
+
+    .form-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #7E6B56;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label i {
+        font-size: 0.45rem;
+        color: #CBBAA8;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        background: #FCFBF9;
+        border: 1.2px solid #E7E2DB;
+        border-radius: 1rem;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.9rem;
+        color: #2C2620;
+        transition: all 0.2s ease;
+        outline: none;
+    }
+
+    .form-input:focus {
+        border-color: #7E6B56;
+        background: #FFFFFF;
+        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+    }
+
+    .form-input::placeholder {
+        color: #C7BCAE;
+        font-weight: 400;
+        font-size: 0.85rem;
+    }
+
+    /* Combobox styles */
+    .combobox-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .combobox-input {
+        width: 100%;
+        padding-right: 2.5rem;
+    }
+
+    .combobox-arrow {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #9C8B7A;
+        transition: color 0.2s;
+        z-index: 2;
+    }
+
+    .combobox-arrow:hover {
+        color: #7E6B56;
+    }
+
+    .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #FFFFFF;
+        border: 1px solid #E7E2DB;
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 100;
+        display: none;
+        margin-top: 0.25rem;
+    }
+
+    .dropdown-menu.show {
+        display: block;
+    }
+
+    .dropdown-item {
+        padding: 0.65rem 1rem;
+        font-size: 0.85rem;
+        color: #5F5344;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+
+    .dropdown-item:hover {
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+
+    /* Form actions */
+    .form-actions {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .submit-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        background: #7E6B56;
+        border: none;
+        border-radius: 2rem;
+        padding: 0.85rem 1.8rem;
+        font-family: 'Inter', sans-serif;
+        font-weight: 550;
+        font-size: 0.9rem;
+        color: white;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+
+    .submit-btn i:first-child {
+        font-size: 0.9rem;
+    }
+
+    .submit-btn i:last-child {
+        font-size: 0.8rem;
+        transition: transform 0.2s;
+    }
+
+    .submit-btn:hover {
+        background: #6A5844;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -8px rgba(126, 107, 86, 0.35);
+    }
+
+    .submit-btn:hover i:last-child {
+        transform: translateX(3px);
+    }
+
+    .submit-btn:active {
+        transform: translateY(1px);
+    }
+
+    .submit-btn.loading {
+        pointer-events: none;
+        opacity: 0.7;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+    }
+
+    .empty-icon {
+        font-size: 3rem;
+        color: #CBBAA8;
+        margin-bottom: 1rem;
+    }
+
+    .empty-title {
+        font-size: 1.2rem;
+        font-weight: 550;
+        color: #2C2620;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-text {
+        color: #9C8B7A;
+        font-size: 0.85rem;
+        margin-bottom: 1.5rem;
+        max-width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: transparent;
+        border: 1px solid #E1D9D2;
+        padding: 0.6rem 1.3rem;
+        border-radius: 2rem;
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #7E6B56;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline:hover {
+        background: #7E6B56;
+        border-color: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+        .form-fields-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        
+        .form-group.full-width {
+            grid-column: span 1;
+        }
+        
+        .header-section {
+            padding: 1.3rem 1.2rem 0.8rem 1.2rem;
+        }
+        
+        .form-card {
+            padding: 1.3rem 1.2rem 1.5rem 1.2rem;
+        }
+        
+        .page-title {
+            font-size: 1.3rem;
+        }
+        
+        .page-subtitle {
+            margin-left: 0;
+        }
+        
+        .form-actions {
+            justify-content: stretch;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    /* Validation styling */
+    .form-input.error {
+        border-color: #c05a4a;
+        background: rgba(192, 90, 74, 0.05);
+    }
+
+    .error-message {
+        font-size: 0.7rem;
+        color: #c05a4a;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    /* Success animation */
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.7; }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -21,13 +379,13 @@
         <div class="header-section">
             <h2 class="page-title">
                 <i class="fas fa-file-alt"></i>
-                Template: {{ template.name }}
+                {{ template.name }}
             </h2>
             <p class="page-subtitle">
                 {% if fields_data %}
                     Fill in the fields below to generate your document
                 {% else %}
-                    This template has no fields
+                    This template has no merge fields
                 {% endif %}
             </p>
         </div>
@@ -35,7 +393,7 @@
         <!-- Form -->
         <div class="form-card">
             {% if fields_data %}
-                <form method="POST" class="details-form" id="detailsForm">
+                <form method="POST" class="details-form" id="detailsForm" novalidate>
                     {% csrf_token %}
 
                     <div class="form-fields-grid">
@@ -49,10 +407,10 @@
                             {% with field_name=field_data.display_name|lower %}
                             
                                 {% if field_data.presets %}
-                                    <!-- Combobox: Text input with dropdown arrow -->
+                                    <!-- Combobox: Text input with dropdown -->
                                     <div class="combobox-wrapper" data-field="{{ field_data.raw_name }}">
                                         <input type="text" name="{{ field_data.raw_name }}" class="form-input combobox-input" 
-                                               placeholder="Type or select {{ field_data.display_name }}" 
+                                               placeholder="Type or select {{ field_data.display_name|lower }}" 
                                                id="{{ field_data.raw_name }}_input"
                                                autocomplete="off"
                                                data-presets="{{ field_data.presets|join:',' }}"
@@ -113,15 +471,13 @@
                                 {% endif %}
 
                             {% endwith %}
-
-                            
                         </div>
                         {% endfor %}
                     </div>
 
                     <!-- Form Actions -->
                     <div class="form-actions">
-                        <button type="submit" class="submit-btn">
+                        <button type="submit" class="submit-btn" id="submitBtn">
                             <i class="fas fa-file-export"></i>
                             <span>Generate Document</span>
                             <i class="fas fa-arrow-right"></i>
@@ -131,9 +487,11 @@
             {% else %}
                 <div class="empty-state">
                     <i class="fas fa-inbox empty-icon"></i>
-                    <h3 class="empty-title">No Fields Available</h3>
+                    <h3 class="empty-title">No Merge Fields</h3>
                     <p class="empty-text">
-                        This template doesn't contain any merge fields. Please upload a template with placeholder fields (e.g., {{name}}, {{date}}, etc.) to use the merge functionality.
+                        This template doesn't contain any placeholder fields. 
+                        Add placeholders like <code>{{ name }}</code>, <code>{{ date }}</code> 
+                        to use the merge functionality.
                     </p>
                     <a href="javascript:history.back()" class="btn-outline">
                         <i class="fas fa-arrow-left"></i>
@@ -147,5 +505,167 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'mailapp/js/fill_single.js' %}"></script>
+<script>
+    // Combobox functionality
+    document.querySelectorAll('.combobox-wrapper').forEach(wrapper => {
+        const input = wrapper.querySelector('.combobox-input');
+        const arrow = wrapper.querySelector('.combobox-arrow');
+        const dropdown = wrapper.querySelector('.dropdown-menu');
+        const fieldName = wrapper.getAttribute('data-field');
+        
+        if (!input || !dropdown) return;
+        
+        // Toggle dropdown on arrow click
+        if (arrow) {
+            arrow.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeAllDropdowns();
+                dropdown.classList.toggle('show');
+            });
+        }
+        
+        // Show dropdown on input focus
+        input.addEventListener('focus', () => {
+            closeAllDropdowns();
+            dropdown.classList.add('show');
+        });
+        
+        // Handle preset selection
+        dropdown.querySelectorAll('.dropdown-item').forEach(item => {
+            item.addEventListener('click', () => {
+                input.value = item.getAttribute('data-value');
+                dropdown.classList.remove('show');
+                input.dispatchEvent(new Event('input'));
+            });
+        });
+        
+        // Filter dropdown items based on input
+        input.addEventListener('input', () => {
+            const filter = input.value.toLowerCase();
+            dropdown.querySelectorAll('.dropdown-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            dropdown.classList.add('show');
+        });
+    });
+    
+    // Close all dropdowns when clicking outside
+    function closeAllDropdowns() {
+        document.querySelectorAll('.dropdown-menu').forEach(menu => {
+            menu.classList.remove('show');
+        });
+    }
+    
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.combobox-wrapper')) {
+            closeAllDropdowns();
+        }
+    });
+    
+    // Form validation and submission
+    const form = document.getElementById('detailsForm');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    if (form) {
+        // Real-time validation
+        const inputs = form.querySelectorAll('input[required]');
+        inputs.forEach(input => {
+            input.addEventListener('blur', () => {
+                validateInput(input);
+            });
+            
+            input.addEventListener('input', () => {
+                clearError(input);
+            });
+        });
+        
+        function validateInput(input) {
+            const isValid = input.checkValidity();
+            const value = input.value.trim();
+            
+            if (!isValid || (input.hasAttribute('required') && !value)) {
+                input.classList.add('error');
+                showErrorMessage(input, input.validationMessage || 'This field is required');
+                return false;
+            } else if (input.type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+                input.classList.add('error');
+                showErrorMessage(input, 'Please enter a valid email address');
+                return false;
+            } else if (input.type === 'tel' && value && !/^\d{10}$/.test(value)) {
+                input.classList.add('error');
+                showErrorMessage(input, 'Please enter a valid 10-digit phone number');
+                return false;
+            } else if (input.type === 'url' && value && !/^https?:\/\/.+/.test(value)) {
+                input.classList.add('error');
+                showErrorMessage(input, 'Please enter a valid URL (http:// or https://)');
+                return false;
+            } else {
+                input.classList.remove('error');
+                removeErrorMessage(input);
+                return true;
+            }
+        }
+        
+        function showErrorMessage(input, message) {
+            removeErrorMessage(input);
+            const errorSpan = document.createElement('span');
+            errorSpan.className = 'error-message';
+            errorSpan.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+            input.parentElement.appendChild(errorSpan);
+        }
+        
+        function removeErrorMessage(input) {
+            const parent = input.parentElement;
+            const existingError = parent.querySelector('.error-message');
+            if (existingError) existingError.remove();
+        }
+        
+        function clearError(input) {
+            input.classList.remove('error');
+            removeErrorMessage(input);
+        }
+        
+        // Form submit with validation
+        form.addEventListener('submit', function(e) {
+            let isValid = true;
+            const allInputs = form.querySelectorAll('input[required]');
+            
+            allInputs.forEach(input => {
+                if (!validateInput(input)) {
+                    isValid = false;
+                }
+            });
+            
+            if (!isValid) {
+                e.preventDefault();
+                // Scroll to first error
+                const firstError = form.querySelector('.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+            }
+            
+            // Show loading state
+            submitBtn.classList.add('loading');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
+            submitBtn.disabled = true;
+            
+            return true;
+        });
+    }
+    
+    // Auto-focus first input on page load
+    if (form) {
+        const firstInput = form.querySelector('input:not([type="hidden"])');
+        if (firstInput) {
+            firstInput.focus();
+        }
+    }
+</script>
 {% endblock %}

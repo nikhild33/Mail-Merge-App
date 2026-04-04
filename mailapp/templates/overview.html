@@ -2,10 +2,529 @@
 
 {% load static %}
 
-{% block title %}Overview & Analytics - DocuMerge{% endblock %}
+{% block title %}Analytics · Docu-Weave% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'mailapp/css/overview.css' %}">
+<style>
+    /* ===== OVERVIEW & ANALYTICS - MINIMAL ELEGANT DESIGN ===== */
+    .overview-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        animation: fadeInUp 0.45s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Back navigation */
+    .back-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        background: rgba(126, 107, 86, 0.08);
+        border-radius: 50%;
+        color: #7E6B56;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-2px);
+    }
+
+    /* Main container */
+    .overview-container {
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    /* Header section */
+    .header-section {
+        padding: 1.8rem 2rem;
+        background: linear-gradient(135deg, rgba(126, 107, 86, 0.02) 0%, rgba(126, 107, 86, 0.04) 100%);
+        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .header-icon {
+        width: 52px;
+        height: 52px;
+        background: rgba(126, 107, 86, 0.1);
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-icon i {
+        font-size: 1.5rem;
+        color: #7E6B56;
+    }
+
+    .header-title {
+        flex: 1;
+    }
+
+    .page-title {
+        font-size: 1.5rem;
+        font-weight: 550;
+        letter-spacing: -0.3px;
+        color: #2C2620;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-subtitle {
+        color: #9C8B7A;
+        font-size: 0.85rem;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        padding: 1.8rem 2rem;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+    }
+
+    .stat-card {
+        background: #FCFBF9;
+        border-radius: 1.25rem;
+        padding: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: all 0.25s ease;
+        border: 1px solid rgba(126, 107, 86, 0.06);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(126, 107, 86, 0.15);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        background: rgba(126, 107, 86, 0.08);
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .stat-icon i {
+        font-size: 1.3rem;
+        color: #7E6B56;
+    }
+
+    .stat-content {
+        flex: 1;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 600;
+        color: #2C2620;
+        line-height: 1.2;
+    }
+
+    .stat-label {
+        font-size: 0.7rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9C8B7A;
+        margin-top: 0.2rem;
+    }
+
+    /* Section styling */
+    .activity-section,
+    .analytics-section {
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+    }
+
+    .activity-section:last-child,
+    .analytics-section:last-child {
+        border-bottom: none;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 550;
+        color: #2C2620;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 1.2rem;
+    }
+
+    .section-title i {
+        color: #7E6B56;
+        font-size: 1rem;
+    }
+
+    .subsection-title {
+        font-size: 0.8rem;
+        font-weight: 550;
+        color: #5F5344;
+        margin: 1.2rem 0 0.8rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .subsection-title i {
+        color: #7E6B56;
+        font-size: 0.75rem;
+    }
+
+    /* Activity Grid */
+    .activity-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .activity-card {
+        background: #FCFBF9;
+        border-radius: 1rem;
+        border: 1px solid rgba(126, 107, 86, 0.06);
+        overflow: hidden;
+    }
+
+    .activity-header {
+        padding: 0.9rem 1.2rem;
+        background: rgba(126, 107, 86, 0.03);
+        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .activity-header i {
+        color: #7E6B56;
+        font-size: 0.9rem;
+    }
+
+    .activity-header h3 {
+        font-size: 0.8rem;
+        font-weight: 550;
+        color: #5F5344;
+        margin: 0;
+    }
+
+    .activity-list {
+        padding: 0.5rem 0;
+    }
+
+    .activity-item {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.7rem 1.2rem;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.04);
+        transition: all 0.2s ease;
+    }
+
+    .activity-item:hover {
+        background: rgba(126, 107, 86, 0.02);
+    }
+
+    .activity-item-icon {
+        width: 32px;
+        height: 32px;
+        background: rgba(126, 107, 86, 0.06);
+        border-radius: 0.6rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .activity-item-icon i {
+        font-size: 0.8rem;
+        color: #7E6B56;
+    }
+
+    .activity-item-content {
+        flex: 1;
+    }
+
+    .activity-item-title {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #2C2620;
+    }
+
+    .activity-item-date {
+        font-size: 0.65rem;
+        color: #9C8B7A;
+        margin-top: 0.15rem;
+    }
+
+    .activity-empty {
+        text-align: center;
+        padding: 1.5rem;
+        color: #C7BCAE;
+    }
+
+    .activity-empty i {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .activity-empty p {
+        font-size: 0.75rem;
+        margin: 0;
+    }
+
+    /* Tables */
+    .table-container {
+        overflow-x: auto;
+        margin-top: 0.5rem;
+    }
+
+    .analytics-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .analytics-table thead th {
+        text-align: left;
+        padding: 0.8rem 0.8rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9C8B7A;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
+    }
+
+    .analytics-table tbody tr {
+        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+        transition: all 0.2s ease;
+    }
+
+    .analytics-table tbody tr:hover {
+        background: rgba(126, 107, 86, 0.02);
+    }
+
+    .analytics-table td {
+        padding: 0.8rem 0.8rem;
+        font-size: 0.8rem;
+        color: #5F5344;
+    }
+
+    .category-badge {
+        background: rgba(126, 107, 86, 0.08);
+        padding: 0.2rem 0.7rem;
+        border-radius: 1rem;
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #7E6B56;
+        display: inline-block;
+    }
+
+    .stat-badge, .count-badge {
+        background: rgba(126, 107, 86, 0.1);
+        padding: 0.2rem 0.6rem;
+        border-radius: 1rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #7E6B56;
+        display: inline-block;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .empty-message {
+        color: #C7BCAE;
+        font-size: 0.75rem;
+        padding: 1rem;
+        text-align: center;
+    }
+
+    /* Usage Summary */
+    .usage-summary {
+        display: flex;
+        gap: 2rem;
+        padding: 0.8rem 0;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .summary-item {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+
+    .summary-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9C8B7A;
+    }
+
+    .summary-value {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: #7E6B56;
+    }
+
+    /* Field Summary Card */
+    .field-summary {
+        margin-bottom: 1.5rem;
+    }
+
+    .summary-card {
+        background: linear-gradient(135deg, rgba(126, 107, 86, 0.04) 0%, rgba(126, 107, 86, 0.02) 100%);
+        border-radius: 1rem;
+        padding: 1rem 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+    }
+
+    .summary-icon {
+        width: 44px;
+        height: 44px;
+        background: rgba(126, 107, 86, 0.1);
+        border-radius: 0.8rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .summary-icon i {
+        font-size: 1.2rem;
+        color: #7E6B56;
+    }
+
+    .summary-content {
+        flex: 1;
+    }
+
+    .summary-content .summary-label {
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #9C8B7A;
+        margin-bottom: 0.2rem;
+    }
+
+    .summary-content .summary-value {
+        font-size: 1rem;
+        font-weight: 550;
+        color: #2C2620;
+    }
+
+    .summary-meta {
+        font-size: 0.7rem;
+        color: #9C8B7A;
+        margin-top: 0.2rem;
+    }
+
+    /* Templates list */
+    .templates-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .template-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0.8rem;
+        background: rgba(126, 107, 86, 0.02);
+        border-radius: 0.6rem;
+        transition: all 0.2s ease;
+    }
+
+    .template-item:hover {
+        background: rgba(126, 107, 86, 0.06);
+    }
+
+    .template-name {
+        font-size: 0.8rem;
+        color: #5F5344;
+    }
+
+    .field-count {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #7E6B56;
+        background: rgba(126, 107, 86, 0.08);
+        padding: 0.2rem 0.6rem;
+        border-radius: 1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 780px) {
+        .header-section {
+            padding: 1.2rem;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .stats-grid {
+            padding: 1.2rem;
+            gap: 1rem;
+        }
+        
+        .activity-section,
+        .analytics-section {
+            padding: 1.2rem;
+        }
+        
+        .activity-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .usage-summary {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .stat-card {
+            padding: 0.8rem;
+        }
+        
+        .stat-value {
+            font-size: 1.4rem;
+        }
+        
+        .page-title {
+            font-size: 1.3rem;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -23,7 +542,7 @@
             </div>
             <div class="header-title">
                 <h1 class="page-title">Overview & Analytics</h1>
-                <p class="page-subtitle">Track your template usage and document generation statistics</p>
+                <p class="page-subtitle">Track template usage and document generation metrics</p>
             </div>
         </div>
 
@@ -45,11 +564,9 @@
                 </div>
                 <div class="stat-content">
                     <div class="stat-value">{{ total_merged_docs|default:"0" }}</div>
-                    <div class="stat-label">Total Merged Documents</div>
+                    <div class="stat-label">Merged Documents</div>
                 </div>
             </div>
-
-            
 
             <div class="stat-card">
                 <div class="stat-icon">
@@ -57,7 +574,7 @@
                 </div>
                 <div class="stat-content">
                     <div class="stat-value">{{ merges_this_month|default:"0" }}</div>
-                    <div class="stat-label">Merges This Month</div>
+                    <div class="stat-label">This Month</div>
                 </div>
             </div>
         </div>
@@ -153,7 +670,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="3" class="text-center empty-message">
+                                <td colspan="3" class="empty-message">
                                     No category data available.
                                 </td>
                             </tr>
@@ -178,7 +695,7 @@
                         {% if most_used_template %}
                             {{ most_used_template.name }}
                         {% else %}
-                            -
+                            —
                         {% endif %}
                     </span>
                 </div>
@@ -188,7 +705,7 @@
                         {% if least_used_template %}
                             {{ least_used_template.name }}
                         {% else %}
-                            -
+                            —
                         {% endif %}
                     </span>
                 </div>
@@ -212,7 +729,7 @@
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="2" class="text-center empty-message">
+                                <td colspan="2" class="empty-message">
                                     No usage data available.
                                 </td>
                             </tr>
@@ -240,7 +757,7 @@
                             {% if most_common_field %}
                                 {{ most_common_field.name }}
                             {% else %}
-                                No field usage data yet.
+                                No field usage data yet
                             {% endif %}
                         </div>
                         {% if most_common_field %}
@@ -250,7 +767,10 @@
                 </div>
             </div>
 
-            <h3 class="subsection-title">Templates With Most Fields</h3>
+            <div class="subsection-title">
+                <i class="fas fa-layer-group"></i>
+                Templates With Most Fields
+            </div>
             <div class="templates-list">
                 {% for template in templates_with_most_fields %}
                     <div class="template-item">

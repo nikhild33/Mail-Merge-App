@@ -2,22 +2,381 @@
 
 {% load static %}
 
-{% block title %}Select Templates - DocuMerge{% endblock %}
+{% block title %}Select Templates · Docu-Weave{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'mailapp/css/select_temp.css' %}?v=4">
-<!-- Font Awesome is already in base.html, so you can remove this line -->
+<style>
+    /* ===== SELECT TEMPLATES - MINIMAL ELEGANT DESIGN ===== */
+    .template-wrapper {
+        max-width: 720px;
+        margin: 0 auto;
+        animation: fadeInUp 0.45s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Back navigation */
+    .back-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        background: rgba(126, 107, 86, 0.08);
+        border-radius: 50%;
+        color: #7E6B56;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-2px);
+    }
+
+    /* Main container */
+    .template-container {
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    /* Header */
+    .header-section {
+        padding: 1.5rem 1.8rem 0.8rem 1.8rem;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+    }
+
+    .page-title {
+        font-size: 1.3rem;
+        font-weight: 550;
+        letter-spacing: -0.3px;
+        color: #2C2620;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0;
+    }
+
+    .page-title i {
+        color: #7E6B56;
+        font-size: 1.3rem;
+    }
+
+    /* Search section */
+    .search-section {
+        padding: 1.2rem 1.8rem;
+        position: relative;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+        background: #FCFBF9;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 2.3rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #C7BCAE;
+        font-size: 0.8rem;
+        pointer-events: none;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 0.75rem 1rem 0.75rem 2.3rem;
+        background: #FFFFFF;
+        border: 1.2px solid #E7E2DB;
+        border-radius: 1rem;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem;
+        color: #2C2620;
+        transition: all 0.2s ease;
+        outline: none;
+    }
+
+    .search-input:focus {
+        border-color: #7E6B56;
+        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+    }
+
+    .search-input::placeholder {
+        color: #C7BCAE;
+    }
+
+    .total-count {
+        position: absolute;
+        right: 2.3rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.65rem;
+        color: #9C8B7A;
+        background: rgba(126, 107, 86, 0.08);
+        padding: 0.2rem 0.6rem;
+        border-radius: 1rem;
+    }
+
+    /* Select All Bar */
+    .select-all-bar {
+        padding: 0.8rem 1.8rem;
+        background: #FCFBF9;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .select-all-label {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #5F5344;
+    }
+
+    .select-all-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #7E6B56;
+    }
+
+    .clear-btn {
+        background: transparent;
+        border: none;
+        font-size: 0.7rem;
+        color: #9C8B7A;
+        cursor: pointer;
+        padding: 0.3rem 0.8rem;
+        border-radius: 1rem;
+        transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+        background: rgba(126, 107, 86, 0.08);
+        color: #c05a4a;
+    }
+
+    /* Templates list - scrollable */
+    .templates-list {
+        max-height: 400px;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+
+    /* Custom scrollbar */
+    .templates-list::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    .templates-list::-webkit-scrollbar-track {
+        background: #EFEBE6;
+        border-radius: 4px;
+    }
+
+    .templates-list::-webkit-scrollbar-thumb {
+        background: #CBBAA8;
+        border-radius: 4px;
+    }
+
+    /* Template item */
+    .template-item {
+        padding: 0.7rem 1.8rem;
+        transition: all 0.2s ease;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.04);
+    }
+
+    .template-item:hover {
+        background: rgba(126, 107, 86, 0.02);
+    }
+
+    .template-label {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .template-checkbox {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #7E6B56;
+    }
+
+    .template-name {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.85rem;
+        color: #2C2620;
+        font-weight: 450;
+    }
+
+    .template-name i {
+        color: #7E6B56;
+        font-size: 0.9rem;
+        opacity: 0.7;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 2.5rem;
+        color: #C7BCAE;
+    }
+
+    .empty-state i {
+        font-size: 2rem;
+        display: block;
+        margin-bottom: 0.75rem;
+    }
+
+    .empty-state p {
+        font-size: 0.8rem;
+        margin: 0;
+    }
+
+    /* Bottom Bar - Fixed at bottom of card */
+    .bottom-bar {
+        padding: 1rem 1.8rem;
+        background: #FFFFFF;
+        border-top: 1px solid rgba(126, 107, 86, 0.1);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .selected-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: #7E6B56;
+    }
+
+    .selected-info i {
+        font-size: 0.8rem;
+    }
+
+    .submit-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: #7E6B56;
+        border: none;
+        border-radius: 2rem;
+        padding: 0.65rem 1.3rem;
+        font-family: 'Inter', sans-serif;
+        font-weight: 550;
+        font-size: 0.8rem;
+        color: white;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .submit-btn i {
+        font-size: 0.75rem;
+        transition: transform 0.2s;
+    }
+
+    .submit-btn:hover {
+        background: #6A5844;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(126, 107, 86, 0.25);
+    }
+
+    .submit-btn:hover i {
+        transform: translateX(3px);
+    }
+
+    .submit-btn:active {
+        transform: translateY(1px);
+    }
+
+    .submit-btn.disabled,
+    .submit-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    /* Loading state */
+    .submit-btn.loading {
+        pointer-events: none;
+        opacity: 0.7;
+    }
+
+    /* Responsive */
+    @media (max-width: 550px) {
+        .header-section {
+            padding: 1rem 1.2rem;
+        }
+        
+        .search-section {
+            padding: 1rem 1.2rem;
+        }
+        
+        .search-icon {
+            left: 1.7rem;
+        }
+        
+        .total-count {
+            right: 1.7rem;
+        }
+        
+        .select-all-bar {
+            padding: 0.6rem 1.2rem;
+        }
+        
+        .template-item {
+            padding: 0.6rem 1.2rem;
+        }
+        
+        .bottom-bar {
+            padding: 0.8rem 1.2rem;
+        }
+        
+        .page-title {
+            font-size: 1.2rem;
+        }
+        
+        .submit-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+        }
+        
+        .selected-info {
+            font-size: 0.7rem;
+        }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
 <div class="template-wrapper">
-    <!-- Back Arrow - Top Corner -->
+    <!-- Back Arrow -->
     <a href="javascript:history.back()" class="back-arrow" title="Go back">
         <i class="fas fa-arrow-left"></i>
     </a>
 
     <div class="template-container">
-        <!-- Header - Clean without selected count -->
+        <!-- Header -->
         <div class="header-section">
             <h2 class="page-title">
                 <i class="fas fa-layer-group"></i>
@@ -32,7 +391,7 @@
             <span class="total-count" id="totalCount">0 templates</span>
         </div>
 
-        <!-- Scrollable Template List -->
+        <!-- Template Form -->
         <form method="POST" action="{% url 'multi_merge_load' %}" class="template-form" id="templateForm">
             {% csrf_token %}
             
@@ -53,7 +412,7 @@
                         <input type="checkbox" name="templates" value="{{ template.id }}" 
                                class="template-checkbox" id="temp-{{ template.id }}">
                         <span class="template-name">
-                            <i class="fas fa-file-alt file-icon"></i>
+                            <i class="fas fa-file-alt"></i>
                             {{ template.name }}
                         </span>
                     </label>
@@ -66,7 +425,7 @@
                 {% endfor %}
             </div>
 
-            <!-- Fixed Bottom Bar with Selection -->
+            <!-- Fixed Bottom Bar -->
             <div class="bottom-bar">
                 <div class="selected-info">
                     <i class="fas fa-check-circle"></i>
@@ -80,12 +439,157 @@
         </form>
     </div>
 </div>
+
+<script>
+    // DOM Elements
+    const searchInput = document.getElementById('searchTemplates');
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const clearAllBtn = document.getElementById('clearAll');
+    const submitBtn = document.getElementById('submitBtn');
+    const selectedCountText = document.getElementById('selectedCountText');
+    const totalCountSpan = document.getElementById('totalCount');
+    const templateForm = document.getElementById('templateForm');
+    
+    // Helper: Update total count display
+    function updateTotalCount() {
+        const visibleItems = document.querySelectorAll('.template-item:not(.hidden)');
+        totalCountSpan.textContent = `${visibleItems.length} template${visibleItems.length !== 1 ? 's' : ''}`;
+    }
+    
+    // Helper: Update selected count and submit button state
+    function updateSelectedCount() {
+        const checkboxes = document.querySelectorAll('.template-checkbox:checked');
+        const count = checkboxes.length;
+        selectedCountText.textContent = `${count} template${count !== 1 ? 's' : ''} selected`;
+        
+        // Enable/disable submit button based on selection
+        if (count === 0) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('disabled');
+        } else {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('disabled');
+        }
+        
+        // Update select all checkbox state
+        const allCheckboxes = document.querySelectorAll('.template-checkbox');
+        const allChecked = allCheckboxes.length > 0 && 
+                          Array.from(allCheckboxes).every(cb => cb.checked);
+        const someChecked = Array.from(allCheckboxes).some(cb => cb.checked);
+        
+        if (allChecked) {
+            selectAllCheckbox.checked = true;
+            selectAllCheckbox.indeterminate = false;
+        } else if (someChecked) {
+            selectAllCheckbox.indeterminate = true;
+        } else {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+        }
+    }
+    
+    // Search functionality
+    function filterTemplates() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const templateItems = document.querySelectorAll('.template-item');
+        
+        templateItems.forEach(item => {
+            const templateName = item.getAttribute('data-name');
+            if (searchTerm === '' || templateName.includes(searchTerm)) {
+                item.classList.remove('hidden');
+                item.style.display = '';
+            } else {
+                item.classList.add('hidden');
+                item.style.display = 'none';
+            }
+        });
+        
+        updateTotalCount();
+        
+        // Uncheck select all if search hides items
+        const visibleCheckboxes = document.querySelectorAll('.template-item:not(.hidden) .template-checkbox');
+        const allVisibleChecked = Array.from(visibleCheckboxes).every(cb => cb.checked);
+        if (visibleCheckboxes.length > 0 && allVisibleChecked) {
+            selectAllCheckbox.checked = true;
+            selectAllCheckbox.indeterminate = false;
+        } else {
+            selectAllCheckbox.checked = false;
+        }
+    }
+    
+    // Select/Deselect all visible templates
+    function toggleSelectAll() {
+        const isChecked = selectAllCheckbox.checked;
+        const visibleCheckboxes = document.querySelectorAll('.template-item:not(.hidden) .template-checkbox');
+        
+        visibleCheckboxes.forEach(checkbox => {
+            checkbox.checked = isChecked;
+        });
+        
+        updateSelectedCount();
+    }
+    
+    // Clear all selections
+    function clearAllSelections() {
+        const allCheckboxes = document.querySelectorAll('.template-checkbox');
+        allCheckboxes.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+        updateSelectedCount();
+    }
+    
+    // Event listeners
+    searchInput.addEventListener('input', filterTemplates);
+    selectAllCheckbox.addEventListener('change', toggleSelectAll);
+    clearAllBtn.addEventListener('click', clearAllSelections);
+    
+    // Individual checkbox change listener (delegation)
+    document.addEventListener('change', function(e) {
+        if (e.target.classList && e.target.classList.contains('template-checkbox')) {
+            updateSelectedCount();
+        }
+    });
+    
+    // Form submission validation
+    templateForm.addEventListener('submit', function(e) {
+        const selectedCount = document.querySelectorAll('.template-checkbox:checked').length;
+        if (selectedCount === 0) {
+            e.preventDefault();
+            // Show temporary message
+            const bottomBar = document.querySelector('.bottom-bar');
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'error-tooltip';
+            errorMsg.textContent = 'Please select at least one template';
+            errorMsg.style.cssText = 'position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#c05a4a;color:white;font-size:0.7rem;padding:0.3rem 0.8rem;border-radius:1rem;white-space:nowrap;margin-bottom:0.5rem;';
+            bottomBar.style.position = 'relative';
+            bottomBar.appendChild(errorMsg);
+            setTimeout(() => errorMsg.remove(), 2000);
+            return false;
+        }
+        
+        // Show loading state
+        submitBtn.classList.add('loading');
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Loading...';
+        submitBtn.disabled = true;
+    });
+    
+    // Initialize counts
+    function initCounts() {
+        updateTotalCount();
+        updateSelectedCount();
+    }
+    
+    initCounts();
+    
+    // Auto-hide hidden class styling
+    const style = document.createElement('style');
+    style.textContent = '.template-item.hidden { display: none !important; }';
+    document.head.appendChild(style);
+</script>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'mailapp/js/select_temp.js' %}"></script>
 {% endblock %}
-
-
-
-

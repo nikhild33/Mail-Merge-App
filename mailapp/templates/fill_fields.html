@@ -3,29 +3,33 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fill Fields - {{ template.name }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Fill Fields · {{ template.name }} · Docu-Weave</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
     <style>
         :root {
-            --primary-color: #4f46e5;
-            --primary-dark: #4338ca;
-            --secondary-color: #64748b;
-            --success-color: #10b981;
-            --danger-color: #ef4444;
-            --light-bg: #f8fafc;
-            --white: #ffffff;
-            --gray-50: #f9fafb;
-            --gray-100: #f3f4f6;
-            --gray-200: #e5e7eb;
-            --gray-300: #d1d5db;
-            --gray-600: #4b5563;
-            --gray-800: #1f2937;
-            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-            --card-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --primary: #7E6B56;
+            --primary-soft: #9A8875;
+            --primary-deep: #5F4F3E;
+            --bg-page: #F6F5F2;
+            --card-white: #FFFFFF;
+            --text-dark: #2C2620;
+            --text-soft: #5F5344;
+            --text-muted: #9C8B7A;
+            --border-light: rgba(126, 107, 86, 0.12);
+            --border-card: rgba(126, 107, 86, 0.08);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.02);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.04);
+            --shadow-hover: 0 20px 28px -12px rgba(0, 0, 0, 0.08);
+            --transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
             --navbar-height: 60px;
-            --header-height: 66px;
+            --header-height: 70px;
         }
 
         * {
@@ -35,65 +39,92 @@
         }
 
         body {
-            background: var(--gray-50);
+            background: var(--bg-page);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             min-height: 100vh;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             padding-top: var(--navbar-height);
-            color: var(--gray-800);
+            color: var(--text-dark);
         }
 
-        .top-navbar-space {
+        /* Soft background glow */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -15%;
+            right: -5%;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(126, 107, 86, 0.04) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Navbar spacer (base navbar is fixed) */
+        .navbar-spacer {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
             height: var(--navbar-height);
-            background: #1e293b;
-            z-index: 1001;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-light);
+            z-index: 1000;
         }
-        
+
         .container {
             max-width: 1400px;
             margin: 0 auto;
             padding: 0 1.5rem;
+            position: relative;
+            z-index: 2;
         }
 
         .main-content {
             padding: 1.5rem 0;
         }
 
+        /* Template header */
         .template-header {
-            margin-bottom: 1rem;
-            padding: 0.75rem 0;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            flex-wrap: wrap;
         }
 
         .template-label {
-            color: var(--gray-500);
-            font-size: 0.875rem;
+            font-size: 0.75rem;
             font-weight: 500;
-            margin-right: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
         }
 
         .template-name {
-            color: var(--gray-800);
-            font-weight: 700;
-            font-size: 1rem;
+            font-size: 1.2rem;
+            font-weight: 550;
+            color: var(--primary);
+            background: rgba(126, 107, 86, 0.1);
+            padding: 0.2rem 1rem;
+            border-radius: 2rem;
         }
 
+        /* Table Card */
         .table-card {
-            background: var(--white);
-            border-radius: 0.75rem;
-            box-shadow: var(--card-shadow);
-            overflow: visible;
+            background: var(--card-white);
+            border-radius: 1.25rem;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
             margin-bottom: 1.5rem;
         }
 
         .table-card-header {
-            padding: 1.25rem 1.5rem;
-            background: var(--white);
-            border-bottom: 1px solid var(--gray-200);
-            transition: all 0.3s ease;
-            border-radius: 0.75rem 0.75rem 0 0;
+            padding: 1rem 1.5rem;
+            background: var(--card-white);
+            border-bottom: 1px solid var(--border-light);
         }
 
         .table-card-header.sticky {
@@ -101,16 +132,23 @@
             top: var(--navbar-height);
             left: 0;
             right: 0;
-            z-index: 999;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            z-index: 99;
+            background: var(--card-white);
+            box-shadow: var(--shadow-md);
             border-radius: 0;
         }
 
         .table-card-header h4 {
-            margin: 0;
-            font-size: 1.125rem;
-            font-weight: 600;
-            color: var(--gray-800);
+            font-size: 0.9rem;
+            font-weight: 550;
+            color: var(--text-soft);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .table-card-header h4 i {
+            color: var(--primary);
         }
 
         .header-placeholder {
@@ -121,91 +159,63 @@
         .header-placeholder.active {
             display: block;
         }
-        
+
+        /* Table wrapper with overflow */
         .table-wrapper {
             overflow-x: auto;
             overflow-y: visible;
-            border-radius: 0 0 0.75rem 0.75rem;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-            background: var(--white);
-        }
-        
-        thead {
-            background: var(--gray-50);
         }
 
-        /* Sticky table header when scrolling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card-white);
+        }
+
+        thead {
+            background: var(--bg-page);
+        }
+
         thead.sticky {
             position: fixed;
             top: calc(var(--navbar-height) + var(--header-height));
             left: 0;
             right: 0;
-            z-index: 998;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            display: table;
+            z-index: 98;
+            box-shadow: var(--shadow-sm);
             width: 100%;
-            table-layout: fixed;
-        }
-
-        thead.sticky tr {
-            display: table-row;
         }
 
         thead th {
+            padding: 0.9rem 1rem;
+            font-size: 0.7rem;
             font-weight: 600;
-            padding: 0.875rem 1rem;
-            text-align: left;
-            font-size: 0.8125rem;
-            color: var(--gray-600);
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            border-bottom: 1px solid var(--gray-200);
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-light);
+            background: var(--bg-page);
             white-space: nowrap;
-            background: var(--gray-50);
-        }
-
-        /* When sticky, ensure proper column widths */
-        thead.sticky th {
-            display: table-cell;
-        }
-
-        /* Sticky columns within sticky header */
-        thead.sticky .sticky-col {
-            position: sticky;
-            z-index: 999;
-            background: var(--gray-50);
-        }
-
-        thead.sticky .col-select {
-            left: 0;
-        }
-
-        thead.sticky .col-index {
-            left: 60px;
         }
 
         .thead-placeholder {
             display: none;
-            height: 50px;
+            height: 52px;
         }
 
         .thead-placeholder.active {
             display: block;
         }
 
+        /* Sticky columns */
         .sticky-col {
             position: sticky;
-            background: var(--white);
+            background: var(--card-white);
             z-index: 5;
         }
 
         thead .sticky-col {
-            background: var(--gray-50);
+            background: var(--bg-page);
             z-index: 11;
         }
 
@@ -219,81 +229,76 @@
             left: 60px;
             width: 60px;
             text-align: center;
-            border-right: 1px solid var(--gray-200);
+            border-right: 1px solid var(--border-light);
         }
 
         tbody tr {
-            transition: background-color 0.15s ease;
-            border-bottom: 1px solid var(--gray-100);
+            transition: var(--transition);
+            border-bottom: 1px solid var(--border-light);
         }
 
         tbody tr:hover {
-            background-color: var(--gray-50);
+            background: rgba(126, 107, 86, 0.03);
         }
 
         tbody tr:hover .sticky-col {
-            background-color: var(--gray-50);
+            background: rgba(126, 107, 86, 0.03);
         }
 
         tbody td {
-            padding: 0.875rem 1rem;
+            padding: 0.9rem 1rem;
             vertical-align: middle;
-            font-size: 0.9375rem;
-            color: var(--gray-600);
+            font-size: 0.85rem;
+            color: var(--text-soft);
         }
 
         tbody td.col-index {
-            font-weight: 600;
-            color: var(--gray-800);
+            font-weight: 500;
+            color: var(--text-muted);
         }
 
         tbody td.sticky-col {
             position: sticky;
-            background: var(--white);
-            z-index: 2;
+            background: var(--card-white);
         }
 
-        tbody td.col-select {
-            left: 0;
-        }
-
-        tbody td.col-index {
-            left: 60px;
-        }
-        
+        /* Form inputs */
         input[type="text"], 
         input[type="email"], 
         input[type="date"] {
             width: 100%;
             min-width: 180px;
-            border: 1px solid var(--gray-300);
-            border-radius: 0.5rem;
-            padding: 0.5rem 0.75rem;
-            font-size: 0.9375rem;
-            transition: all 0.2s;
-            background: var(--white);
+            border: 1px solid #E7E2DB;
+            border-radius: 0.75rem;
+            padding: 0.6rem 0.85rem;
+            font-size: 0.85rem;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+            background: #FCFBF9;
         }
 
         input[type="text"]:focus, 
         input[type="email"]:focus, 
         input[type="date"]:focus {
             outline: none;
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            border-color: var(--primary);
+            background: var(--card-white);
+            box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
         }
 
         input[type="radio"] {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             cursor: pointer;
-            accent-color: var(--primary-color);
+            accent-color: var(--primary);
         }
 
+        /* Action section */
         .action-section {
-            background: var(--white);
-            padding: 1.25rem 1.5rem;
-            border-radius: 0.75rem;
-            box-shadow: var(--card-shadow);
+            background: var(--card-white);
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border-card);
             margin-bottom: 1.5rem;
             display: flex;
             gap: 0.75rem;
@@ -301,96 +306,91 @@
             align-items: center;
         }
 
+        /* Buttons */
         .btn {
-            padding: 0.625rem 1.25rem;
-            border-radius: 0.5rem;
+            padding: 0.55rem 1.2rem;
+            border-radius: 2rem;
             font-weight: 500;
-            font-size: 0.9375rem;
-            transition: all 0.2s;
+            font-size: 0.8rem;
+            transition: var(--transition);
             border: none;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
             text-decoration: none;
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: var(--card-shadow-lg);
-        }
-
-        .btn:active {
-            transform: translateY(0);
+            font-family: 'Inter', sans-serif;
         }
 
         .btn-primary {
-            background: var(--primary-color);
-            color: var(--white);
+            background: rgba(126, 107, 86, 0.1);
+            color: var(--primary);
         }
 
         .btn-primary:hover {
-            background: var(--primary-dark);
-            color: var(--white);
+            background: var(--primary);
+            color: white;
+            transform: translateY(-1px);
         }
 
         .btn-danger {
-            background: var(--danger-color);
-            color: var(--white);
+            background: rgba(192, 90, 74, 0.1);
+            color: #c05a4a;
         }
 
         .btn-danger:hover {
-            background: #dc2626;
+            background: #c05a4a;
+            color: white;
         }
 
         .btn-success {
-            background: var(--success-color);
-            color: var(--white);
-            padding: 0.75rem 1.75rem;
-            font-size: 1rem;
-            font-weight: 600;
+            background: var(--primary);
+            color: white;
         }
 
         .btn-success:hover {
-            background: #059669;
-            color: var(--white);
+            background: var(--primary-deep);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(126, 107, 86, 0.25);
         }
 
         .btn-secondary {
-            background: var(--white);
-            color: var(--gray-600);
-            border: 1px solid var(--gray-300);
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid #E1D9D2;
         }
 
         .btn-secondary:hover {
-            background: var(--gray-50);
-            color: var(--gray-800);
+            background: rgba(126, 107, 86, 0.05);
+            color: var(--primary);
         }
 
+        /* Info card */
         .info-card {
-            background: var(--white);
-            border-radius: 0.75rem;
-            box-shadow: var(--card-shadow);
+            background: var(--card-white);
+            border-radius: 1rem;
+            border: 1px solid var(--border-card);
             overflow: hidden;
         }
 
         .info-card-header {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
-            color: var(--white);
-            padding: 1.25rem 1.5rem;
+            background: rgba(126, 107, 86, 0.05);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-light);
         }
 
         .info-card-header h5 {
             margin: 0;
-            font-weight: 600;
-            font-size: 1.125rem;
+            font-weight: 550;
+            font-size: 0.85rem;
+            color: var(--primary);
             display: flex;
             align-items: center;
             gap: 0.5rem;
         }
 
         .info-card-body {
-            padding: 1.5rem;
+            padding: 1.25rem 1.5rem;
         }
 
         .info-list {
@@ -400,11 +400,12 @@
         }
 
         .info-list li {
-            padding: 0.625rem 0;
+            padding: 0.5rem 0;
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            border-bottom: 1px solid var(--gray-100);
+            gap: 1rem;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 0.8rem;
         }
 
         .info-list li:last-child {
@@ -412,41 +413,42 @@
         }
 
         .info-list li strong {
-            min-width: 140px;
-            color: var(--gray-800);
-            font-weight: 600;
+            min-width: 120px;
+            color: var(--text-dark);
+            font-weight: 550;
         }
 
         .info-list li span {
-            color: var(--gray-600);
+            color: var(--text-muted);
         }
 
         .info-tip {
-            background: var(--gray-50);
-            padding: 1rem;
-            border-radius: 0.5rem;
-            border-left: 3px solid var(--primary-color);
-            margin-top: 1rem;
-            font-size: 0.9375rem;
-            color: var(--gray-600);
+            background: rgba(126, 107, 86, 0.04);
+            padding: 0.85rem 1rem;
+            border-radius: 0.75rem;
+            border-left: 3px solid var(--primary);
+            font-size: 0.75rem;
+            color: var(--text-soft);
         }
 
         .info-tip i {
-            color: var(--primary-color);
-        }
-
-        .alert {
-            border-radius: 0.5rem;
-            border: none;
-            padding: 1rem 1.25rem;
+            color: var(--primary);
+            margin-right: 0.5rem;
         }
 
         .alert-warning {
-            background: #fef3c7;
-            color: #92400e;
+            background: rgba(245, 158, 11, 0.08);
             border-left: 3px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #92400e;
+            font-size: 0.85rem;
         }
 
+        /* Modal */
         .custom-modal-overlay {
             display: none;
             position: fixed;
@@ -454,115 +456,28 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
             z-index: 2000;
-            animation: fadeIn 0.2s ease;
-        }
-
-        .custom-modal-overlay.active {
-            display: flex;
             align-items: center;
             justify-content: center;
         }
 
+        .custom-modal-overlay.active {
+            display: flex;
+        }
+
         .custom-modal {
-            background: var(--white);
-            border-radius: 1rem;
-            max-width: 500px;
+            background: var(--card-white);
+            border-radius: 1.25rem;
+            max-width: 480px;
             width: 90%;
-            max-height: 80vh;
             overflow: hidden;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            animation: slideIn 0.3s ease;
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.2);
+            animation: modalSlideIn 0.3s ease;
         }
 
-        .custom-modal-header {
-            padding: 1.5rem;
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: var(--white);
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .custom-modal-header i {
-            font-size: 2rem;
-            opacity: 0.9;
-        }
-
-        .custom-modal-header h3 {
-            margin: 0;
-            font-size: 1.25rem;
-            font-weight: 600;
-        }
-
-        .custom-modal-body {
-            padding: 1.5rem;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .custom-modal-body p {
-            margin: 0 0 1rem 0;
-            color: var(--gray-600);
-            line-height: 1.6;
-        }
-
-        .error-list {
-            background: #fee2e2;
-            border-left: 3px solid #ef4444;
-            border-radius: 0.5rem;
-            padding: 1rem;
-            margin: 1rem 0;
-        }
-
-        .error-list-item {
-            padding: 0.5rem 0;
-            color: #991b1b;
-            font-size: 0.9375rem;
-            display: flex;
-            align-items: flex-start;
-            gap: 0.5rem;
-        }
-
-        .error-list-item i {
-            margin-top: 0.25rem;
-            flex-shrink: 0;
-        }
-
-        .custom-modal-footer {
-            padding: 1rem 1.5rem;
-            background: var(--gray-50);
-            display: flex;
-            justify-content: flex-end;
-            border-top: 1px solid var(--gray-200);
-        }
-
-        .modal-btn {
-            padding: 0.625rem 1.5rem;
-            border-radius: 0.5rem;
-            font-weight: 500;
-            font-size: 0.9375rem;
-            border: none;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .modal-btn-primary {
-            background: var(--danger-color);
-            color: var(--white);
-        }
-
-        .modal-btn-primary:hover {
-            background: #dc2626;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        @keyframes slideIn {
+        @keyframes modalSlideIn {
             from {
                 opacity: 0;
                 transform: translateY(-20px);
@@ -573,55 +488,124 @@
             }
         }
 
+        .custom-modal-header {
+            padding: 1.25rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .custom-modal-header i {
+            font-size: 1.5rem;
+        }
+
+        .custom-modal-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 550;
+        }
+
+        .custom-modal-body {
+            padding: 1.5rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .error-list {
+            background: rgba(192, 90, 74, 0.08);
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .error-list-item {
+            padding: 0.4rem 0;
+            color: #c05a4a;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .custom-modal-footer {
+            padding: 1rem 1.5rem;
+            background: var(--bg-page);
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .modal-btn {
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.8rem;
+            border: none;
+            cursor: pointer;
+            background: var(--primary);
+            color: white;
+            transition: var(--transition);
+        }
+
+        .modal-btn:hover {
+            background: var(--primary-deep);
+        }
+
+        /* Responsive */
         @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
             .action-section {
-                padding: 1rem;
+                padding: 0.8rem 1rem;
             }
-
             .btn {
-                padding: 0.5rem 1rem;
-                font-size: 0.875rem;
+                padding: 0.45rem 1rem;
+                font-size: 0.75rem;
             }
-
             input[type="text"], 
             input[type="email"], 
             input[type="date"] {
-                min-width: 140px;
+                min-width: 120px;
+                font-size: 0.8rem;
             }
-
-            .custom-modal {
-                width: 95%;
+            .col-select, .col-index {
+                width: 45px;
             }
         }
     </style>
 </head>
 <body>
+    <div class="navbar-spacer"></div>
+
+    <!-- Error Modal -->
     <div class="custom-modal-overlay" id="errorModal">
         <div class="custom-modal">
             <div class="custom-modal-header">
                 <i class="bi bi-exclamation-triangle-fill"></i>
-                <h3>Incomplete Data</h3>
+                <h3 id="modalTitle">Incomplete Data</h3>
             </div>
             <div class="custom-modal-body">
                 <p id="modalMessage">Please fill all fields in the following rows:</p>
                 <div class="error-list" id="errorList"></div>
-                <p style="margin-bottom: 0; font-size: 0.875rem;">
-                    <i class="bi bi-info-circle" style="color: var(--primary-color);"></i>
-                    <strong>Tip:</strong> Fill in all missing fields or remove incomplete rows using the delete button.
-                </p>
+                <div class="info-tip" style="margin-top: 0.75rem;">
+                    <i class="bi bi-lightbulb"></i>
+                    <strong>Tip:</strong> Fill all missing fields or remove incomplete rows.
+                </div>
             </div>
             <div class="custom-modal-footer">
-                <button class="modal-btn modal-btn-primary" onclick="closeModal()">Got it</button>
+                <button class="modal-btn" onclick="closeModal()">Got it</button>
             </div>
         </div>
     </div>
 
-    <div class="top-navbar-space"></div>
-
     <div class="main-content">
         <div class="container">
+            <!-- Template Header -->
             <div class="template-header">
-                <span class="template-label">Template:</span>
+                <span class="template-label">Working with template</span>
                 <span class="template-name">{{ template.name }}</span>
             </div>
 
@@ -632,16 +616,14 @@
                     
                     <div class="table-card">
                         <div class="table-card-header" id="tableHeader">
-                            <div class="container">
-                                <h4>Data Entry Table</h4>
-                            </div>
+                            <h4><i class="bi bi-grid-3x3-gap-fill"></i> Data Entry Table</h4>
                         </div>
                         <div class="header-placeholder" id="headerPlaceholder"></div>
                         
                         <div class="table-wrapper">
                             <table id="dataTable">
                                 <thead id="tableHead">
-                                    <tr id="headerRow">
+                                    <tr>
                                         <th class="sticky-col col-select">Select</th>
                                         <th class="sticky-col col-index">#</th>
                                         {% for item in placeholders %}
@@ -666,54 +648,43 @@
                         <a href="/existing/" class="btn btn-secondary">
                             <i class="bi bi-x-circle"></i> Cancel
                         </a>
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-file-earmark-arrow-down"></i> Generate Documents
+                        <button type="submit" class="btn btn-success" id="generateBtn">
+                            <i class="bi bi-file-earmark-arrow-down"></i> Generate
                         </button>
                     </div>
                 </form>
+
+                <!-- Info Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h5><i class="bi bi-info-circle"></i> Template Details</h5>
+                    </div>
+                    <div class="info-card-body">
+                        <ul class="info-list">
+                            <li><strong>Template Name</strong><span>{{ template.name }}</span></li>
+                            <li><strong>Uploaded</strong><span>{{ template.uploaded_at|localtime|date:"F d, Y · h:i A" }}</span></li>
+                            <li><strong>Placeholder Fields</strong><span>{{ placeholders|length }}</span></li>
+                        </ul>
+                        <div class="info-tip">
+                            <i class="bi bi-lightbulb"></i>
+                            <strong>Pro tip:</strong> Add multiple complete rows to generate a ZIP archive with all documents. Each row becomes a separate document.
+                        </div>
+                    </div>
+                </div>
             {% else %}
                 <div class="table-card">
                     <div class="info-card-body">
-                        <div class="alert alert-warning">
+                        <div class="alert-warning">
                             <i class="bi bi-exclamation-triangle"></i>
-                            No placeholders found in this template.
+                            No placeholder fields found in this template. The template cannot be used for mail merge.
                         </div>
-                        <a href="/existing/" class="btn btn-secondary">
-                            <i class="bi bi-arrow-left"></i> Back to Templates
-                        </a>
+                        <div style="margin-top: 1rem;">
+                            <a href="/existing/" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Templates
+                            </a>
+                        </div>
                     </div>
                 </div>
-            {% endif %}
-
-            {% if placeholders %}
-            <div class="info-card">
-                <div class="info-card-header">
-                    <h5>
-                        <i class="bi bi-info-circle"></i>
-                        Template Information
-                    </h5>
-                </div>
-                <div class="info-card-body">
-                    <ul class="info-list">
-                        <li>
-                            <strong>Template Name:</strong>
-                            <span>{{ template.name }}</span>
-                        </li>
-                        <li>
-                            <strong>Uploaded:</strong>
-                            <span>{{ template.uploaded_at|localtime|date:"F d, Y h:i A" }}</span>
-                        </li>
-                        <li>
-                            <strong>Total Fields:</strong>
-                            <span>{{ placeholders|length }}</span>
-                        </li>
-                    </ul>
-                    <div class="info-tip">
-                        <i class="bi bi-lightbulb"></i>
-                        <strong>Tip:</strong> All fields in a row must be filled to generate documents. Add multiple complete rows to create a ZIP file.
-                    </div>
-                </div>
-            </div>
             {% endif %}
         </div>
     </div>
@@ -722,14 +693,13 @@
         [
             {% for item in placeholders %}
             {
-                "raw": "{{ item.raw }}",
-                "display": "{{ item.display }}"
+                "raw": "{{ item.raw|escapejs }}",
+                "display": "{{ item.display|escapejs }}"
             }{% if not forloop.last %},{% endif %}
             {% endfor %}
         ]
     </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const placeholders = JSON.parse(document.getElementById('placeholders-data').textContent);
         let rowCount = 0;
@@ -737,20 +707,7 @@
         window.onload = function() {
             addRow();
             initStickyHeaders();
-            setColumnWidths();
         };
-
-        function setColumnWidths() {
-            const thead = document.getElementById('tableHead');
-            const ths = thead.querySelectorAll('th');
-            
-            ths.forEach((th, index) => {
-                const width = th.offsetWidth;
-                th.style.width = width + 'px';
-                th.style.minWidth = width + 'px';
-                th.style.maxWidth = width + 'px';
-            });
-        }
 
         function initStickyHeaders() {
             const tableHeader = document.getElementById('tableHeader');
@@ -758,7 +715,7 @@
             const tableHead = document.getElementById('tableHead');
             const theadPlaceholder = document.getElementById('theadPlaceholder');
             const navbarHeight = 60;
-            const headerHeight = 66;
+            const headerHeight = 70;
 
             if (!tableHeader || !tableHead) return;
 
@@ -766,8 +723,6 @@
 
             function handleScroll() {
                 const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-                const theadRect = document.getElementById('dataTable').getBoundingClientRect();
-                const theadTop = theadRect.top + scrollTop - headerHeight - navbarHeight;
 
                 // Card header sticky
                 if (scrollTop >= headerOffset - navbarHeight) {
@@ -779,17 +734,21 @@
                 }
 
                 // Table thead sticky
-                if (scrollTop >= theadTop) {
-                    tableHead.classList.add('sticky');
-                    theadPlaceholder.classList.add('active');
-                } else {
-                    tableHead.classList.remove('sticky');
-                    theadPlaceholder.classList.remove('active');
+                const dataTable = document.getElementById('dataTable');
+                if (dataTable) {
+                    const theadRect = dataTable.getBoundingClientRect();
+                    const theadTop = theadRect.top + scrollTop - headerHeight - navbarHeight;
+                    if (scrollTop >= theadTop) {
+                        tableHead.classList.add('sticky');
+                        theadPlaceholder.classList.add('active');
+                    } else {
+                        tableHead.classList.remove('sticky');
+                        theadPlaceholder.classList.remove('active');
+                    }
                 }
             }
 
             window.addEventListener('scroll', handleScroll);
-            window.addEventListener('resize', setColumnWidths);
             handleScroll();
         }
 
@@ -805,10 +764,12 @@
             placeholders.forEach(function(field) {
                 const inputType = field.raw.includes('email') ? 'email' : 
                                  field.raw.includes('date') ? 'date' : 'text';
-                html += '<td><input type="' + inputType + '" class="form-control form-control-sm" ';
+                const placeholderText = 'Enter ' + field.display.toLowerCase();
+                html += '<td><input type="' + inputType + '" ';
                 html += 'name="' + field.raw + '_' + rowCount + '" ';
                 html += 'data-field="' + field.raw + '" ';
-                html += 'placeholder="Enter ' + field.display.toLowerCase() + '"></td>';
+                html += 'placeholder="' + placeholderText + '" ';
+                html += 'autocomplete="off"></td>';
             });
             
             tr.innerHTML = html;
@@ -825,7 +786,7 @@
                     reindexRows();
                 }
             } else {
-                showCustomModal('No Row Selected', 'Please select a row to remove by clicking the radio button.', []);
+                showCustomModal('No Selection', 'Please select a row to remove by clicking the radio button.', []);
             }
         }
 
@@ -835,23 +796,27 @@
                 const indexCell = row.querySelector('td.col-index');
                 if (indexCell) {
                     indexCell.textContent = index + 1;
+                    const radio = row.querySelector('input[type="radio"]');
+                    if (radio) radio.value = index + 1;
                 }
             });
+            rowCount = rows.length;
         }
 
         function showCustomModal(title, message, errors) {
             const modal = document.getElementById('errorModal');
+            const modalTitle = document.getElementById('modalTitle');
             const modalMessage = document.getElementById('modalMessage');
             const errorList = document.getElementById('errorList');
             
-            document.querySelector('.custom-modal-header h3').textContent = title;
+            modalTitle.textContent = title;
             modalMessage.textContent = message;
             
-            if (errors.length > 0) {
+            if (errors && errors.length > 0) {
                 errorList.innerHTML = errors.map(error => 
                     `<div class="error-list-item">
                         <i class="bi bi-x-circle-fill"></i>
-                        <span>${error}</span>
+                        <span>${escapeHtml(error)}</span>
                     </div>`
                 ).join('');
                 errorList.style.display = 'block';
@@ -860,6 +825,16 @@
             }
             
             modal.classList.add('active');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
         }
 
         function closeModal() {
@@ -888,61 +863,57 @@
                 let hasAnyData = false;
                 
                 inputs.forEach(function(input) {
-                    const fieldName = input.dataset.field;
                     const fieldValue = input.value.trim();
-                    
                     if (fieldValue !== '') {
                         hasAnyData = true;
                     }
-                    
-                    rowData[fieldName] = fieldValue;
                 });
                 
                 if (hasAnyData) {
                     inputs.forEach(function(input) {
+                        const fieldName = input.dataset.field;
                         const fieldValue = input.value.trim();
                         
                         if (fieldValue === '') {
-                            input.style.borderColor = '#ef4444';
-                            input.style.backgroundColor = '#fee2e2';
+                            input.style.borderColor = '#c05a4a';
+                            input.style.backgroundColor = 'rgba(192, 90, 74, 0.05)';
                             emptyFields.push(input.placeholder || 'Field');
                             hasError = true;
                         } else {
                             input.style.borderColor = '';
                             input.style.backgroundColor = '';
+                            rowData[fieldName] = fieldValue;
                         }
                     });
                     
                     if (emptyFields.length > 0) {
-                        errorMessages.push(`Row ${rowIndex + 1}: Missing ${emptyFields.join(', ')}`);
-                    } else {
+                        errorMessages.push(`Row ${rowIndex + 1}: missing ${emptyFields.join(', ')}`);
+                    } else if (Object.keys(rowData).length > 0) {
                         rows.push(rowData);
                     }
                 }
             });
             
             if (hasError) {
-                showCustomModal(
-                    'Incomplete Data',
-                    'Please fill all fields in the following rows:',
-                    errorMessages
-                );
+                showCustomModal('Incomplete Data', 'Please fill all fields in the highlighted rows:', errorMessages);
                 return;
             }
             
             if (rows.length === 0) {
-                showCustomModal(
-                    'No Data Entered',
-                    'Please fill at least one complete row with all fields.',
-                    []
-                );
+                showCustomModal('No Data', 'Please add at least one complete row with all fields filled.', []);
                 return;
             }
+            
+            // Show loading state
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing...';
+            generateBtn.disabled = true;
             
             document.getElementById('rowsData').value = JSON.stringify(rows);
             this.submit();
         });
 
+        // Clear error styling on input
         document.addEventListener('input', function(e) {
             if (e.target.matches('input[data-field]')) {
                 e.target.style.borderColor = '';

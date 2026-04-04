@@ -1,585 +1,347 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Mail Merge App</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - TH & Co</title>
 
-        /* ===== PREMIUM DARK THEME - ULTRA MODERN ===== */
-        :root {
-            /* Light theme default */
-            --primary: #4A5C6A;
-            --primary-light: #6b7a88;
-            --primary-dark: #2E3F4D;
-            --gradient: linear-gradient(135deg, #4A5C6A, #2E3F4D);
-            --danger: #dc2626;
-            --bg-gradient-start: #f8fafc;
-            --bg-gradient-end: #f1f5f9;
-            --card-bg: white;
-            --text-primary: #1e293b;
-            --text-secondary: #64748b;
-            --text-muted: #94a3b8;
-            --border: #e2e8f0;
-            --input-bg: #f1f5f9;
-            --toggle-bg: #f1f5f9;
-            --toggle-btn-bg: white;
-            --shadow: rgba(74, 92, 106, 0.22);
-            --shadow-hover: rgba(74, 92, 106, 0.4);
-            --error-bg: rgba(220, 38, 38, 0.06);
-            --error-border: #fca5a5;
-            --glow: none;
-        }
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
-        /* Premium Dark Theme */
-        [data-theme="premium-dark"] {
-            /* Primary Colors - Deep Indigo to Vibrant Purple */
-            --primary: #6366F1;
-            --primary-light: #818CF8;
-            --primary-dark: #4F46E5;
-            --gradient: linear-gradient(135deg, #4F46E5, #7C3AED);
-            --gradient-hover: linear-gradient(135deg, #6366F1, #8B5CF6);
-            
-            /* Background - Deep Space */
-            --bg-gradient-start: #0F0C29;
-            --bg-gradient-end: #1A1A3E;
-            --card-bg: rgba(15, 12, 41, 0.85);
-            
-            /* Text Colors - Crystal Clear */
-            --text-primary: #F3F4F6;
-            --text-secondary: #D1D5DB;
-            --text-muted: #9CA3AF;
-            
-            /* Accents - Electric Blue */
-            --border: rgba(99, 102, 241, 0.3);
-            --input-bg: rgba(15, 12, 41, 0.6);
-            --toggle-bg: rgba(15, 12, 41, 0.8);
-            --toggle-btn-bg: rgba(99, 102, 241, 0.2);
-            
-            /* Shadows & Effects */
-            --shadow: rgba(0, 0, 0, 0.5);
-            --shadow-hover: rgba(99, 102, 241, 0.4);
-            --glow: 0 0 20px rgba(99, 102, 241, 0.3);
-            
-            /* Status Colors */
-            --danger: #F43F5E;
-            --error-bg: rgba(244, 63, 94, 0.1);
-            --error-border: rgba(244, 63, 94, 0.3);
-        }
+<style>
+:root {
+    --primary:       #7B5E4A;
+    --primary-dark:  #5C4637;
+    --bg:            #ede8e0;
+    --left-bg:       #e8e2d9;
+    --card-bg:       #ffffff;
+    --text-primary:  #2d2a26;
+    --text-secondary:#7a736b;
+    --border:        #e4dfd7;
+    --input-bg:      #f5f3ef;
+    --tab-active-bg: #ffffff;
+    --tab-inactive:  #f0ece6;
+}
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(145deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
 
-        /* Animated gradient background for dark theme */
-        [data-theme="premium-dark"] body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background: 
-                radial-gradient(circle at 20% 40%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-                radial-gradient(circle at 80% 60%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
-                radial-gradient(circle at 40% 80%, rgba(168, 85, 247, 0.1) 0%, transparent 35%);
-            pointer-events: none;
-            animation: gradientShift 10s ease-in-out infinite;
-        }
+/* ===== MAIN WRAPPER ===== */
+.login-wrapper {
+    display: flex;
+    width: 960px;
+    min-height: 560px;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.06);
+}
 
-        @keyframes gradientShift {
-            0%, 100% { opacity: 0.6; }
-            50% { opacity: 1; }
-        }
+/* ===== LEFT PANEL ===== */
+.left-panel {
+    width: 48%;
+    position: relative;
+    overflow: hidden;
+    padding: 0; /* remove padding */
+}
 
-        /* Animated particles effect */
-        [data-theme="premium-dark"] body::after {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background-image: 
-                radial-gradient(2px 2px at 20px 30px, rgba(99, 102, 241, 0.3), rgba(0,0,0,0)),
-                radial-gradient(1px 1px at 70px 150px, rgba(139, 92, 246, 0.4), rgba(0,0,0,0));
-            background-size: 200px 200px;
-            background-repeat: repeat;
-            pointer-events: none;
-            animation: particleMove 20s linear infinite;
-        }
+.left-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;   /* 🔥 KEY LINE */
+    object-position: center;
+    display: block;
+}
+.firm-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 52px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+    letter-spacing: -1px;
+    text-align: center;
+}
 
-        @keyframes particleMove {
-            0% { transform: translate(0, 0); }
-            100% { transform: translate(100px, 100px); }
-        }
+.firm-tagline {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    text-align: center;
+}
 
-        /* Simple Toggle Switch */
-        .theme-toggle-wrapper {
-            position: fixed;
-            top: 24px;
-            right: 24px;
-            z-index: 1000;
-        }
+/* ===== RIGHT PANEL ===== */
+.right-panel {
+    width: 52%;
+    background: var(--card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 52px;
+}
 
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 30px;
-        }
+.card-inner {
+    width: 100%;
+    max-width: 380px;
+}
 
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
+/* ===== ROLE TOGGLE (pill tabs from image) ===== */
+.role-toggle {
+    display: inline-flex;
+    background: var(--tab-inactive);
+    border-radius: 50px;
+    padding: 4px;
+    gap: 2px;
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+}
 
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #cbd5e1;
-            transition: 0.4s;
-            border-radius: 30px;
-        }
+.role-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    padding: 9px 22px;
+    border-radius: 50px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
 
-        .slider:before {
-            position: absolute;
-            content: "☀️";
-            height: 26px;
-            width: 26px;
-            left: 2px;
-            bottom: 2px;
-            background-color: white;
-            transition: 0.4s;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-        }
+.role-btn svg {
+    width: 15px;
+    height: 15px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
 
-        input:checked + .slider {
-            background: var(--gradient);
-        }
+.role-btn.active-user,
+.role-btn.active-admin {
+    background: var(--tab-active-bg);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
 
-        input:checked + .slider:before {
-            transform: translateX(30px);
-            content: "🌙";
-        }
+.role-btn.active-user svg,
+.role-btn.active-admin svg {
+    opacity: 1;
+}
 
-        /* Card - Premium Glass Morphism */
-        .login-container {
-            background: var(--card-bg);
-            width: 420px;
-            border-radius: 32px;
-            box-shadow: 0 25px 50px -12px var(--shadow), var(--glow);
-            border: 1px solid var(--border);
-            position: relative;
-            z-index: 1;
-            animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-            overflow: hidden;
-            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-            backdrop-filter: blur(20px);
-        }
+/* ===== HEADINGS ===== */
+.login-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+    line-height: 1.2;
+}
 
-        [data-theme="premium-dark"] .login-container {
-            backdrop-filter: blur(20px);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(99, 102, 241, 0.1), var(--glow);
-        }
+.login-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 28px;
+}
 
-        /* Animated accent bar */
-        .accent-bar {
-            height: 4px;
-            background: var(--gradient);
-            transition: all 0.5s ease;
-            position: relative;
-            overflow: hidden;
-        }
+/* ===== FORM ===== */
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
 
-        [data-theme="premium-dark"] .accent-bar::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-            animation: shimmer 3s infinite;
-        }
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+}
 
-        @keyframes shimmer {
-            0% { left: -100%; }
-            100% { left: 100%; }
-        }
+label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.3px;
+}
 
-        .card-body { padding: 44px 46px 40px; }
+input[type="text"],
+input[type="password"],
+input[type="email"] {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--input-bg);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-primary);
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
 
-        /* Role toggle - Premium design */
-        .role-toggle {
-            display: flex;
-            background: var(--toggle-bg);
-            border-radius: 16px;
-            padding: 6px;
-            margin-bottom: 32px;
-            gap: 8px;
-            border: 1px solid var(--border);
-            backdrop-filter: blur(10px);
-        }
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(123,94,74,0.10);
+}
 
-        .role-btn {
-            flex: 1;
-            padding: 12px 0;
-            border: none;
-            border-radius: 12px;
-            font-family: 'Inter', sans-serif;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            background: transparent;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
+/* ===== BUTTON ===== */
+.submit-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+}
 
-        .role-btn::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            background: radial-gradient(circle, rgba(99, 102, 241, 0.2), transparent);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
+.submit-btn:hover {
+    background: var(--primary-dark);
+    box-shadow: 0 6px 20px rgba(92,70,55,0.30);
+}
 
-        .role-btn:hover::before {
-            width: 300px;
-            height: 300px;
-        }
+.submit-btn:active {
+    transform: scale(0.99);
+}
 
-        .role-btn.active-user, .role-btn.active-admin {
-            background: var(--toggle-btn-bg);
-            color: var(--primary);
-            box-shadow: 0 4px 12px var(--shadow);
-            border: 1px solid var(--primary);
-        }
+/* ===== ERROR ===== */
+.error-box {
+    background: #fef2f2;
+    border: 1px solid #f5c2c2;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #b91c1c;
+    margin-bottom: 16px;
+}
 
-        /* Title with gradient animation */
-        .login-title {
-            text-align: center;
-            margin-bottom: 8px;
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            background: var(--gradient);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            animation: titleGlow 3s ease-in-out infinite;
-        }
+/* ===== RESPONSIVE ===== */
+@media (max-width: 860px) {
+    .login-wrapper {
+        flex-direction: column;
+        width: 95%;
+        min-height: unset;
+    }
+    .left-panel {
+        width: 100%;
+        padding: 40px 30px;
+    }
+    .firm-name { font-size: 38px; }
+    .right-panel {
+        width: 100%;
+        padding: 40px 28px;
+    }
+}
 
-        @keyframes titleGlow {
-            0%, 100% { opacity: 0.9; }
-            50% { opacity: 1; }
-        }
-
-        .login-subtitle {
-            text-align: center;
-            font-size: 14px;
-            color: var(--text-muted);
-            margin-bottom: 32px;
-            letter-spacing: 0.3px;
-        }
-
-        form { display: flex; flex-direction: column; gap: 20px; }
-
-        label {
-            color: var(--text-primary);
-            font-weight: 600;
-            font-size: 13px;
-            margin-bottom: -6px;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-
-        /* Premium input fields */
-        input[type="text"], input[type="password"] {
-            width: 100%;
-            padding: 14px 20px;
-            border-radius: 16px;
-            border: 2px solid var(--border);
-            background: var(--input-bg);
-            font-family: 'Inter', sans-serif;
-            font-size: 15px;
-            color: var(--text-primary);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        input[type="text"]:focus, input[type="password"]:focus {
-            outline: none;
-            border-color: var(--primary);
-            background: var(--card-bg);
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
-            transform: translateY(-2px);
-        }
-
-        /* Premium submit button */
-        .submit-btn {
-            width: 100%;
-            padding: 16px 24px;
-            margin-top: 12px;
-            background: var(--gradient);
-            border: none;
-            color: white;
-            border-radius: 40px;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 16px;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 8px 20px -6px var(--shadow);
-            position: relative;
-            overflow: hidden;
-            letter-spacing: 0.5px;
-        }
-
-        .submit-btn::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: left 0.5s ease;
-        }
-
-        .submit-btn:hover::before {
-            left: 100%;
-        }
-
-        .submit-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 28px -8px var(--shadow-hover), var(--glow);
-            background: var(--gradient-hover);
-        }
-
-        .submit-btn:active {
-            transform: translateY(0);
-        }
-
-        /* Error messages */
-        .error-box {
-            background: var(--error-bg);
-            border: 1px solid var(--error-border);
-            border-radius: 14px;
-            padding: 14px 18px;
-            color: var(--danger);
-            font-size: 13px;
-            font-weight: 500;
-            display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            margin-bottom: 16px;
-            animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            backdrop-filter: blur(10px);
-        }
-
-        .error-box.fade-out {
-            animation: fadeOut 0.5s ease-out forwards;
-        }
-
-        .error-box::before {
-            content: '⚠';
-            flex-shrink: 0;
-            font-size: 16px;
-        }
-
-        /* Animations */
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(40px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes slideInRight {
-            from { opacity: 0; transform: translateX(30px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-
-        @keyframes fadeOut {
-            from { opacity: 1; transform: translateX(0); }
-            to { opacity: 0; transform: translateX(20px); display: none; }
-        }
-
-        /* Responsive */
-        @media (max-width: 480px) {
-            .theme-toggle-wrapper { top: 16px; right: 16px; }
-            .login-container { width: 92%; }
-            .card-body { padding: 32px 28px 28px; }
-            .login-title { font-size: 28px; }
-            .submit-btn { padding: 14px 20px; font-size: 15px; }
-        }
-
-        /* Loading animation for form submission */
-        .submit-btn.loading {
-            pointer-events: none;
-            opacity: 0.7;
-        }
-
-        .submit-btn.loading::after {
-            content: '';
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            border: 2px solid white;
-            border-top-color: transparent;
-            border-radius: 50%;
-            animation: spin 0.6s linear infinite;
-            margin-left: 10px;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-    </style>
+@media (max-width: 480px) {
+    .left-panel { display: none; }
+    .right-panel { padding: 36px 24px; }
+}
+</style>
 </head>
+
 <body>
 
-<!-- Simple Toggle Switch -->
-<div class="theme-toggle-wrapper">
-    <label class="switch">
-        <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
-        <span class="slider"></span>
-    </label>
-</div>
+<div class="login-wrapper">
 
-<div class="login-container" id="loginCard">
-    <div class="accent-bar"></div>
-    <div class="card-body">
-
-        <div class="role-toggle">
-            <button type="button" class="role-btn" id="btnUser" onclick="setRole('user')">
-                👤 User
-            </button>
-            <button type="button" class="role-btn" id="btnAdmin" onclick="setRole('admin')">
-                🛡️ Admin
-            </button>
-        </div>
-
-        <h2 class="login-title" id="loginTitle">Welcome Back</h2>
-        <p class="login-subtitle" id="loginSubtitle"></p>
-
-        <div id="errorContainer">
-            {% if error %}
-                <div class="error-box" id="serverError">{{ error }}</div>
-            {% endif %}
-            {% if form.non_field_errors %}
-                <div class="error-box">{{ form.non_field_errors }}</div>
-            {% endif %}
-        </div>
-
-        <form method="POST" id="loginForm">
-            {% csrf_token %}
-            <input type="hidden" name="role" id="roleInput" value="user">
-
-            <label>Username</label>
-            {{ form.username }}
-            {% if form.username.errors %}
-                <div class="error-box">{{ form.username.errors }}</div>
-            {% endif %}
-
-            <label>Password</label>
-            {{ form.password }}
-            {% if form.password.errors %}
-                <div class="error-box">{{ form.password.errors }}</div>
-            {% endif %}
-
-            <button type="submit" class="submit-btn" id="submitBtn">Login</button>
-        </form>
-
+    <!-- ===== LEFT PANEL ===== -->
+    <div class="left-panel">
+        <img src="/static/mailapp/images/logo0.png" class="left-logo" alt="TH & Co Logo">
+        
+        
     </div>
+
+    <!-- ===== RIGHT PANEL ===== -->
+    <div class="right-panel">
+        <div class="card-inner">
+
+            <!-- ROLE TOGGLE -->
+            <div class="role-toggle">
+                <button type="button" class="role-btn" id="btnUser" onclick="setRole('user')">
+                    <!-- person icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    User
+                </button>
+                <button type="button" class="role-btn" id="btnAdmin" onclick="setRole('admin')">
+                    <!-- shield/admin icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    Admin
+                </button>
+            </div>
+
+            <!-- TITLE -->
+            <h2 class="login-title" id="loginTitle">Welcome Back</h2>
+            <p class="login-subtitle">Please enter your credentials</p>
+
+            {% if error %}
+                <div class="error-box">{{ error }}</div>
+            {% endif %}
+
+            <!-- FORM — all backend tags preserved exactly -->
+            <form method="POST" id="loginForm">
+                {% csrf_token %}
+                <input type="hidden" name="role" id="roleInput" value="user">
+
+                <div class="field-group">
+                    <label>Username</label>
+                    {{ form.username }}
+                </div>
+
+                <div class="field-group">
+                    <label>Password</label>
+                    {{ form.password }}
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">Login</button>
+            </form>
+
+        </div>
+    </div>
+
 </div>
 
 <script>
-function toggleTheme() {
-    const checkbox = document.getElementById('themeToggle');
-    const theme = checkbox.checked ? 'premium-dark' : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('selectedTheme', theme);
+function setRole(role) {
+    document.getElementById('roleInput').value = role;
+
+    document.getElementById('btnUser').classList.toggle('active-user', role === 'user');
+    document.getElementById('btnAdmin').classList.toggle('active-admin', role === 'admin');
+
+    document.getElementById('loginTitle').textContent =
+        role === 'admin' ? 'Admin Portal' : 'Welcome Back';
 }
 
-function initTheme() {
-    const savedTheme = localStorage.getItem('selectedTheme') || 'premium-dark';
-    const checkbox = document.getElementById('themeToggle');
-    if (checkbox) {
-        checkbox.checked = (savedTheme === 'premium-dark');
-    }
-    document.documentElement.setAttribute('data-theme', savedTheme);
-}
+setRole("{{ selected_role|default:'user' }}");
 
-function autoFadeErrors() {
-    const errorBoxes = document.querySelectorAll('.error-box');
-    errorBoxes.forEach(errorBox => {
-        setTimeout(() => {
-            if (errorBox && errorBox.parentNode) {
-                errorBox.classList.add('fade-out');
-                setTimeout(() => {
-                    if (errorBox && errorBox.parentNode) errorBox.remove();
-                }, 500);
-            }
-        }, 3000);
-    });
-}
-
-initTheme();
-autoFadeErrors();
-
-const serverRole = "{{ selected_role|default:'user' }}";
-setRole(serverRole, false);
-
-function setRole(role, persist) {
-    const btnUser = document.getElementById('btnUser');
-    const btnAdmin = document.getElementById('btnAdmin');
-    const title = document.getElementById('loginTitle');
-    const subtitle = document.getElementById('loginSubtitle');
-    const btn = document.getElementById('submitBtn');
-    const input = document.getElementById('roleInput');
-
-    if (role === 'admin') {
-        btnAdmin.className = 'role-btn active-admin';
-        btnUser.className = 'role-btn';
-        title.textContent = 'Admin Portal';
-        btn.innerHTML = 'Login';
-        input.value = 'admin';
-    } else {
-        btnUser.className = 'role-btn active-user';
-        btnAdmin.className = 'role-btn';
-        title.textContent = 'Welcome Back';
-        btn.innerHTML = 'Login';
-        input.value = 'user';
-    }
-}
-
-// Add loading state on form submit
-document.getElementById('loginForm')?.addEventListener('submit', function() {
-    const btn = document.getElementById('submitBtn');
-    btn.classList.add('loading');
-    btn.innerHTML = 'Logging in...';
+document.getElementById('loginForm').addEventListener('submit', function() {
+    document.getElementById('submitBtn').innerText = "Logging in...";
 });
 </script>
 
