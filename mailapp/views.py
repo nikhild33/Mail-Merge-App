@@ -6,7 +6,7 @@ from django.http import HttpResponse, FileResponse
 from .forms import RegisterForm
 from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
 from .models import FieldPreset
-from .utils import extract_placeholders, merge_docx
+from .utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
@@ -56,7 +56,7 @@ class RoleLoginView(DjangoLoginView):
             return self.form_invalid(form)
 
         if role == 'user' and user.is_staff:
-            form.add_error(None, "Please log in with an authorized account.")
+            form.add_error(None, "Admin accounts must use the Admin login.")
             return self.form_invalid(form)
 
         # Role matches — let Django's LoginView handle the rest
@@ -257,7 +257,8 @@ def download_merged_document(request, doc_id):
         if file_path.endswith('.zip'):
             filename = f"{merged_doc.template.name.replace('.docx', '')}_bulk.zip"
         else:
-            filename = f"{merged_doc.template.name.replace('.docx', '')}_merged.docx"
+            # Use the stored filename (includes custom prefix + number)
+            filename = os.path.basename(merged_doc.file.name)
         
         response = FileResponse(
             open(file_path, 'rb'),
@@ -352,48 +353,7 @@ def fill_single_document(request, template_id):
     })
 
 
-def generate_single_document(template, field_values, created_by=None):
-    """Generate a single document and return it"""
-    placeholders = extract_placeholders(template.file.path)
-    field_values_clean = {p: field_values.get(p, "") for p in placeholders}
-    
-    # Generate file first
-    output_path = tempfile.mktemp(prefix=f"merged_single_", suffix=".docx")
-    merge_docx(template.file.path, field_values_clean, output_path)
-    
-    # Create merged document record with row_count = 1
-    summary = " | ".join(list(field_values_clean.values())[:3])
-    merged_doc = MergedDocument.objects.create(
-        template=template,
-        created_by=created_by,
-        row_count=1,  # ✅ Single document
-        summary=summary
-    )
-    
-    # Save field values
-    for name, value in field_values_clean.items():
-        MergedField.objects.create(
-            merged_doc=merged_doc,
-            name=name.replace("_", " ").title(),
-            value=value
-        )
-    
-    # Attach file to database
-    with open(output_path, "rb") as f:
-        merged_doc.file.save(
-            f"merged_{merged_doc.template.id}_{merged_doc.id}.docx",
-            ContentFile(f.read())
-        )
-    merged_doc.save()
-    
-    # Return file for download
-    response = FileResponse(
-        open(output_path, 'rb'),
-        as_attachment=True,
-        filename=f"{template.name.replace('.docx', '')}_merged.docx"
-    )
-    
-    return response
+# generate_single_document is now in mailapp/utils.py
 
 
 

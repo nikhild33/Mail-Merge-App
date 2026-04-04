@@ -45,6 +45,18 @@
                 </select>
             </div>
 
+            <!-- Output Filename Prefix -->
+            <div class="form-group">
+                <label>Output Filename Prefix</label>
+                <input type="text" name="output_prefix" class="form-input"
+                       pattern="[\w\-]+"
+                       title="Letters, numbers, hyphens and underscores only">
+                <small class="hint">
+                    Generated files will be named <strong>&lt;prefix&gt;_1.docx</strong>,
+                    <strong>&lt;prefix&gt;_2.docx</strong> and so on.
+                </small>
+            </div>
+
             <!-- File Upload (Single Line Only) -->
             <div class="form-group">
                 <label>Choose File</label>

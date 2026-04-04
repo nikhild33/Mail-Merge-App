@@ -25,7 +25,8 @@ class TemplateFile(models.Model):
     category = models.ForeignKey(Category,on_delete=models.SET_NULL,null=True,related_name='templates')
     file = models.FileField(upload_to="templates/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    assigned_to_all = models.BooleanField(default=False)  # Visible to ALL regular users
+    assigned_to_all = models.BooleanField(default=False)
+    output_prefix = models.CharField(max_length=100, blank=True, default='')  # Custom filename prefix  # Visible to ALL regular users
 
     class Meta:
         unique_together = [['user', 'name']]  # ← Add this

@@ -7,7 +7,7 @@ from django.http import HttpResponse, FileResponse
 from .forms import TemplateUploadForm
 from .models import TemplateFile, TemplateField, MergedDocument, MergedField, Category, TemplateAssignment
 from mailapp.models import FieldPreset
-from mailapp.utils import extract_placeholders, merge_docx
+from mailapp.utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
@@ -67,58 +67,8 @@ def refresh_template_fields(template):
 # Attaches generated file to DB
 # Returns file as download response
 
-def generate_single_document(template, field_values, created_by=None):
-    """
-    Generate a single merged document for a template.
-    field_values: dict of {field_name: value} as submitted from HTML form.
-    """
-    # Extract placeholders from template
-    placeholders = extract_placeholders(template.file.path)
 
-    # Map placeholders to actual values submitted in form
-    field_values_clean = {}
-    for p in placeholders:
-        # Use value from field_values; default to empty string if not provided
-        field_values_clean[p] = field_values.get(p, "")
-
-    # Create a temporary file for the merged doc
-    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".docx")
-    temp_file.close()
-
-    # Merge document (merge_docx only takes 2 args for single merge)
-    merged_file_path = merge_docx(template.file.path, field_values_clean)
-
-    # Save merged document record in DB
-    merged_doc = MergedDocument.objects.create(
-        template=template,
-        created_by=created_by,
-        row_count=1,
-        summary=" | ".join(list(field_values_clean.values())[:3])
-    )
-
-    # Attach the merged file to FileField
-    with open(merged_file_path, "rb") as f:
-        merged_doc.file.save(
-            f"merged_{merged_doc.template.id}_{merged_doc.id}.docx",
-            ContentFile(f.read()),
-            save=True
-        )
-
-    # Save individual field values
-    for name, value in field_values_clean.items():
-        MergedField.objects.create(
-            merged_doc=merged_doc,
-            name=name,
-            value=value
-        )
-
-    # Return the file as download response
-    from django.http import FileResponse
-    return FileResponse(
-        open(merged_file_path, "rb"),
-        as_attachment=True,
-        filename=f"{template.name.replace('.docx', '')}_merged.docx"
-    )
+# generate_single_document is now in mailapp/utils.py
 
 
 
@@ -184,6 +134,13 @@ def upload_template(request):
                     )
 
                 template.category = category
+
+            # Save custom output prefix (sanitised)
+            import re as _re
+            raw_prefix = request.POST.get('output_prefix', '').strip()
+            # Allow only letters, digits, hyphens, underscores
+            safe_prefix = _re.sub(r'[^\w\-]', '_', raw_prefix) if raw_prefix else ''
+            template.output_prefix = safe_prefix
 
             template.save()
 
@@ -377,10 +334,13 @@ def multi_merge_load(request):
                 summary=str(data)
             )
 
+            # Use custom prefix + auto-increment for the filename
+            output_filename = get_next_output_filename(template)
+
             # Attach generated file
             with open(merged_file_path, 'rb') as f:
                 merged_doc.file.save(
-                    os.path.basename(merged_file_path),
+                    output_filename,
                     File(f),
                     save=True
                 )
