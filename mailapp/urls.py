@@ -21,5 +21,7 @@ urlpatterns = [
     path('history/<int:doc_id>/', views.merge_history_detail, name='merge_history_detail'),
     path('history/download/<int:doc_id>/', views.download_merged_document, name='download_merged_document'),
     path('history/delete/<int:doc_id>/', views.delete_merged_document, name='delete_merged_document'),
+    path('history/preview/<int:doc_id>/', views.preview_merged_document, name='preview_merged_document'),
+    path('users/', views.manage_users, name='manage_users'),
     
 ]

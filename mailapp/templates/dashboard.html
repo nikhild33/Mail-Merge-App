@@ -34,28 +34,38 @@
 </div>
 
 <div class="container">
-    <h2>Dashboard</h2>
+    
     <p>Manage your templates and generate documents easily.</p>
 
     <div class="card-container">
 
-        <div class="card">
-            <h3>Upload Template</h3>
-            <p>Upload your .docx template file.</p>
-            <a href="{% url 'upload_template' %}">Upload</a>
-        </div>
+        {% if request.user.is_staff %}
+            <div class="card">
+                <h3>Upload Template</h3>
+                <p>Upload your .docx template file.</p>
+                <a href="{% url 'upload_template' %}">Upload</a>
+            </div>
+        {% endif %}
 
         <div class="card">
-            <h3>Existing Template</h3>
-            <p>Checkout the existing templates for merging.</p>
+            <h3>Existing Templates</h3>
+            <p>{% if request.user.is_staff %}Manage and use your templates.{% else %}Use templates assigned to you.{% endif %}</p>
             <a href="{% url 'existing_template' %}">View</a>
         </div>
 
-        <div class="card">
-            <h3>Overview</h3>
-            <p>Review application usage and report.</p>
-            <a href="{% url 'overview' %}">Open</a>
-        </div>
+        {% if request.user.is_staff %}
+            <div class="card">
+                <h3>Overview</h3>
+                <p>Review application usage and report.</p>
+                <a href="{% url 'overview' %}">Open</a>
+            </div>
+
+            <div class="card">
+                <h3>Manage Users</h3>
+                <p>Create users and assign templates to them.</p>
+                <a href="{% url 'manage_users' %}">Manage</a>
+            </div>
+        {% endif %}
 
     </div>
 </div>

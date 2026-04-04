@@ -156,14 +156,17 @@
         <!-- Table -->
         {% if merged_docs %}
             <div class="table-container">
+                {% if is_filtered %}
                 <div class="table-header">
-                    <span class="results-count">{{ merged_docs|length }} files found</span>
+                    <span class="results-count">{{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found</span>
                 </div>
+                {% endif %}
                 <table class="history-table" id="historyTable">
                     <thead>
                         <tr>
                             <th>FILE</th>
                             <th>DATE & TIME</th>
+                            {% if request.user.is_staff %}<th>MERGED BY</th>{% endif %}
                             <th>ACTIONS</th>
                         </tr>
                     </thead>
@@ -198,6 +201,18 @@
                                     </div>
                                 </td>
 
+                                <!-- Merged By (admin only) -->
+                                {% if request.user.is_staff %}
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <i class="fas fa-user" style="color:#94a3b8;font-size:12px;"></i>
+                                        <span style="font-size:13px;color:#334155;">
+                                            {{ doc.created_by.username|default:"—" }}
+                                        </span>
+                                    </div>
+                                </td>
+                                {% endif %}
+
                                 <!-- Actions -->
                                 <td>
                                     <div class="actions">
@@ -205,6 +220,13 @@
                                             <a href="{% url 'merge_history_detail' doc.id %}" class="action-btn view-btn" title="View Details">
                                                 <i class="fas fa-eye"></i>
                                             </a>
+                                            <button
+                                                class="action-btn preview-btn"
+                                                title="Preview Document"
+                                                data-preview-url="{% url 'preview_merged_document' doc.id %}"
+                                                data-preview-name="{{ doc.file.name|slice:'18:' }}">
+                                                <i class="fas fa-file-word"></i>
+                                            </button>
                                         {% endif %}
                                         <a href="{% url 'download_merged_document' doc.id %}" class="action-btn download-btn" title="Download">
                                             <i class="fas fa-download"></i>
@@ -250,6 +272,29 @@
         {% endif %}
     </div>
 </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="preview-modal-overlay">
+        <div class="preview-modal">
+            <div class="preview-modal-header">
+                <div class="preview-modal-title">
+                    <i class="fas fa-file-word"></i>
+                    <span id="previewModalTitle">Document Preview</span>
+                </div>
+                <button class="preview-modal-close" onclick="closePreview()" title="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="preview-modal-body">
+                <div id="previewLoading" class="preview-loading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Loading preview...</span>
+                </div>
+                <iframe id="previewFrame" src="" frameborder="0"></iframe>
+            </div>
+        </div>
+    </div>
+
 {% endblock %}
 
 {% block extra_js %}

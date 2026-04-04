@@ -5,7 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
 from .forms import TemplateUploadForm
-from .models import TemplateFile, TemplateField, MergedDocument, MergedField,Category
+from .models import TemplateFile, TemplateField, MergedDocument, MergedField, Category, TemplateAssignment
 from mailapp.models import FieldPreset
 from mailapp.utils import extract_placeholders, merge_docx
 from django.contrib import messages
@@ -22,6 +22,7 @@ import os
 import json
 from django.core.files.base import ContentFile
 from django.views.decorators.cache import never_cache
+from mailapp.views import admin_required
 
 # Shows the dynamic form for filling template fields (GET request)
 # Regenerates fields from placeholders and sends them to the UI
@@ -66,7 +67,7 @@ def refresh_template_fields(template):
 # Attaches generated file to DB
 # Returns file as download response
 
-def generate_single_document(template, field_values):
+def generate_single_document(template, field_values, created_by=None):
     """
     Generate a single merged document for a template.
     field_values: dict of {field_name: value} as submitted from HTML form.
@@ -90,6 +91,7 @@ def generate_single_document(template, field_values):
     # Save merged document record in DB
     merged_doc = MergedDocument.objects.create(
         template=template,
+        created_by=created_by,
         row_count=1,
         summary=" | ".join(list(field_values_clean.values())[:3])
     )
@@ -132,13 +134,13 @@ def handle_merge_request(request, template):
 
         if len(rows_data) >= 1:
             # Always use first row only
-            return generate_single_document(template, rows_data[0])
+            return generate_single_document(template, rows_data[0], created_by=request.user)
 
     return redirect('fill_fields', template_id=template.id)
 
 
 @never_cache
-@login_required
+@admin_required
 def upload_template(request):
     if request.method == "POST":
         form = TemplateUploadForm(request.POST, request.FILES)
@@ -211,17 +213,32 @@ def upload_template(request):
 @never_cache
 @login_required
 def existing_template(request):
-    templates = TemplateFile.objects.filter(
-        user=request.user
-    ).select_related('category')
+    if request.user.is_staff:
+        # Admin sees their own templates
+        templates = TemplateFile.objects.filter(
+            user=request.user
+        ).select_related('category')
+        categories = Category.objects.filter(user=request.user)
+    else:
+        # Regular user sees:
+        # 1. Templates individually assigned to them
+        # 2. Templates marked assigned_to_all=True (includes new users automatically)
+        individually_assigned_ids = TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True)
+        from django.db.models import Q
+        templates = TemplateFile.objects.filter(
+            Q(id__in=individually_assigned_ids) | Q(assigned_to_all=True)
+        ).select_related('category')
+        categories = Category.objects.filter(
+            id__in=templates.values_list('category_id', flat=True)
+        )
 
     category_id = request.GET.get('category')
     sort_by = request.GET.get('sort', '-id')
 
     if category_id and category_id.isdigit():
         templates = templates.filter(category_id=int(category_id))
-
-    categories = Category.objects.filter(user=request.user)
 
     valid_sort_fields = ['id', '-id', 'name', '-name', 'category__name', '-category__name']
     if sort_by in valid_sort_fields:
@@ -240,7 +257,17 @@ def existing_template(request):
 @login_required
 def fill_fields(request, template_id):
     """Main view - delegates to helpers"""
-    template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    if request.user.is_staff:
+        template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    else:
+        # Regular user can only use templates assigned to them
+        assigned_ids = list(TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True))
+        if int(template_id) not in assigned_ids:
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied
+        template = get_object_or_404(TemplateFile, id=template_id)
     
     if request.method == "POST":
         return handle_merge_request(request, template)
@@ -345,6 +372,7 @@ def multi_merge_load(request):
             # Create merged document entry
             merged_doc = MergedDocument.objects.create(
                 template=template,
+                created_by=request.user,
                 row_count=1,
                 summary=str(data)
             )
@@ -368,7 +396,7 @@ def multi_merge_load(request):
         return redirect('dashboard')
     
 
-@login_required
+@admin_required
 def overview(request):
     user = request.user
 

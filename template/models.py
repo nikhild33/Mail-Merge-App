@@ -25,6 +25,7 @@ class TemplateFile(models.Model):
     category = models.ForeignKey(Category,on_delete=models.SET_NULL,null=True,related_name='templates')
     file = models.FileField(upload_to="templates/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
+    assigned_to_all = models.BooleanField(default=False)  # Visible to ALL regular users
 
     class Meta:
         unique_together = [['user', 'name']]  # ← Add this
@@ -53,6 +54,13 @@ class MergedDocument(models.Model):
         TemplateFile,
         on_delete=models.CASCADE,
         related_name='merged_documents'
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_merges'
     )
     file = models.FileField(upload_to='merged_documents/')
     row_count = models.IntegerField(default=1)
@@ -92,3 +100,25 @@ class MergedField(models.Model):
 
 
 
+
+
+class TemplateAssignment(models.Model):
+    """Admin assigns specific templates to specific users"""
+    template = models.ForeignKey(
+        TemplateFile,
+        on_delete=models.CASCADE,
+        related_name='assignments'
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='assigned_templates'
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ['template', 'user']
+        ordering = ['-assigned_at']
+
+    def __str__(self):
+        return f"{self.template.name} -> {self.user.username}"
