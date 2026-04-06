@@ -476,15 +476,35 @@ def overview(request):
     # PER-USER BREAKDOWN
     # ================================
 
-    user_stats = (
+    # Count templates accessible to each user:
+    # 1. Individually assigned via TemplateAssignment
+    # 2. Templates marked assigned_to_all=True (visible to everyone)
+    all_public_count = TemplateFile.objects.filter(assigned_to_all=True).count()
+
+    # Get individually assigned counts per user
+    from django.db.models import IntegerField, Value
+    from django.db.models.functions import Coalesce
+
+    assigned_counts = (
+        TemplateAssignment.objects
+        .values('user_id')
+        .annotate(individual_count=Count('id', distinct=True))
+    )
+    assigned_map = {row['user_id']: row['individual_count'] for row in assigned_counts}
+
+    # Build user_stats manually so we can add assigned template count
+    raw_users = (
         User.objects
         .filter(is_active=True, is_staff=False)
-        .annotate(
-            template_count=Count('templatefile', distinct=True),
-            merge_count=Count('created_merges', distinct=True),
-        )
+        .annotate(merge_count=Count('created_merges', distinct=True))
         .order_by('-merge_count')
     )
+
+    user_stats = []
+    for u in raw_users:
+        individual = assigned_map.get(u.id, 0)
+        u.template_count = individual + all_public_count
+        user_stats.append(u)
 
     context = {
         "total_templates": total_templates,

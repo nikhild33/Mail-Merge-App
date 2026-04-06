@@ -844,6 +844,7 @@ def send_document_email(request, doc_id):
 @login_required
 def email_history(request):
     """All sent emails, filterable by template."""
+    from django.db.models import Q
     template_id = request.GET.get('template')
     selected_from_email = request.GET.get('from_email')
     selected_to_email = request.GET.get('to_email')
@@ -884,13 +885,18 @@ def email_history(request):
         logs = logs.order_by('-sent_at')
 
     # Get unique from emails for dropdown
+    if request.user.is_staff:
+        email_scope_filter = Q(merged_doc__template__user=request.user)
+    else:
+        email_scope_filter = Q(sent_by=request.user)
+
     unique_from_emails = EmailLog.objects.filter(
-        merged_doc__template__user=request.user if request.user.is_staff else Q(sent_by=request.user)
+        email_scope_filter
     ).values_list('from_email', flat=True).distinct().order_by('from_email')
 
     # Get unique to emails for dropdown
     unique_to_emails = EmailLog.objects.filter(
-        merged_doc__template__user=request.user if request.user.is_staff else Q(sent_by=request.user)
+        email_scope_filter
     ).values_list('to_email', flat=True).distinct().order_by('to_email')
 
     # All templates available to this user for the filter bar
@@ -899,7 +905,6 @@ def email_history(request):
         all_templates = TF2.objects.filter(user=request.user).order_by('name')
     else:
         from template.models import TemplateAssignment, TemplateFile as TF2
-        from django.db.models import Q
         assigned_ids = TemplateAssignment.objects.filter(
             user=request.user).values_list('template_id', flat=True)
         all_templates = TF2.objects.filter(

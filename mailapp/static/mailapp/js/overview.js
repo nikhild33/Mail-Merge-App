@@ -44,12 +44,30 @@ document.addEventListener('DOMContentLoaded', function () {
             scales: {
                 x: {
                     grid:  { color: horizontal ? GRID_COLOR : 'transparent' },
-                    ticks: { color: TICK_COLOR, font: { size: 11 } },
+                    ticks: {
+                        color: TICK_COLOR,
+                        font: { size: 11 },
+                        // integers only — no 0.5 steps
+                        stepSize: horizontal ? 1 : undefined,
+                        precision: 0,
+                        callback: function(val) {
+                            return Number.isInteger(val) ? val : null;
+                        }
+                    },
                     border:{ color: 'transparent' }
                 },
                 y: {
                     grid:  { color: horizontal ? 'transparent' : GRID_COLOR },
-                    ticks: { color: TICK_COLOR, font: { size: 11 } },
+                    ticks: {
+                        color: TICK_COLOR,
+                        font: { size: 11 },
+                        // integers only — no 0.5 steps
+                        stepSize: horizontal ? undefined : 1,
+                        precision: 0,
+                        callback: function(val) {
+                            return Number.isInteger(val) ? val : null;
+                        }
+                    },
                     border:{ color: 'transparent' }
                 }
             },
