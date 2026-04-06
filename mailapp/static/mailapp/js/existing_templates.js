@@ -1,33 +1,3 @@
-// existing_templates.js - Simple delete confirmation
-
-let deleteUrl = "";
-
-// Open delete confirmation popup
-function openDeletePopup(url) {
-    deleteUrl = url;
-    document.getElementById("deletePopup").style.display = "flex";
-}
-
-// Close delete confirmation popup
-function closeDeletePopup() {
-    document.getElementById("deletePopup").style.display = "none";
-    deleteUrl = "";
-}
-
-// Confirm and execute delete
-function confirmDelete() {
-    if (deleteUrl) {
-        window.location.href = deleteUrl;
-    }
-}
-
-// Close popup when clicking outside
-window.addEventListener('click', function(e) {
-    const popup = document.getElementById("deletePopup");
-    if (e.target === popup) {
-        closeDeletePopup();
-    }
-});
 
 // Filter functions
 document.addEventListener('DOMContentLoaded', function() {
@@ -69,4 +39,18 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
+
+document.addEventListener('DOMContentLoaded', function() {
+    const messages = document.querySelectorAll('.alert');
+    messages.forEach(message => {
+        setTimeout(() => {
+            message.style.opacity = '0';
+            message.style.transform = 'translateX(-10px)';
+            message.style.transition = 'all 0.3s ease';
+            setTimeout(() => {
+                if (message.parentNode) message.remove();
+            }, 300);
+        }, 4000);
+    });
+});
 

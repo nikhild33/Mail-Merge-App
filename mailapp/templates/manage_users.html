@@ -4,83 +4,52 @@
 {% block title %}Manage Users · Docu-Weave{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
 <style>
-    .manage-wrapper {
-        max-width: 1100px;
-        margin: 0 auto;
-        animation: fadeInUp 0.45s ease-out;
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    /* Back navigation */
+    /* Override back button to match previous pages - Fixed position */
     .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 38px;
-        height: 38px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 50%;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
         color: #7E6B56;
         text-decoration: none;
-        transition: all 0.2s ease;
-        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+        margin-bottom: 0;
     }
-
     .back-arrow:hover {
         background: #7E6B56;
         color: white;
-        transform: translateX(-2px);
+        transform: translateX(-3px);
     }
-
-    /* Page header */
+    
+    /* Adjust wrapper for fixed back button */
+    .manage-wrapper {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+    
+    /* Add margin to page header for back arrow */
     .page-header {
         display: flex;
         align-items: center;
         gap: 1rem;
         margin-bottom: 2rem;
+        margin-left: 60px;
     }
-
-    .page-header-icon {
-        width: 52px;
-        height: 52px;
-        background: rgba(126, 107, 86, 0.1);
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .page-header-icon i {
-        font-size: 1.5rem;
-        color: #7E6B56;
-    }
-
-    .page-header h1 {
-        font-size: 1.5rem;
-        font-weight: 550;
-        letter-spacing: -0.3px;
-        color: #2C2620;
-        margin: 0;
-    }
-
-    .page-header p {
-        font-size: 0.8rem;
-        color: #9C8B7A;
-        margin: 0.25rem 0 0;
-    }
-
-    /* Tab bar */
+    
+    /* Add margin to tab bar */
     .tab-bar {
         display: flex;
         gap: 0.5rem;
@@ -88,379 +57,22 @@
         flex-wrap: wrap;
         border-bottom: 1px solid rgba(126, 107, 86, 0.12);
         padding-bottom: 0.5rem;
+        margin-left: 60px;
     }
-
-    .tab-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.6rem 1.3rem;
-        border-radius: 2rem;
-        border: none;
-        background: transparent;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: #9C8B7A;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .tab-btn:hover {
-        color: #7E6B56;
-        background: rgba(126, 107, 86, 0.06);
-    }
-
-    .tab-btn.active {
-        background: #7E6B56;
-        color: white;
-        box-shadow: 0 2px 8px rgba(126, 107, 86, 0.2);
-    }
-
-    .tab-btn i {
-        font-size: 0.85rem;
-    }
-
-    /* Tab panels */
-    .tab-panel {
-        display: none;
-    }
-
-    .tab-panel.active {
-        display: block;
-        animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(5px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Card styling */
-    .card {
-        background: #FFFFFF;
-        border-radius: 1.25rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-        overflow: hidden;
-    }
-
-    .card-header {
-        padding: 1rem 1.3rem;
-        background: #FCFBF9;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-    .card-header i {
-        color: #7E6B56;
-        font-size: 1rem;
-    }
-
-    .card-header h2 {
-        font-size: 0.85rem;
-        font-weight: 550;
-        color: #2C2620;
-        margin: 0;
-        flex: 1;
-    }
-
-    .card-header small {
-        font-size: 0.7rem;
-        color: #9C8B7A;
-    }
-
-    .card-body {
-        padding: 1.5rem;
-    }
-
-    /* Form styling */
-    .form-group {
-        margin-bottom: 1.2rem;
-    }
-
-    .form-group label {
-        display: block;
-        font-size: 0.7rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #7E6B56;
-        margin-bottom: 0.4rem;
-    }
-
-    .form-group input,
-    .form-group select {
-        width: 100%;
-        padding: 0.75rem 1rem;
-        background: #FCFBF9;
-        border: 1.2px solid #E7E2DB;
-        border-radius: 0.75rem;
-        font-family: 'Inter', sans-serif;
-        font-size: 0.85rem;
-        color: #2C2620;
-        transition: all 0.2s ease;
-        box-sizing: border-box;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus {
-        outline: none;
-        border-color: #7E6B56;
-        background: #FFFFFF;
-        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
-    }
-
-    /* Buttons */
-    .btn-submit {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        background: #7E6B56;
-        border: none;
-        border-radius: 2rem;
-        padding: 0.75rem 1.5rem;
-        font-family: 'Inter', sans-serif;
-        font-weight: 550;
-        font-size: 0.85rem;
-        color: white;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
-
-    .btn-submit:hover {
-        background: #6A5844;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(126, 107, 86, 0.25);
-    }
-
-    .btn-sm-red {
-        background: rgba(192, 90, 74, 0.1);
-        color: #c05a4a;
-        border: none;
-        padding: 0.4rem 1rem;
-        border-radius: 2rem;
-        font-size: 0.75rem;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-    }
-
-    .btn-sm-red:hover {
-        background: #c05a4a;
-        color: white;
-    }
-
-    /* Tables */
-    .data-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .data-table th {
-        text-align: left;
-        font-size: 0.65rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        padding: 0.9rem 1rem;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.1);
-    }
-
-    .data-table td {
-        padding: 0.9rem 1rem;
-        font-size: 0.85rem;
-        color: #5F5344;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.05);
-        vertical-align: middle;
-    }
-
-    .data-table tr:last-child td {
-        border-bottom: none;
-    }
-
-    .data-table tr:hover td {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    /* Badges */
-    .badge-all {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        background: rgba(126, 107, 86, 0.1);
-        color: #7E6B56;
-        border-radius: 2rem;
-        padding: 0.2rem 0.7rem;
-        font-size: 0.65rem;
-        font-weight: 500;
-        margin-left: 0.5rem;
-    }
-
-    .user-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: rgba(126, 107, 86, 0.06);
-        padding: 0.3rem 1rem;
-        border-radius: 2rem;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: #5F5344;
-    }
-
-    .user-badge i {
-        color: #7E6B56;
-        font-size: 0.7rem;
-    }
-
-    /* Toggle switch */
-    .toggle-wrap {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-    .toggle-switch {
-        position: relative;
-        width: 44px;
-        height: 24px;
-        flex-shrink: 0;
-    }
-
-    .toggle-switch input {
-        opacity: 0;
-        width: 0;
-        height: 0;
-    }
-
-    .toggle-slider {
-        position: absolute;
-        inset: 0;
-        background: #E7E2DB;
-        border-radius: 24px;
-        cursor: pointer;
-        transition: background 0.2s;
-    }
-
-    .toggle-slider::before {
-        content: '';
-        position: absolute;
-        width: 18px;
-        height: 18px;
-        left: 3px;
-        top: 3px;
-        background: white;
-        border-radius: 50%;
-        transition: transform 0.2s;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-
-    .toggle-switch input:checked + .toggle-slider {
-        background: #7E6B56;
-    }
-
-    .toggle-switch input:checked + .toggle-slider::before {
-        transform: translateX(20px);
-    }
-
-    .toggle-label {
-        font-size: 0.7rem;
-        font-weight: 500;
-        color: #9C8B7A;
-    }
-
-    .toggle-label.on {
-        color: #7E6B56;
-    }
-
-    /* Alerts */
-    .alert {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        border-radius: 0.75rem;
-        font-size: 0.8rem;
-        margin-bottom: 1.2rem;
-        animation: slideInRight 0.3s ease;
-    }
-
-    .alert-success {
-        background: rgba(126, 107, 86, 0.1);
-        color: #5F4F3E;
-        border-left: 3px solid #7E6B56;
-    }
-
-    .alert-error {
-        background: rgba(192, 90, 74, 0.08);
-        color: #c05a4a;
-        border-left: 3px solid #c05a4a;
-    }
-
-    .alert-warning {
-        background: rgba(245, 158, 11, 0.08);
-        color: #92400e;
-        border-left: 3px solid #f59e0b;
-    }
-
-    @keyframes slideInRight {
-        from {
-            opacity: 0;
-            transform: translateX(-15px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    /* Empty state */
-    .empty-msg {
-        text-align: center;
-        padding: 2.5rem;
-        color: #C7BCAE;
-    }
-
-    .empty-msg i {
-        font-size: 2rem;
-        display: block;
-        margin-bottom: 0.75rem;
-    }
-
-    .empty-msg p {
-        font-size: 0.8rem;
-        margin: 0;
-    }
-
-    /* Responsive */
-    @media (max-width: 680px) {
-        .tab-bar {
-            justify-content: center;
-        }
-        
-        .tab-btn {
-            padding: 0.5rem 1rem;
-            font-size: 0.7rem;
-        }
-        
-        .card-body {
-            padding: 1rem;
-        }
-        
-        .data-table {
-            display: block;
-            overflow-x: auto;
-        }
-        
+    
+    @media (max-width: 768px) {
         .page-header {
-            flex-direction: column;
-            text-align: center;
+            margin-left: 0;
+        }
+        .tab-bar {
+            margin-left: 0;
+        }
+        .back-arrow {
+            position: fixed;
+            top: 80px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
         }
     }
 </style>
@@ -514,22 +126,41 @@
     <!-- TAB 1: Templates -->
     <div id="tab-templates" class="tab-panel active">
         <div class="card">
-            <div class="card-header">
-                <i class="fas fa-layer-group"></i>
-                <h2>Templates</h2>
-                <small>Toggle to make template visible to all users</small>
+            <div class="card-header-templates">
+                <div class="card-header-left">
+                    <i class="fas fa-layer-group"></i>
+                    <h2>Templates</h2>
+                    <small>Toggle to make template visible to all users</small>
+                </div>
+                <!-- Search Bar placed on right side -->
+                <div class="search-bar-wrapper">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input 
+                            type="text" 
+                            id="templateSearchInput" 
+                            placeholder="Search templates..."
+                            autocomplete="off"
+                        >
+                        <button class="clear-search-template" id="clearTemplateSearch" style="display: none;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
+            
             {% if my_templates %}
-                <table class="data-table">
+                <table class="data-table" id="templatesTable">
                     <thead>
                         <tr>
                             <th>Template</th>
                             <th>Access</th>
+                            <th>Assigned Users</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="templatesTableBody">
                         {% for t in my_templates %}
-                            <tr>
+                            <tr class="template-row" data-template-name="{{ t.name|lower }}">
                                 <td>
                                     <i class="fas fa-file-word" style="color:#7E6B56;margin-right:0.5rem;"></i>
                                     {{ t.name }}
@@ -555,10 +186,45 @@
                                         </div>
                                     </form>
                                 </td>
+                                <td class="assigned-users-cell">
+                                    {% if t.assigned_to_all %}
+                                        <span class="all-users-badge">
+                                            <i class="fas fa-globe"></i> All Users ({{ users|length }})
+                                        </span>
+                                    {% else %}
+                                        {% if t.assigned_user_list %}
+                                            <div class="assigned-users-list">
+                                                {% for entry in t.assigned_user_list %}
+                                                    <span class="user-assigned-badge">
+                                                        <i class="fas fa-user-circle"></i> {{ entry.username }}
+                                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Revoke template from {{ entry.username }}?')">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="action" value="revoke_template">
+                                                            <input type="hidden" name="assignment_id" value="{{ entry.assignment_id }}">
+                                                            <input type="hidden" name="user_id" value="{{ entry.user_id }}">
+                                                            <input type="hidden" name="template_id" value="{{ t.id }}">
+                                                            <button type="submit" class="btn-revoke" title="Revoke access">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                    </span>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <span class="no-users-badge">
+                                                <i class="fas fa-user-slash"></i> No users assigned
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                <div id="noTemplateResults" class="no-results-msg" style="display: none;">
+                    <i class="fas fa-search"></i>
+                    <p>No templates found matching "<span id="templateSearchQuery"></span>"</p>
+                </div>
             {% else %}
                 <div class="empty-msg">
                     <i class="fas fa-file-alt"></i>
@@ -732,5 +398,63 @@
             }
         }, 4000);
     });
+    
+    // Template Search Functionality
+    const templateSearchInput = document.getElementById('templateSearchInput');
+    const templateRows = document.querySelectorAll('.template-row');
+    const noTemplateResults = document.getElementById('noTemplateResults');
+    const clearTemplateSearch = document.getElementById('clearTemplateSearch');
+    const templateSearchQuery = document.getElementById('templateSearchQuery');
+    const templatesTable = document.getElementById('templatesTable');
+    
+    if (templateSearchInput) {
+        function filterTemplates() {
+            const query = templateSearchInput.value.toLowerCase().trim();
+            let visibleCount = 0;
+            
+            templateRows.forEach(row => {
+                const templateName = row.getAttribute('data-template-name');
+                if (templateName && templateName.includes(query)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            
+            // Show/hide no results message
+            if (query.length > 0 && visibleCount === 0) {
+                if (noTemplateResults) {
+                    templatesTable.style.display = 'none';
+                    noTemplateResults.style.display = 'block';
+                    templateSearchQuery.textContent = query;
+                }
+                if (clearTemplateSearch) {
+                    clearTemplateSearch.style.display = 'flex';
+                }
+            } else {
+                if (noTemplateResults) {
+                    templatesTable.style.display = '';
+                    noTemplateResults.style.display = 'none';
+                }
+                if (query.length === 0 && clearTemplateSearch) {
+                    clearTemplateSearch.style.display = 'none';
+                } else if (clearTemplateSearch) {
+                    clearTemplateSearch.style.display = 'flex';
+                }
+            }
+        }
+        
+        templateSearchInput.addEventListener('keyup', filterTemplates);
+        
+        // Clear search functionality
+        if (clearTemplateSearch) {
+            clearTemplateSearch.addEventListener('click', function() {
+                templateSearchInput.value = '';
+                filterTemplates();
+                templateSearchInput.focus();
+            });
+        }
+    }
 </script>
 {% endblock %}

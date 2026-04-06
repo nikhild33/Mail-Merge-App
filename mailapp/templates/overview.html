@@ -1,592 +1,200 @@
 {% extends 'base.html' %}
-
 {% load static %}
 
-{% block title %}Analytics · Docu-Weave% endblock %}
+{% block title %}Admin Overview · Docu-Weave{% endblock %}
 
 {% block extra_css %}
-<style>
-    /* ===== OVERVIEW & ANALYTICS - MINIMAL ELEGANT DESIGN ===== */
-    .overview-wrapper {
-        max-width: 1400px;
-        margin: 0 auto;
-        animation: fadeInUp 0.45s ease-out;
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    /* Back navigation */
-    .back-arrow {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 50%;
-        color: #7E6B56;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        margin-bottom: 1.5rem;
-    }
-
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-2px);
-    }
-
-    /* Main container */
-    .overview-container {
-        background: #FFFFFF;
-        border-radius: 1.75rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-        overflow: hidden;
-    }
-
-    /* Header section */
-    .header-section {
-        padding: 1.8rem 2rem;
-        background: linear-gradient(135deg, rgba(126, 107, 86, 0.02) 0%, rgba(126, 107, 86, 0.04) 100%);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .header-icon {
-        width: 52px;
-        height: 52px;
-        background: rgba(126, 107, 86, 0.1);
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .header-icon i {
-        font-size: 1.5rem;
-        color: #7E6B56;
-    }
-
-    .header-title {
-        flex: 1;
-    }
-
-    .page-title {
-        font-size: 1.5rem;
-        font-weight: 550;
-        letter-spacing: -0.3px;
-        color: #2C2620;
-        margin-bottom: 0.25rem;
-    }
-
-    .page-subtitle {
-        color: #9C8B7A;
-        font-size: 0.85rem;
-    }
-
-    /* Stats Grid */
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1.5rem;
-        padding: 1.8rem 2rem;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-    }
-
-    .stat-card {
-        background: #FCFBF9;
-        border-radius: 1.25rem;
-        padding: 1.2rem;
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        transition: all 0.25s ease;
-        border: 1px solid rgba(126, 107, 86, 0.06);
-    }
-
-    .stat-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(126, 107, 86, 0.15);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
-    }
-
-    .stat-icon {
-        width: 48px;
-        height: 48px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .stat-icon i {
-        font-size: 1.3rem;
-        color: #7E6B56;
-    }
-
-    .stat-content {
-        flex: 1;
-    }
-
-    .stat-value {
-        font-size: 1.8rem;
-        font-weight: 600;
-        color: #2C2620;
-        line-height: 1.2;
-    }
-
-    .stat-label {
-        font-size: 0.7rem;
-        font-weight: 500;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        margin-top: 0.2rem;
-    }
-
-    /* Section styling */
-    .activity-section,
-    .analytics-section {
-        padding: 1.5rem 2rem;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-    }
-
-    .activity-section:last-child,
-    .analytics-section:last-child {
-        border-bottom: none;
-    }
-
-    .section-title {
-        font-size: 1rem;
-        font-weight: 550;
-        color: #2C2620;
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        margin-bottom: 1.2rem;
-    }
-
-    .section-title i {
-        color: #7E6B56;
-        font-size: 1rem;
-    }
-
-    .subsection-title {
-        font-size: 0.8rem;
-        font-weight: 550;
-        color: #5F5344;
-        margin: 1.2rem 0 0.8rem 0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .subsection-title i {
-        color: #7E6B56;
-        font-size: 0.75rem;
-    }
-
-    /* Activity Grid */
-    .activity-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 1.5rem;
-    }
-
-    .activity-card {
-        background: #FCFBF9;
-        border-radius: 1rem;
-        border: 1px solid rgba(126, 107, 86, 0.06);
-        overflow: hidden;
-    }
-
-    .activity-header {
-        padding: 0.9rem 1.2rem;
-        background: rgba(126, 107, 86, 0.03);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-    .activity-header i {
-        color: #7E6B56;
-        font-size: 0.9rem;
-    }
-
-    .activity-header h3 {
-        font-size: 0.8rem;
-        font-weight: 550;
-        color: #5F5344;
-        margin: 0;
-    }
-
-    .activity-list {
-        padding: 0.5rem 0;
-    }
-
-    .activity-item {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-        padding: 0.7rem 1.2rem;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.04);
-        transition: all 0.2s ease;
-    }
-
-    .activity-item:hover {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    .activity-item-icon {
-        width: 32px;
-        height: 32px;
-        background: rgba(126, 107, 86, 0.06);
-        border-radius: 0.6rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .activity-item-icon i {
-        font-size: 0.8rem;
-        color: #7E6B56;
-    }
-
-    .activity-item-content {
-        flex: 1;
-    }
-
-    .activity-item-title {
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: #2C2620;
-    }
-
-    .activity-item-date {
-        font-size: 0.65rem;
-        color: #9C8B7A;
-        margin-top: 0.15rem;
-    }
-
-    .activity-empty {
-        text-align: center;
-        padding: 1.5rem;
-        color: #C7BCAE;
-    }
-
-    .activity-empty i {
-        font-size: 1.5rem;
-        margin-bottom: 0.5rem;
-        display: block;
-    }
-
-    .activity-empty p {
-        font-size: 0.75rem;
-        margin: 0;
-    }
-
-    /* Tables */
-    .table-container {
-        overflow-x: auto;
-        margin-top: 0.5rem;
-    }
-
-    .analytics-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .analytics-table thead th {
-        text-align: left;
-        padding: 0.8rem 0.8rem;
-        font-size: 0.7rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
-    }
-
-    .analytics-table tbody tr {
-        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
-        transition: all 0.2s ease;
-    }
-
-    .analytics-table tbody tr:hover {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    .analytics-table td {
-        padding: 0.8rem 0.8rem;
-        font-size: 0.8rem;
-        color: #5F5344;
-    }
-
-    .category-badge {
-        background: rgba(126, 107, 86, 0.08);
-        padding: 0.2rem 0.7rem;
-        border-radius: 1rem;
-        font-size: 0.7rem;
-        font-weight: 500;
-        color: #7E6B56;
-        display: inline-block;
-    }
-
-    .stat-badge, .count-badge {
-        background: rgba(126, 107, 86, 0.1);
-        padding: 0.2rem 0.6rem;
-        border-radius: 1rem;
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: #7E6B56;
-        display: inline-block;
-    }
-
-    .text-center {
-        text-align: center;
-    }
-
-    .empty-message {
-        color: #C7BCAE;
-        font-size: 0.75rem;
-        padding: 1rem;
-        text-align: center;
-    }
-
-    /* Usage Summary */
-    .usage-summary {
-        display: flex;
-        gap: 2rem;
-        padding: 0.8rem 0;
-        margin-bottom: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .summary-item {
-        display: flex;
-        align-items: baseline;
-        gap: 0.5rem;
-    }
-
-    .summary-label {
-        font-size: 0.7rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-    }
-
-    .summary-value {
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #7E6B56;
-    }
-
-    /* Field Summary Card */
-    .field-summary {
-        margin-bottom: 1.5rem;
-    }
-
-    .summary-card {
-        background: linear-gradient(135deg, rgba(126, 107, 86, 0.04) 0%, rgba(126, 107, 86, 0.02) 100%);
-        border-radius: 1rem;
-        padding: 1rem 1.2rem;
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-    }
-
-    .summary-icon {
-        width: 44px;
-        height: 44px;
-        background: rgba(126, 107, 86, 0.1);
-        border-radius: 0.8rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .summary-icon i {
-        font-size: 1.2rem;
-        color: #7E6B56;
-    }
-
-    .summary-content {
-        flex: 1;
-    }
-
-    .summary-content .summary-label {
-        font-size: 0.65rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        margin-bottom: 0.2rem;
-    }
-
-    .summary-content .summary-value {
-        font-size: 1rem;
-        font-weight: 550;
-        color: #2C2620;
-    }
-
-    .summary-meta {
-        font-size: 0.7rem;
-        color: #9C8B7A;
-        margin-top: 0.2rem;
-    }
-
-    /* Templates list */
-    .templates-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .template-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.6rem 0.8rem;
-        background: rgba(126, 107, 86, 0.02);
-        border-radius: 0.6rem;
-        transition: all 0.2s ease;
-    }
-
-    .template-item:hover {
-        background: rgba(126, 107, 86, 0.06);
-    }
-
-    .template-name {
-        font-size: 0.8rem;
-        color: #5F5344;
-    }
-
-    .field-count {
-        font-size: 0.7rem;
-        font-weight: 500;
-        color: #7E6B56;
-        background: rgba(126, 107, 86, 0.08);
-        padding: 0.2rem 0.6rem;
-        border-radius: 1rem;
-    }
-
-    /* Responsive */
-    @media (max-width: 780px) {
-        .header-section {
-            padding: 1.2rem;
-            flex-direction: column;
-            text-align: center;
-        }
-        
-        .stats-grid {
-            padding: 1.2rem;
-            gap: 1rem;
-        }
-        
-        .activity-section,
-        .analytics-section {
-            padding: 1.2rem;
-        }
-        
-        .activity-grid {
-            grid-template-columns: 1fr;
-        }
-        
-        .usage-summary {
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-        
-        .stat-card {
-            padding: 0.8rem;
-        }
-        
-        .stat-value {
-            font-size: 1.4rem;
-        }
-        
-        .page-title {
-            font-size: 1.3rem;
-        }
-    }
-</style>
+<link rel="stylesheet" href="{% static 'mailapp/css/overview.css' %}">
 {% endblock %}
 
 {% block content %}
 <div class="overview-wrapper">
+
     <!-- Back Arrow -->
     <a href="javascript:history.back()" class="back-arrow" title="Go back">
         <i class="fas fa-arrow-left"></i>
     </a>
 
     <div class="overview-container">
-        <!-- Header -->
+
+        <!-- ── Header ── -->
         <div class="header-section">
             <div class="header-icon">
-                <i class="fas fa-chart-pie"></i>
+                <i class="fas fa-shield-alt"></i>
             </div>
             <div class="header-title">
-                <h1 class="page-title">Overview & Analytics</h1>
-                <p class="page-subtitle">Track template usage and document generation metrics</p>
+                <h1 class="page-title">Admin Overview</h1>
+                <p class="page-subtitle">Platform-wide analytics across all users and templates</p>
+            </div>
+            <div class="header-meta">
+                <span class="admin-badge">
+                    <i class="fas fa-crown"></i> Admin View
+                </span>
             </div>
         </div>
 
-        <!-- Statistics Cards -->
+        <!-- ── Stat Cards ── -->
         <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <i class="fas fa-file-alt"></i>
-                </div>
+            <div class="stat-card" data-animate>
+                <div class="stat-icon"><i class="fas fa-users"></i></div>
                 <div class="stat-content">
-                    <div class="stat-value">{{ total_templates|default:"0" }}</div>
+                    <div class="stat-value" data-count="{{ total_users|default:0 }}">{{ total_users|default:"0" }}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+            <div class="stat-card" data-animate>
+                <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" data-count="{{ total_templates|default:0 }}">{{ total_templates|default:"0" }}</div>
                     <div class="stat-label">Total Templates</div>
                 </div>
             </div>
-
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <i class="fas fa-file-export"></i>
-                </div>
+            <div class="stat-card" data-animate>
+                <div class="stat-icon"><i class="fas fa-file-export"></i></div>
                 <div class="stat-content">
-                    <div class="stat-value">{{ total_merged_docs|default:"0" }}</div>
+                    <div class="stat-value" data-count="{{ total_merged_docs|default:0 }}">{{ total_merged_docs|default:"0" }}</div>
                     <div class="stat-label">Merged Documents</div>
                 </div>
             </div>
-
-            <div class="stat-card">
-                <div class="stat-icon">
-                    <i class="fas fa-calendar-check"></i>
-                </div>
+            <div class="stat-card" data-animate>
+                <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
                 <div class="stat-content">
-                    <div class="stat-value">{{ merges_this_month|default:"0" }}</div>
-                    <div class="stat-label">This Month</div>
+                    <div class="stat-value" data-count="{{ merges_this_month|default:0 }}">{{ merges_this_month|default:"0" }}</div>
+                    <div class="stat-label">Merges This Month</div>
                 </div>
             </div>
         </div>
 
-        <!-- Recent Activity -->
+        <!-- ══════════════════════════════════════════
+             USER BREAKDOWN
+        ══════════════════════════════════════════ -->
+        <div class="analytics-section">
+            <div class="section-header-row">
+                <h2 class="section-title">
+                    <i class="fas fa-users"></i> User Breakdown
+                </h2>
+                <div class="section-controls">
+                    <!-- Chart tab pills (only shown in chart view) -->
+                    <div class="chart-tabs" id="userChartTabs" style="display:none;">
+                        <button class="chart-tab active" data-user-chart="merges">Merges</button>
+                        <button class="chart-tab" data-user-chart="templates">Templates</button>
+                    </div>
+                    <!-- View toggle -->
+                    <div class="view-toggle">
+                        <button class="view-btn active" id="userViewTable" title="Table view">
+                            <i class="fas fa-table"></i>
+                        </button>
+                        <button class="view-btn" id="userViewChart" title="Chart view">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                    </div>
+                    <!-- Search (table only) -->
+                    <div class="search-box" id="userSearchBox">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="userSearchInput" placeholder="Search users…" autocomplete="off">
+                        <button class="clear-search" id="clearUserSearch" style="display:none;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLE VIEW -->
+            <div id="userTableView">
+                <div class="table-container">
+                    <table class="analytics-table" id="userTable">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-col="0">User <i class="fas fa-sort sort-icon"></i></th>
+                                <th class="sortable" data-col="1">Templates <i class="fas fa-sort sort-icon"></i></th>
+                                <th class="sortable" data-col="2">Merges <i class="fas fa-sort sort-icon"></i></th>
+                                <th class="sortable" data-col="3">Last Login <i class="fas fa-sort sort-icon"></i></th>
+                                <th class="sortable" data-col="4">Joined <i class="fas fa-sort sort-icon"></i></th>
+                                <th>Activity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody">
+                            {% for u in user_stats %}
+                            <tr class="user-row"
+                                data-username="{{ u.username|lower }}"
+                                data-last-login-ts="{{ u.last_login|date:'U'|default:'0' }}"
+                                data-joined-ts="{{ u.date_joined|date:'U'|default:'0' }}">
+                                <td>
+                                    <div class="user-cell">
+                                        <div class="user-avatar">{{ u.username|first|upper }}</div>
+                                        <div class="user-cell-info">
+                                            <span class="username-text">{{ u.username }}</span>
+                                            {% if u.last_login %}
+                                                <span class="user-status-dot online" title="Has logged in before"></span>
+                                            {% else %}
+                                                <span class="user-status-dot never" title="Never logged in"></span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="stat-badge">{{ u.template_count }}</span></td>
+                                <td><span class="count-badge">{{ u.merge_count }}</span></td>
+                                <td>
+                                    {% if u.last_login %}
+                                        <div class="login-cell">
+                                            <span class="login-date">{{ u.last_login|date:"M d, Y" }}</span>
+                                            <span class="login-time">{{ u.last_login|date:"H:i" }}</span>
+                                        </div>
+                                    {% else %}
+                                        <span class="never-badge"><i class="fas fa-clock"></i> Never</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="joined-date">{{ u.date_joined|date:"M d, Y" }}</span>
+                                </td>
+                                <td>
+                                    <div class="activity-bar-wrap">
+                                        <div class="activity-bar"
+                                             data-merges="{{ u.merge_count }}"
+                                             style="width:0%"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="empty-message">
+                                    <i class="fas fa-user-slash"></i> No regular users found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div id="noUserResults" class="no-results-msg" style="display:none;">
+                        <i class="fas fa-search"></i>
+                        <p>No users matching "<span id="userSearchQuery"></span>"</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHART VIEW -->
+            <div id="userChartView" style="display:none;">
+                <div class="chart-wrap">
+                    <canvas id="userChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Hidden data nodes for JS to read -->
+            <div id="userChartData" style="display:none;"
+                 data-labels="{% for u in user_stats %}{{ u.username }}|{% endfor %}"
+                 data-merges="{% for u in user_stats %}{{ u.merge_count }},{% endfor %}"
+                 data-templates="{% for u in user_stats %}{{ u.template_count }},{% endfor %}">
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════
+             RECENT ACTIVITY
+        ══════════════════════════════════════════ -->
         <div class="activity-section">
             <h2 class="section-title">
-                <i class="fas fa-clock"></i>
-                Recent Activity
+                <i class="fas fa-clock"></i> Recent Activity
             </h2>
             <div class="activity-grid">
-                <!-- Recent Templates -->
+
                 <div class="activity-card">
                     <div class="activity-header">
                         <i class="fas fa-file-alt"></i>
@@ -594,25 +202,25 @@
                     </div>
                     <div class="activity-list">
                         {% for template in recent_templates %}
-                            <div class="activity-item">
-                                <div class="activity-item-icon">
-                                    <i class="fas fa-file"></i>
-                                </div>
-                                <div class="activity-item-content">
-                                    <div class="activity-item-title">{{ template.name }}</div>
-                                    <div class="activity-item-date">{{ template.uploaded_at|date:"M d, Y" }}</div>
+                        <div class="activity-item">
+                            <div class="activity-item-icon"><i class="fas fa-file"></i></div>
+                            <div class="activity-item-content">
+                                <div class="activity-item-title">{{ template.name }}</div>
+                                <div class="activity-item-meta">
+                                    <span><i class="fas fa-user"></i> {{ template.user.username }}</span>
+                                    <span>{{ template.uploaded_at|date:"M d, Y" }}</span>
                                 </div>
                             </div>
+                        </div>
                         {% empty %}
-                            <div class="activity-empty">
-                                <i class="fas fa-inbox"></i>
-                                <p>No templates uploaded yet.</p>
-                            </div>
+                        <div class="activity-empty">
+                            <i class="fas fa-inbox"></i>
+                            <p>No templates uploaded yet.</p>
+                        </div>
                         {% endfor %}
                     </div>
                 </div>
 
-                <!-- Recent Merges -->
                 <div class="activity-card">
                     <div class="activity-header">
                         <i class="fas fa-file-export"></i>
@@ -620,31 +228,37 @@
                     </div>
                     <div class="activity-list">
                         {% for merge in recent_merges %}
-                            <div class="activity-item">
-                                <div class="activity-item-icon">
-                                    <i class="fas fa-file-word"></i>
-                                </div>
-                                <div class="activity-item-content">
-                                    <div class="activity-item-title">{{ merge.template.name }}</div>
-                                    <div class="activity-item-date">{{ merge.created_at|date:"M d, Y" }}</div>
+                        <div class="activity-item">
+                            <div class="activity-item-icon"><i class="fas fa-file-word"></i></div>
+                            <div class="activity-item-content">
+                                <div class="activity-item-title">{{ merge.template.name }}</div>
+                                <div class="activity-item-meta">
+                                    <span>
+                                        <i class="fas fa-user"></i>
+                                        {% if merge.created_by %}{{ merge.created_by.username }}{% else %}—{% endif %}
+                                    </span>
+                                    <span>{{ merge.created_at|date:"M d, Y" }}</span>
                                 </div>
                             </div>
+                        </div>
                         {% empty %}
-                            <div class="activity-empty">
-                                <i class="fas fa-inbox"></i>
-                                <p>No documents generated yet.</p>
-                            </div>
+                        <div class="activity-empty">
+                            <i class="fas fa-inbox"></i>
+                            <p>No documents generated yet.</p>
+                        </div>
                         {% endfor %}
                     </div>
                 </div>
+
             </div>
         </div>
 
-        <!-- Category Analytics -->
+        <!-- ══════════════════════════════════════════
+             CATEGORY ANALYTICS
+        ══════════════════════════════════════════ -->
         <div class="analytics-section">
             <h2 class="section-title">
-                <i class="fas fa-chart-bar"></i>
-                Category Analytics
+                <i class="fas fa-chart-bar"></i> Category Analytics
             </h2>
             <div class="table-container">
                 <table class="analytics-table">
@@ -657,137 +271,172 @@
                     </thead>
                     <tbody>
                         {% for cat in category_stats %}
-                            <tr>
-                                <td>
-                                    <span class="category-badge">{{ cat.category__name|default:"Uncategorized" }}</span>
-                                </td>
-                                <td>
-                                    <span class="stat-badge">{{ cat.template_count }}</span>
-                                </td>
-                                <td>
-                                    <span class="stat-badge">{{ cat.merge_count }}</span>
-                                </td>
-                            </tr>
+                        <tr>
+                            <td><span class="category-badge">{{ cat.category__name|default:"Uncategorized" }}</span></td>
+                            <td><span class="stat-badge">{{ cat.template_count }}</span></td>
+                            <td><span class="count-badge">{{ cat.merge_count }}</span></td>
+                        </tr>
                         {% empty %}
-                            <tr>
-                                <td colspan="3" class="empty-message">
-                                    No category data available.
-                                </td>
-                            </tr>
+                        <tr>
+                            <td colspan="3" class="empty-message">No category data available.</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- Template Usage -->
+        <!-- ══════════════════════════════════════════
+             TEMPLATE USAGE (top 10 + expand)
+        ══════════════════════════════════════════ -->
         <div class="analytics-section">
-            <h2 class="section-title">
-                <i class="fas fa-chart-line"></i>
-                Template Usage
-            </h2>
-            
-            <!-- Usage Summary -->
+            <div class="section-header-row">
+                <h2 class="section-title">
+                    <i class="fas fa-chart-line"></i> Template Usage
+                </h2>
+                <div class="section-controls">
+                    <div class="view-toggle">
+                        <button class="view-btn active" id="tmplViewTable" title="Table view">
+                            <i class="fas fa-table"></i>
+                        </button>
+                        <button class="view-btn" id="tmplViewChart" title="Chart view">
+                            <i class="fas fa-chart-bar"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="usage-summary">
                 <div class="summary-item">
                     <span class="summary-label">Most Used:</span>
                     <span class="summary-value">
-                        {% if most_used_template %}
-                            {{ most_used_template.name }}
-                        {% else %}
-                            —
-                        {% endif %}
+                        {% if most_used_template %}{{ most_used_template.name }}
+                            <span class="summary-sub">by {{ most_used_template.user.username }}</span>
+                        {% else %}—{% endif %}
                     </span>
                 </div>
                 <div class="summary-item">
                     <span class="summary-label">Least Used:</span>
                     <span class="summary-value">
-                        {% if least_used_template %}
-                            {{ least_used_template.name }}
-                        {% else %}
-                            —
-                        {% endif %}
+                        {% if least_used_template %}{{ least_used_template.name }}
+                            <span class="summary-sub">by {{ least_used_template.user.username }}</span>
+                        {% else %}—{% endif %}
                     </span>
                 </div>
             </div>
 
-            <div class="table-container">
-                <table class="analytics-table">
-                    <thead>
-                        <tr>
-                            <th>Template</th>
-                            <th>Merge Count</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for template in template_usage %}
+            <!-- TABLE VIEW -->
+            <div id="tmplTableView">
+                <div class="table-container">
+                    <table class="analytics-table">
+                        <thead>
                             <tr>
+                                <th style="width:48px;">#</th>
+                                <th>Template</th>
+                                <th>Owner</th>
+                                <th>Merges</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tmplTableBody">
+                            {% for template in template_usage %}
+                            <tr class="tmpl-row {% if forloop.counter > 10 %}tmpl-extra{% endif %}">
+                                <td class="rank-cell">
+                                    {% if forloop.counter == 1 %}<span class="rank-badge gold">1</span>
+                                    {% elif forloop.counter == 2 %}<span class="rank-badge silver">2</span>
+                                    {% elif forloop.counter == 3 %}<span class="rank-badge bronze">3</span>
+                                    {% else %}<span class="rank-num">{{ forloop.counter }}</span>{% endif %}
+                                </td>
                                 <td>{{ template.name }}</td>
                                 <td>
-                                    <span class="count-badge">{{ template.merge_count }}</span>
+                                    <div class="user-cell-sm">
+                                        <div class="user-avatar-sm">{{ template.user.username|first|upper }}</div>
+                                        {{ template.user.username }}
+                                    </div>
                                 </td>
+                                <td><span class="count-badge">{{ template.merge_count }}</span></td>
                             </tr>
-                        {% empty %}
+                            {% empty %}
                             <tr>
-                                <td colspan="2" class="empty-message">
-                                    No usage data available.
-                                </td>
+                                <td colspan="4" class="empty-message">No usage data available.</td>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if template_usage|length > 10 %}
+                <div class="show-more-wrap">
+                    <button class="show-more-btn" id="tmplToggleBtn">
+                        <i class="fas fa-chevron-down" id="tmplToggleIcon"></i>
+                        <span id="tmplToggleLabel">Show {{ template_usage|length|add:"-10" }} more templates</span>
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- CHART VIEW (top 10 only) -->
+            <div id="tmplChartView" style="display:none;">
+                <p class="chart-note"><i class="fas fa-info-circle"></i> Showing top 10 templates by merge count</p>
+                <div class="chart-wrap">
+                    <canvas id="templateChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Hidden data for chart JS -->
+            <div id="tmplChartData" style="display:none;"
+                 data-labels="{% for t in template_usage|slice:':10' %}{{ t.name }}|{% endfor %}"
+                 data-merges="{% for t in template_usage|slice:':10' %}{{ t.merge_count }},{% endfor %}">
             </div>
         </div>
 
-        <!-- Field Analytics -->
+        <!-- ══════════════════════════════════════════
+             FIELD ANALYTICS
+        ══════════════════════════════════════════ -->
         <div class="analytics-section">
             <h2 class="section-title">
-                <i class="fas fa-tags"></i>
-                Field Analytics
+                <i class="fas fa-tags"></i> Field Analytics
             </h2>
 
             <div class="field-summary">
                 <div class="summary-card">
-                    <div class="summary-icon">
-                        <i class="fas fa-star"></i>
-                    </div>
+                    <div class="summary-icon"><i class="fas fa-star"></i></div>
                     <div class="summary-content">
-                        <div class="summary-label">Most Common Field</div>
+                        <div class="summary-label">Most Common Field (Platform-wide)</div>
                         <div class="summary-value">
-                            {% if most_common_field %}
-                                {{ most_common_field.name }}
-                            {% else %}
-                                No field usage data yet
-                            {% endif %}
+                            {% if most_common_field %}{{ most_common_field.name }}{% else %}No field data yet{% endif %}
                         </div>
                         {% if most_common_field %}
-                            <div class="summary-meta">{{ most_common_field.usage_count }} uses</div>
+                        <div class="summary-meta">{{ most_common_field.usage_count }} uses across all users</div>
                         {% endif %}
                     </div>
                 </div>
             </div>
 
             <div class="subsection-title">
-                <i class="fas fa-layer-group"></i>
-                Templates With Most Fields
+                <i class="fas fa-layer-group"></i> Templates With Most Fields
             </div>
             <div class="templates-list">
                 {% for template in templates_with_most_fields %}
-                    <div class="template-item">
+                <div class="template-item">
+                    <div class="template-item-left">
                         <span class="template-name">{{ template.name }}</span>
-                        <span class="field-count">{{ template.field_count }} fields</span>
+                        <span class="template-owner">
+                            <i class="fas fa-user"></i> {{ template.user.username }}
+                        </span>
                     </div>
+                    <span class="field-count">{{ template.field_count }} fields</span>
+                </div>
                 {% empty %}
-                    <div class="empty-message">
-                        No field data available.
-                    </div>
+                <div class="empty-message">No field data available.</div>
                 {% endfor %}
             </div>
         </div>
-    </div>
-</div>
+
+    </div><!-- /overview-container -->
+</div><!-- /overview-wrapper -->
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="{% static 'mailapp/js/overview.js' %}"></script>
 {% endblock %}

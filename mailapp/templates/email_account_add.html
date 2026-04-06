@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Add Email Account · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ea-wrapper {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        position: relative;
+    }
+
+    /* Pastel Brown Theme */
+    :root {
+        --brown-primary: #7E6B56;
+        --brown-light: #FCFBF9;
+        --brown-border: rgba(126, 107, 86, 0.15);
+        --brown-bg-light: rgba(126, 107, 86, 0.05);
+        --brown-text: #2C2620;
+        --brown-text-light: #9C8B7A;
+    }
+
+    /* Back Arrow */
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 1px solid var(--brown-border);
+        border-radius: 12px;
+        color: var(--brown-primary);
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+    }
+    .back-arrow:hover {
+        background: var(--brown-primary);
+        color: white;
+        transform: translateX(-3px);
+    }
+
+    .page-header {
+        display: flex; align-items: center; gap: 14px; margin-bottom: 28px; margin-left: 60px;
+    }
+    .page-header-icon {
+        width: 48px; height: 48px;
+        background: var(--brown-primary);
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        color: white; font-size: 20px;
+    }
+    .page-header h1 { font-size: 22px; font-weight: 700; color: var(--brown-text); margin: 0; }
+    .page-header p  { font-size: 13px; color: var(--brown-text-light); margin: 2px 0 0; }
+
+    .main-content {
+        margin-left: 60px;
+    }
+
+    .card {
+        background: white; border-radius: 16px;
+        border: 1px solid var(--brown-border);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        overflow: hidden; margin-bottom: 20px;
+    }
+
+    .card-header {
+        padding: 14px 20px; border-bottom: 1px solid var(--brown-border);
+        background: var(--brown-light); display: flex; align-items: center; gap: 10px;
+    }
+    .card-header i  { color: var(--brown-primary); }
+    .card-header h2 { font-size: 14px; font-weight: 600; color: var(--brown-text); margin: 0; }
+
+    .card-body { padding: 22px 24px; }
+
+    .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+    .form-row .form-group { flex: 1; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    .form-group label {
+        display: block; font-size: 12px; font-weight: 700;
+        color: var(--brown-text-light); text-transform: uppercase;
+        letter-spacing: 0.5px; margin-bottom: 6px;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%; padding: 10px 14px;
+        border: 1.5px solid var(--brown-border); border-radius: 10px;
+        font-size: 14px; color: var(--brown-text); background: #f8fafc;
+        transition: border-color 0.2s; box-sizing: border-box;
+        font-family: inherit;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none; border-color: var(--brown-primary); background: white;
+    }
+
+    .form-group .hint {
+        font-size: 11px; color: var(--brown-text-light); margin-top: 4px;
+    }
+
+    .error-msg {
+        font-size: 11px; color: #c05a4a; margin-top: 4px;
+        display: flex; align-items: center; gap: 4px;
+    }
+
+    .checkbox-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 0;
+    }
+    .checkbox-row input[type="checkbox"] {
+        width: 18px; height: 18px; accent-color: var(--brown-primary);
+        cursor: pointer; flex-shrink: 0;
+    }
+    .checkbox-row label {
+        font-size: 14px; font-weight: 500; color: var(--brown-text);
+        text-transform: none; letter-spacing: 0; margin: 0; cursor: pointer;
+    }
+
+    .quick-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .badge {
+        background: var(--brown-bg-light); border: 1px solid var(--brown-border);
+        border-radius: 20px; padding: 3px 12px;
+        font-size: 12px; font-weight: 500; color: var(--brown-text);
+        cursor: pointer; transition: all 0.15s;
+    }
+    .badge:hover { background: var(--brown-primary); border-color: var(--brown-primary); color: white; }
+
+    .btn-row { display: flex; gap: 12px; margin-top: 8px; }
+
+    .btn-save {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 11px 28px;
+        background: var(--brown-primary);
+        color: white; border: none; border-radius: 10px;
+        font-size: 14px; font-weight: 700; cursor: pointer;
+        transition: all 0.2s; font-family: inherit;
+    }
+    .btn-save:hover { background: #6A5844; transform: translateY(-1px); }
+
+    .btn-cancel {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 11px 20px; background: white; color: var(--brown-text-light);
+        border: 1.5px solid var(--brown-border); border-radius: 10px;
+        font-size: 14px; font-weight: 600; cursor: pointer;
+        text-decoration: none; transition: all 0.2s; font-family: inherit;
+    }
+    .btn-cancel:hover { border-color: var(--brown-primary); color: var(--brown-primary); }
+
+    .alert-error {
+        background: rgba(192, 90, 74, 0.08); border: 1px solid rgba(192, 90, 74, 0.2);
+        border-radius: 10px; padding: 12px 16px;
+        color: #c05a4a; font-size: 13px;
+        margin-bottom: 16px; display: flex; gap: 8px;
+    }
+
+    .tips-box {
+        background: var(--brown-light); border: 1px solid var(--brown-border);
+        border-radius: 12px; padding: 16px 20px;
+    }
+    .tips-box h4 {
+        font-size: 12px; font-weight: 700; color: var(--brown-text-light);
+        text-transform: uppercase; letter-spacing: 0.5px;
+        margin: 0 0 10px;
+    }
+    .tips-box ul { padding-left: 16px; font-size: 13px; color: var(--brown-text); line-height: 1.8; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ea-wrapper">
+
+    <!-- Back Arrow -->
+    <a href="{% url 'manage_email_accounts' %}" class="back-arrow" title="Back to accounts">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="page-header">
+        <div class="page-header-icon"><i class="fas fa-envelope-open"></i></div>
+        <div>
+            <h1>Add Email Account</h1>
+            <p>Configure an SMTP account for sending merged documents</p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        {% if errors %}
+            <div class="alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>Please fix the errors below before saving.</div>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'email_account_add' %}">
+            {% csrf_token %}
+
+            <!-- Identity -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-id-card"></i>
+                    <h2>Identity</h2>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label>Account Name</label>
+                        <input type="text" name="name"
+                               value="{{ form.name|default:'' }}"
+                               placeholder="e.g. Company Gmail" required>
+                        {% if errors.name %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.name }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Provider</label>
+                            <select name="provider" id="providerSelect">
+                                <option value="gmail"   {% if form.provider == 'gmail' or not form.provider %}selected{% endif %}>Gmail</option>
+                                <option value="outlook" {% if form.provider == 'outlook' %}selected{% endif %}>Outlook / Hotmail</option>
+                                <option value="custom"  {% if form.provider == 'custom' %}selected{% endif %}>Custom SMTP</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Display Email</label>
+                            <input type="email" name="display_email"
+                                   value="{{ form.display_email|default:'' }}"
+                                   placeholder="your@gmail.com" required>
+                            <div class="hint">Default From address shown to recipients</div>
+                            {% if errors.display_email %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.display_email }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="is_active" id="isActive"
+                               {% if form.is_active != 'off' %}checked{% endif %}>
+                        <label for="isActive">Active — appears in sender picker</label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SMTP -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-server"></i>
+                    <h2>SMTP Settings</h2>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label>SMTP Host</label>
+                        <input type="text" name="smtp_host" id="smtpHost"
+                               value="{{ form.smtp_host|default:'smtp.gmail.com' }}"
+                               placeholder="smtp.gmail.com" required>
+                        <div class="quick-badges">
+                            <span class="badge" data-host="smtp.gmail.com"       data-port="587">Gmail</span>
+                            <span class="badge" data-host="smtp-mail.outlook.com" data-port="587">Outlook</span>
+                            <span class="badge" data-host="smtp.office365.com"   data-port="587">Office 365</span>
+                            <span class="badge" data-host="smtp.sendgrid.net"    data-port="587">SendGrid</span>
+                        </div>
+                        {% if errors.smtp_host %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.smtp_host }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>SMTP Port</label>
+                            <input type="number" name="smtp_port" id="smtpPort"
+                                   value="{{ form.smtp_port|default:'587' }}"
+                                   min="1" max="65535" required>
+                            {% if errors.smtp_port %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.smtp_port }}</div>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label>Encryption</label>
+                            <div class="checkbox-row" style="padding:10px 0 0;">
+                                <input type="checkbox" name="use_tls" id="useTls"
+                                       {% if form.use_tls != 'off' %}checked{% endif %}>
+                                <label for="useTls">Use TLS (recommended)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Username (SMTP login)</label>
+                        <input type="email" name="username"
+                               value="{{ form.username|default:'' }}"
+                               placeholder="your@gmail.com" required>
+                        <div class="hint">Usually your full Gmail address</div>
+                        {% if errors.username %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.username }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label>App Password</label>
+                        <input type="password" name="password"
+                               placeholder="16-character app password" required>
+                        <div class="hint">
+                            Generate from: Google Account → Security → 2-Step Verification ON → App Passwords
+                        </div>
+                        {% if errors.password %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.password }}</div>{% endif %}
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Save Account
+                </button>
+                <a href="{% url 'manage_email_accounts' %}" class="btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+
+        </form>
+
+        <!-- Tips -->
+        <div class="tips-box" style="margin-top:20px;">
+            <h4>Gmail Quick Reference</h4>
+            <ul>
+                <li><strong>SMTP Host:</strong> smtp.gmail.com</li>
+                <li><strong>Port:</strong> 587 with TLS checked</li>
+                <li><strong>Username:</strong> your full Gmail address</li>
+                <li><strong>App Password:</strong> 16-char password from Google Account → Security → App Passwords (2FA must be ON)</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Badge click → fill host + port
+    document.querySelectorAll('.badge').forEach(b => {
+        b.addEventListener('click', () => {
+            document.getElementById('smtpHost').value = b.dataset.host;
+            document.getElementById('smtpPort').value = b.dataset.port;
+        });
+    });
+
+    // Provider change → auto-fill host/port
+    document.getElementById('providerSelect').addEventListener('change', function() {
+        const defaults = {
+            gmail:   { host: 'smtp.gmail.com',        port: 587 },
+            outlook: { host: 'smtp-mail.outlook.com', port: 587 },
+            custom:  { host: '',                       port: 587 },
+        };
+        const d = defaults[this.value] || defaults.custom;
+        if (d.host) document.getElementById('smtpHost').value = d.host;
+        document.getElementById('smtpPort').value = d.port;
+    });
+</script>
+{% endblock %}

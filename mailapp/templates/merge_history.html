@@ -6,755 +6,107 @@
 {% block title %}Merge History · Docu-Weave{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/merge_history.css' %}">
 <style>
-    /* ===== MERGE HISTORY - MINIMAL ELEGANT DESIGN ===== */
-    .history-wrapper {
-        max-width: 1400px;
-        margin: 0 auto;
-        animation: fadeInUp 0.45s ease-out;
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    /* Back navigation */
+    /* Override back button to match previous pages - Fixed position */
     .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 38px;
-        height: 38px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 50%;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
         color: #7E6B56;
         text-decoration: none;
-        transition: all 0.2s ease;
-        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
     }
-
     .back-arrow:hover {
         background: #7E6B56;
         color: white;
-        transform: translateX(-2px);
+        transform: translateX(-3px);
     }
-
-    /* Main container */
+    
+    /* Adjust header top bar to accommodate fixed back button */
+    .header-top-bar {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding: 0;
+    }
+    
+    /* Adjust wrapper for fixed back button */
+    .history-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+    
+    /* Add margin to container for back arrow */
     .history-container {
+        margin-left: 60px;
         background: #FFFFFF;
         border-radius: 1.75rem;
         border: 1px solid rgba(126, 107, 86, 0.08);
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
         overflow: hidden;
     }
-
-    /* Header section */
-    .header-section {
-        padding: 1.8rem 2rem;
-        background: linear-gradient(135deg, rgba(126, 107, 86, 0.02) 0%, rgba(126, 107, 86, 0.04) 100%);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-    }
-
-    .header-content {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .header-left {
+    
+    /* Live search results info */
+    .live-search-info {
+        font-size: 11px;
+        color: var(--brown-text-light);
+        margin-top: 5px;
         display: flex;
         align-items: center;
-        gap: 1rem;
+        gap: 8px;
         flex-wrap: wrap;
     }
-
-    .header-title {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
+    
+    .live-search-info i {
+        font-size: 10px;
     }
-
-    .header-icon {
-        width: 44px;
-        height: 44px;
-        background: rgba(126, 107, 86, 0.1);
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .header-icon i {
-        font-size: 1.3rem;
-        color: #7E6B56;
-    }
-
-    .page-title {
-        font-size: 1.5rem;
-        font-weight: 550;
-        letter-spacing: -0.3px;
-        color: #2C2620;
-        margin: 0;
-    }
-
-    .template-badge {
-        background: rgba(126, 107, 86, 0.1);
-        padding: 0.3rem 1rem;
-        border-radius: 2rem;
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #7E6B56;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .stats {
-        text-align: right;
-    }
-
-    .stat-number {
-        font-size: 2rem;
-        font-weight: 600;
-        color: #7E6B56;
-        line-height: 1;
-    }
-
-    .stat-label {
-        font-size: 0.6rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        margin-top: 0.2rem;
-    }
-
-    /* Filters card */
-    .filters-card {
-        margin: 1.5rem 2rem;
-        background: #FCFBF9;
-        border-radius: 1rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        overflow: hidden;
-    }
-
-    .filters-header {
-        padding: 0.9rem 1.2rem;
-        background: rgba(126, 107, 86, 0.03);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        font-size: 0.75rem;
-        font-weight: 550;
-        color: #7E6B56;
-    }
-
-    .filters-body {
-        padding: 1.2rem;
-    }
-
-    .filter-row {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .filter-item {
-        flex: 1;
-        min-width: 180px;
-    }
-
-    .filter-label {
-        display: block;
-        font-size: 0.6rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        margin-bottom: 0.4rem;
-    }
-
-    .search-wrapper {
-        position: relative;
-    }
-
-    .search-icon {
-        position: absolute;
-        left: 0.9rem;
-        top: 50%;
-        transform: translateY(-50%);
-        font-size: 0.8rem;
-        color: #C7BCAE;
-        pointer-events: none;
-    }
-
-    .filter-input {
-        width: 100%;
-        padding: 0.7rem 0.9rem 0.7rem 2.2rem;
-        background: #FFFFFF;
-        border: 1.2px solid #E7E2DB;
-        border-radius: 0.75rem;
-        font-family: 'Inter', sans-serif;
-        font-size: 0.8rem;
-        color: #2C2620;
-        transition: all 0.2s ease;
-        outline: none;
-    }
-
-    .filter-input:focus {
-        border-color: #7E6B56;
-        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
-    }
-
-    .filter-input::placeholder {
-        color: #C7BCAE;
-    }
-
-    .filter-select {
-        width: 100%;
-        padding: 0.7rem 0.9rem;
-        background: #FFFFFF;
-        border: 1.2px solid #E7E2DB;
-        border-radius: 0.75rem;
-        font-family: 'Inter', sans-serif;
-        font-size: 0.8rem;
-        color: #2C2620;
-        cursor: pointer;
-        outline: none;
-        transition: all 0.2s ease;
-    }
-
-    .filter-select:focus {
-        border-color: #7E6B56;
-        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
-    }
-
-    .filter-clear {
-        position: absolute;
-        right: 0.9rem;
-        top: 50%;
-        transform: translateY(-50%);
-        cursor: pointer;
-        color: #C7BCAE;
-        font-size: 1rem;
-        transition: color 0.2s;
-    }
-
-    .filter-clear:hover {
-        color: #c05a4a;
-    }
-
-    .filter-action {
-        display: flex;
-        align-items: flex-end;
-    }
-
-    .search-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: #7E6B56;
-        border: none;
-        border-radius: 0.75rem;
-        padding: 0.7rem 1.5rem;
-        font-family: 'Inter', sans-serif;
-        font-weight: 500;
-        font-size: 0.8rem;
-        color: white;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        height: 40px;
-    }
-
-    .search-btn:hover {
-        background: #6A5844;
-        transform: translateY(-1px);
-    }
-
-    /* Active filters */
-    .active-filters {
-        padding: 0.75rem 1.2rem;
-        background: rgba(126, 107, 86, 0.04);
-        border-top: 1px solid rgba(126, 107, 86, 0.06);
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-        font-size: 0.7rem;
-    }
-
-    .active-filters i:first-child {
-        color: #7E6B56;
-    }
-
-    .active-filters span:first-of-type {
-        color: #9C8B7A;
-    }
-
+    
     .filter-tag {
-        background: rgba(126, 107, 86, 0.1);
-        padding: 0.25rem 0.7rem;
-        border-radius: 1rem;
-        color: #7E6B56;
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
+        gap: 6px;
+        background: var(--brown-bg-light);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        color: var(--brown-primary);
     }
-
-    .clear-all-link {
-        margin-left: auto;
-        color: #c05a4a;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        transition: opacity 0.2s;
-    }
-
-    .clear-all-link:hover {
-        opacity: 0.7;
-    }
-
-    /* Messages */
-    .messages-container {
-        padding: 0 2rem;
-        margin-bottom: 1rem;
-    }
-
-    .alert {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        border-radius: 0.75rem;
-        font-size: 0.8rem;
-        animation: slideInRight 0.3s ease;
-        position: relative;
-    }
-
-    .alert-success {
-        background: rgba(126, 107, 86, 0.1);
-        color: #5F4F3E;
-        border-left: 3px solid #7E6B56;
-    }
-
-    .alert-error {
-        background: rgba(192, 90, 74, 0.08);
-        color: #c05a4a;
-        border-left: 3px solid #c05a4a;
-    }
-
-    .alert-info {
-        background: rgba(126, 107, 86, 0.06);
-        color: #7E6B56;
-        border-left: 3px solid #9A8875;
-    }
-
-    .alert-close {
-        margin-left: auto;
-        background: none;
-        border: none;
-        font-size: 1.2rem;
-        cursor: pointer;
-        color: inherit;
-        opacity: 0.6;
-        transition: opacity 0.2s;
-    }
-
-    @keyframes slideInRight {
-        from {
-            opacity: 0;
-            transform: translateX(-15px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    /* Table */
-    .table-container {
-        margin: 0 2rem 2rem 2rem;
-    }
-
-    .table-header {
-        margin-bottom: 1rem;
-    }
-
-    .results-count {
-        font-size: 0.7rem;
-        color: #9C8B7A;
-        background: rgba(126, 107, 86, 0.06);
-        padding: 0.3rem 0.8rem;
-        border-radius: 1rem;
-    }
-
-    .history-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .history-table thead th {
-        text-align: left;
-        padding: 1rem 0.8rem;
-        font-size: 0.7rem;
+    
+    /* Field value highlight */
+    .highlight-match {
+        background-color: rgba(126, 107, 86, 0.2);
         font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
+        padding: 0 2px;
+        border-radius: 3px;
     }
-
-    .history-table tbody tr {
-        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
-        transition: all 0.2s ease;
-    }
-
-    .history-table tbody tr:hover {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    .history-table td {
-        padding: 1rem 0.8rem;
-        vertical-align: middle;
-    }
-
-    /* File info */
-    .file-info {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-    }
-
-    .file-icon {
-        width: 40px;
-        height: 40px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 0.75rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .file-icon i {
-        font-size: 1.2rem;
-        color: #7E6B56;
-    }
-
-    .file-icon.zip i {
-        color: #9A8875;
-    }
-
-    .file-details {
-        flex: 1;
-    }
-
-    .file-name {
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #2C2620;
-        margin-bottom: 0.2rem;
-    }
-
-    .file-template {
-        font-size: 0.7rem;
-        color: #9C8B7A;
-        display: flex;
-        align-items: center;
-        gap: 0.3rem;
-    }
-
-    .file-template i {
-        font-size: 0.6rem;
-    }
-
-    /* Date time */
-    .date-time {
-        font-size: 0.8rem;
-    }
-
-    .date-time .time {
-        font-size: 0.7rem;
-        color: #9C8B7A;
-        margin-top: 0.2rem;
-    }
-
-    /* Actions */
-    .actions {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-    }
-
-    .action-btn {
-        width: 32px;
-        height: 32px;
-        border-radius: 0.6rem;
-        border: none;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        font-size: 0.8rem;
-        text-decoration: none;
-    }
-
-    .view-btn {
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-    }
-
-    .view-btn:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .preview-btn {
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-    }
-
-    .preview-btn:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .download-btn {
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-    }
-
-    .download-btn:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .delete-btn {
-        background: rgba(192, 90, 74, 0.08);
-        color: #c05a4a;
-    }
-
-    .delete-btn:hover {
-        background: #c05a4a;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .delete-form {
-        display: inline-block;
-    }
-
-    /* Empty state */
-    .empty-state {
-        text-align: center;
-        padding: 3rem 2rem;
-    }
-
-    .empty-icon {
-        font-size: 3rem;
-        color: #CBBAA8;
-        margin-bottom: 1rem;
-    }
-
-    .empty-title {
-        font-size: 1.1rem;
-        font-weight: 550;
-        color: #2C2620;
-        margin-bottom: 0.5rem;
-    }
-
-    .empty-text {
-        color: #9C8B7A;
-        font-size: 0.85rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .btn-back-bottom {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        background: transparent;
-        border: 1px solid #E1D9D2;
-        padding: 0.6rem 1.3rem;
-        border-radius: 2rem;
-        text-decoration: none;
-        font-size: 0.8rem;
-        font-weight: 500;
-        color: #7E6B56;
-        transition: all 0.2s ease;
-    }
-
-    .btn-back-bottom:hover {
-        background: #7E6B56;
-        border-color: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    /* Preview Modal */
-    .preview-modal-overlay {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(4px);
-        z-index: 2000;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .preview-modal-overlay.active {
-        display: flex;
-    }
-
-    .preview-modal {
-        background: #FFFFFF;
-        border-radius: 1.25rem;
-        width: 90%;
-        max-width: 1000px;
-        height: 80vh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        animation: modalSlideIn 0.3s ease;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-    }
-
-    @keyframes modalSlideIn {
-        from {
-            opacity: 0;
-            transform: scale(0.95);
+    
+    @media (max-width: 768px) {
+        .history-container {
+            margin-left: 0;
         }
-        to {
-            opacity: 1;
-            transform: scale(1);
+        .back-arrow {
+            position: fixed;
+            top: 80px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
         }
-    }
-
-    .preview-modal-header {
-        padding: 1rem 1.5rem;
-        background: #FCFBF9;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.1);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .preview-modal-title {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        font-size: 0.9rem;
-        font-weight: 550;
-        color: #2C2620;
-    }
-
-    .preview-modal-title i {
-        color: #7E6B56;
-    }
-
-    .preview-modal-close {
-        width: 32px;
-        height: 32px;
-        border-radius: 0.6rem;
-        border: none;
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-        cursor: pointer;
-        transition: all 0.2s;
-    }
-
-    .preview-modal-close:hover {
-        background: #7E6B56;
-        color: white;
-    }
-
-    .preview-modal-body {
-        flex: 1;
-        position: relative;
-    }
-
-    .preview-loading {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.75rem;
-        color: #9C8B7A;
-    }
-
-    .preview-loading i {
-        font-size: 2rem;
-        color: #7E6B56;
-    }
-
-    #previewFrame {
-        width: 100%;
-        height: 100%;
-        border: none;
-        display: none;
-    }
-
-    /* Responsive */
-    @media (max-width: 780px) {
-        .header-section {
-            padding: 1.2rem;
-        }
-        
-        .filters-card {
-            margin: 1rem;
-        }
-        
-        .filter-row {
-            flex-direction: column;
-        }
-        
-        .filter-action {
-            margin-top: 0.5rem;
-        }
-        
-        .search-btn {
-            width: 100%;
+        .header-top-bar {
             justify-content: center;
-        }
-        
-        .table-container {
-            margin: 0 1rem 1rem 1rem;
-            overflow-x: auto;
-        }
-        
-        .history-table {
-            min-width: 600px;
-        }
-        
-        .stats {
-            text-align: left;
-            width: 100%;
-        }
-        
-        .header-content {
-            flex-direction: column;
-            align-items: flex-start;
         }
     }
 </style>
@@ -762,10 +114,20 @@
 
 {% block content %}
 <div class="history-wrapper">
-    <!-- Back Arrow -->
-    <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates">
-        <i class="fas fa-arrow-left"></i>
-    </a>
+    <!-- Header top bar with email history button - back arrow is fixed -->
+    <div class="header-top-bar">
+        <!-- Back Arrow - fixed position -->
+        <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        
+        <!-- Email History Button - right side inline -->
+        <a href="{% url 'email_history' %}{% if template %}?template={{ template.id }}{% endif %}" 
+           class="email-history-btn">
+            <i class="fas fa-envelope"></i>
+            <span>Email History</span>
+        </a>
+    </div>
 
     <div class="history-container">
         <!-- Header Section -->
@@ -774,7 +136,7 @@
                 <div class="header-left">
                     <div class="header-title">
                         <div class="header-icon">
-                            <i class="fas fa-history"></i>
+                            <i class="fas fa-clock"></i> 
                         </div>
                         <h1 class="page-title">Merge History</h1>
                     </div>
@@ -837,7 +199,7 @@
                         </div>
                     </div>
 
-                    <!-- Value Filter -->
+                    <!-- Value Filter with Live Search -->
                     <div class="filter-item">
                         <label class="filter-label">
                             <i class="fas fa-font"></i>
@@ -852,9 +214,11 @@
                                 placeholder="Enter value..."
                                 value="{{ search_value|default:'' }}"
                                 id="valueInput"
+                                autocomplete="off"
                             >
                             <span class="filter-clear" id="clearValue" title="Clear">×</span>
                         </div>
+                        <div id="liveSearchInfo" class="live-search-info"></div>
                     </div>
 
                     <!-- Search Button -->
@@ -905,13 +269,11 @@
         {% endif %}
 
         <!-- Table -->
-        {% if merged_docs %}
-            <div class="table-container">
-                {% if is_filtered %}
-                <div class="table-header">
-                    <span class="results-count">{{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found</span>
+        <div class="table-container" id="tableContainer">
+            {% if merged_docs %}
+                <div class="table-header" id="tableHeader">
+                    <span class="results-count" id="resultsCount">{{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found</span>
                 </div>
-                {% endif %}
                 <table class="history-table" id="historyTable">
                     <thead>
                         <tr>
@@ -924,9 +286,8 @@
                     <tbody id="tableBody">
                         {% for doc in merged_docs %}
                             <tr class="file-row" 
-                                data-filename="{{ doc.file.name|slice:'18:'|lower }}" 
-                                data-template="{{ doc.template.name|lower }}"
-                                data-id="{{ doc.id }}">
+                                data-doc-id="{{ doc.id }}"
+                                data-field-values='{{ doc.field_values_json|default:"[]" }}'>
                                 <!-- File Info -->
                                 <td>
                                     <div class="file-info">
@@ -934,15 +295,15 @@
                                             <i class="fas {% if doc.file.name|slice:'-4:' == '.zip' %}fa-file-archive{% else %}fa-file-word{% endif %}"></i>
                                         </div>
                                         <div class="file-details">
-                                            <div class="file-name" title="{{ doc.file.name|slice:'18:' }}">
-                                                {{ doc.file.name|slice:"18:" }}
+                                            <div class="file-name" title="{{ doc.file.name|slice:'17:' }}">
+                                                {{ doc.file.name|slice:"17:" }}
                                             </div>
                                             <div class="file-template">
                                                 <i class="fas fa-level-down-alt"></i> {{ doc.template.name }}
                                             </div>
                                         </div>
                                     </div>
-                                </td>
+                                </div>
 
                                 <!-- Date & Time -->
                                 <td>
@@ -950,7 +311,7 @@
                                         <div>{{ doc.created_at|localtime|date:"M d, Y" }}</div>
                                         <div class="time">{{ doc.created_at|localtime|date:"h:i A" }}</div>
                                     </div>
-                                </td>
+                                </div>
 
                                 <!-- Merged By (admin only) -->
                                 {% if request.user.is_staff %}
@@ -961,7 +322,7 @@
                                             {{ doc.created_by.username|default:"—" }}
                                         </span>
                                     </div>
-                                </td>
+                                </div>
                                 {% endif %}
 
                                 <!-- Actions -->
@@ -975,13 +336,18 @@
                                                 class="action-btn preview-btn"
                                                 title="Preview Document"
                                                 data-preview-url="{% url 'preview_merged_document' doc.id %}"
-                                                data-preview-name="{{ doc.file.name|slice:'18:' }}">
+                                                data-preview-name="{{ doc.file.name|slice:'17:' }}">
                                                 <i class="fas fa-file-word"></i>
                                             </button>
                                         {% endif %}
                                         <a href="{% url 'download_merged_document' doc.id %}" class="action-btn download-btn" title="Download">
                                             <i class="fas fa-download"></i>
                                         </a>
+                                        {% if doc.file.name|slice:"-4:" != '.zip' %}
+                                            <a href="{% url 'send_document_email' doc.id %}" class="action-btn send-btn" title="Send Email">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </a>
+                                        {% endif %}
                                         <form method="POST" action="{% url 'delete_merged_document' doc.id %}" class="delete-form"
                                               onsubmit="return confirm('Delete this document permanently? This action cannot be undone.');">
                                             {% csrf_token %}
@@ -990,37 +356,44 @@
                                             </button>
                                         </form>
                                     </div>
-                                </td>
+                                </div>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-        {% else %}
-            <div class="empty-state">
-                <i class="fas fa-inbox empty-icon"></i>
-                <h2 class="empty-title">
-                    {% if search_field and search_value or file_search %}
-                        No Matching Documents
-                    {% else %}
-                        No Documents Yet
-                    {% endif %}
-                </h2>
-                <p class="empty-text">
-                    {% if search_field and search_value or file_search %}
-                        No documents found matching your filters. Try adjusting your search criteria.
-                    {% elif template %}
-                        This template hasn't been used to generate any documents yet.
-                    {% else %}
-                        Start creating merged documents from your templates to see them here.
-                    {% endif %}
-                </p>
-                <a href="javascript:history.back()" class="btn-back-bottom">
-                    <i class="fas fa-arrow-left"></i>
-                    Go Back
-                </a>
-            </div>
-        {% endif %}
+            {% else %}
+                <div id="initialEmptyState" class="empty-state">
+                    <i class="fas fa-inbox empty-icon"></i>
+                    <h2 class="empty-title">
+                        {% if search_field and search_value or file_search %}
+                            No Matching Documents
+                        {% else %}
+                            No Documents Yet
+                        {% endif %}
+                    </h2>
+                    <p class="empty-text">
+                        {% if search_field and search_value or file_search %}
+                            No documents found matching your filters. Try adjusting your search criteria.
+                        {% elif template %}
+                            This template hasn't been used to generate any documents yet.
+                        {% else %}
+                            Start creating merged documents from your templates to see them here.
+                        {% endif %}
+                    </p>
+                    <a href="javascript:history.back()" class="btn-back-bottom">
+                        <i class="fas fa-arrow-left"></i>
+                        Go Back
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- No Results Message for Live Search -->
+        <div id="noResultsMessage" class="empty-state" style="display: none;">
+            <i class="fas fa-search"></i>
+            <h2 class="empty-title">No Matching Documents</h2>
+            <p class="empty-text" id="noResultsText">No documents found matching your search criteria.</p>
+        </div>
     </div>
 </div>
 
@@ -1047,14 +420,144 @@
 </div>
 
 <script>
-    // Filter functionality
+    // DOM Elements
     const applyFiltersBtn = document.getElementById('applyFilters');
     const fileNameSearch = document.getElementById('fileNameSearch');
     const fieldSelect = document.getElementById('fieldSelect');
     const valueInput = document.getElementById('valueInput');
     const clearFileName = document.getElementById('clearFileName');
     const clearValue = document.getElementById('clearValue');
+    const liveSearchInfo = document.getElementById('liveSearchInfo');
+    const noResultsMessage = document.getElementById('noResultsMessage');
+    const tableContainer = document.getElementById('tableContainer');
+    const resultsCountSpan = document.getElementById('resultsCount');
+    const tableBody = document.getElementById('tableBody');
     
+    let liveSearchTimeout = null;
+    
+    // Parse field values from data attribute
+    function getFieldValuesFromRow(row) {
+        const fieldValuesAttr = row.getAttribute('data-field-values');
+        if (fieldValuesAttr && fieldValuesAttr !== '[]') {
+            try {
+                return JSON.parse(fieldValuesAttr);
+            } catch(e) {
+                return [];
+            }
+        }
+        return [];
+    }
+    
+    // Get all field values as a single searchable string
+    function getSearchableFieldText(row) {
+        const fieldValues = getFieldValuesFromRow(row);
+        let text = '';
+        fieldValues.forEach(field => {
+            if (field.value) {
+                text += ' ' + field.value.toLowerCase();
+            }
+        });
+        return text;
+    }
+    
+    // Perform live search on value input - searching through field values
+    function performLiveSearch() {
+        if (!tableBody) return;
+        
+        const searchValue = valueInput.value.trim().toLowerCase();
+        const rows = document.querySelectorAll('#tableBody .file-row');
+        const selectedField = fieldSelect.value;
+        
+        if (rows.length === 0) {
+            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
+            return;
+        }
+        
+        // If search is empty, show all rows
+        if (!searchValue) {
+            rows.forEach(row => {
+                row.style.display = '';
+            });
+            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
+            if (noResultsMessage) noResultsMessage.style.display = 'none';
+            if (resultsCountSpan) {
+                resultsCountSpan.textContent = `${rows.length} file${rows.length !== 1 ? 's' : ''} found`;
+            }
+            return;
+        }
+        
+        let matchCount = 0;
+        
+        rows.forEach(row => {
+            let matches = false;
+            
+            if (selectedField && selectedField !== '') {
+                // Search in specific field only
+                const fieldValues = getFieldValuesFromRow(row);
+                for (let i = 0; i < fieldValues.length; i++) {
+                    const field = fieldValues[i];
+                    if (field.name && field.name.toLowerCase() === selectedField.toLowerCase()) {
+                        if (field.value && field.value.toLowerCase().includes(searchValue)) {
+                            matches = true;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                // Search in all field values
+                const fieldText = getSearchableFieldText(row);
+                matches = fieldText.includes(searchValue);
+            }
+            
+            if (matches) {
+                row.style.display = '';
+                matchCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Update live search info
+        if (liveSearchInfo) {
+            if (matchCount === 0) {
+                liveSearchInfo.innerHTML = `<i class="fas fa-info-circle"></i> No matches found for "${escapeHtml(searchValue)}" in field values`;
+                liveSearchInfo.style.color = '#c05a4a';
+            } else {
+                liveSearchInfo.innerHTML = `<i class="fas fa-check-circle"></i> Found ${matchCount} match${matchCount !== 1 ? 'es' : ''} for "${escapeHtml(searchValue)}" in field values`;
+                liveSearchInfo.style.color = '#7E6B56';
+            }
+        }
+        
+        // Update results count
+        if (resultsCountSpan) {
+            resultsCountSpan.textContent = `${matchCount} file${matchCount !== 1 ? 's' : ''} found`;
+        }
+        
+        // Show/hide no results message
+        if (matchCount === 0) {
+            if (noResultsMessage) {
+                noResultsMessage.style.display = 'block';
+                const noResultsText = document.getElementById('noResultsText');
+                if (noResultsText) {
+                    noResultsText.textContent = `No documents found with field values matching "${escapeHtml(searchValue)}"`;
+                }
+            }
+        } else {
+            if (noResultsMessage) noResultsMessage.style.display = 'none';
+        }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // Apply filters (search button) - server side
     function applyFilters() {
         const params = new URLSearchParams(window.location.search);
         
@@ -1079,16 +582,47 @@
         window.location.search = params.toString();
     }
     
-    applyFiltersBtn.addEventListener('click', applyFilters);
+    // Live search on value input (with debounce)
+    if (valueInput) {
+        valueInput.addEventListener('input', function(e) {
+            if (liveSearchTimeout) clearTimeout(liveSearchTimeout);
+            liveSearchTimeout = setTimeout(() => {
+                performLiveSearch();
+            }, 300);
+        });
+    }
     
-    fileNameSearch.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') applyFilters();
-    });
+    // When field selection changes, re-run live search
+    if (fieldSelect) {
+        fieldSelect.addEventListener('change', function() {
+            if (valueInput.value.trim()) {
+                performLiveSearch();
+            }
+        });
+    }
     
-    valueInput.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') applyFilters();
-    });
+    // Apply filters button
+    if (applyFiltersBtn) {
+        applyFiltersBtn.addEventListener('click', applyFilters);
+    }
     
+    // Enter key in search fields
+    if (fileNameSearch) {
+        fileNameSearch.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') applyFilters();
+        });
+    }
+    
+    if (valueInput) {
+        valueInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyFilters();
+            }
+        });
+    }
+    
+    // Clear buttons
     if (clearFileName) {
         clearFileName.addEventListener('click', function() {
             fileNameSearch.value = '';
@@ -1099,7 +633,8 @@
     if (clearValue) {
         clearValue.addEventListener('click', function() {
             valueInput.value = '';
-            applyFilters();
+            performLiveSearch(); // Reset live search
+            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
         });
     }
     
@@ -1138,11 +673,13 @@
         });
     });
     
-    modal.addEventListener('click', function(e) {
-        if (e.target === modal) {
-            closePreview();
-        }
-    });
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closePreview();
+            }
+        });
+    }
     
     // Auto-hide messages
     const messages = document.querySelectorAll('.alert');

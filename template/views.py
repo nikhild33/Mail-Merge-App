@@ -20,6 +20,7 @@ import datetime
 import tempfile
 import os
 import json
+from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.views.decorators.cache import never_cache
 from mailapp.views import admin_required
@@ -217,15 +218,15 @@ def fill_fields(request, template_id):
     if request.user.is_staff:
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     else:
-        # Regular user can only use templates assigned to them
+        # Regular user can use templates individually assigned OR assigned_to_all
         assigned_ids = list(TemplateAssignment.objects.filter(
             user=request.user
         ).values_list('template_id', flat=True))
-        if int(template_id) not in assigned_ids:
+        template = get_object_or_404(TemplateFile, id=template_id)
+        if not template.assigned_to_all and int(template_id) not in assigned_ids:
             from django.core.exceptions import PermissionDenied
             raise PermissionDenied
-        template = get_object_or_404(TemplateFile, id=template_id)
-    
+
     if request.method == "POST":
         return handle_merge_request(request, template)
     
@@ -236,10 +237,24 @@ def fill_fields(request, template_id):
 
 @login_required
 def multi_merge_category(request):
-    categories = Category.objects.filter(
-        user=request.user,
-        templates__isnull=False   # ✅ use related_name
-    ).distinct().order_by('name')
+    if request.user.is_staff:
+        # Admin sees their own template categories
+        categories = Category.objects.filter(
+            user=request.user,
+            templates__isnull=False
+        ).distinct().order_by('name')
+    else:
+        # Regular user — categories from individually assigned + assigned_to_all templates
+        from django.db.models import Q
+        assigned_ids = TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True)
+        accessible_templates = TemplateFile.objects.filter(
+            Q(id__in=assigned_ids) | Q(assigned_to_all=True)
+        )
+        categories = Category.objects.filter(
+            id__in=accessible_templates.values_list('category_id', flat=True)
+        ).distinct().order_by('name')
 
     return render(request, 'category.html', {
         'categories': categories
@@ -248,7 +263,18 @@ def multi_merge_category(request):
 @login_required
 def multi_merge_templates(request):
     category = request.GET.get('category')
-    templates = TemplateFile.objects.filter(category=category)
+    if request.user.is_staff:
+        templates = TemplateFile.objects.filter(category=category, user=request.user)
+    else:
+        from django.db.models import Q
+        assigned_ids = TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True)
+        templates = TemplateFile.objects.filter(
+            category=category
+        ).filter(
+            Q(id__in=assigned_ids) | Q(assigned_to_all=True)
+        )
 
     return render(request, 'select_templates.html', {
         'templates': templates,
@@ -265,7 +291,18 @@ def multi_merge_load(request):
         else request.POST.getlist('template_ids')
     )
 
-    templates = TemplateFile.objects.filter(id__in=template_ids)
+    if request.user.is_staff:
+        templates = TemplateFile.objects.filter(id__in=template_ids, user=request.user)
+    else:
+        from django.db.models import Q
+        assigned_ids = TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True)
+        templates = TemplateFile.objects.filter(
+            id__in=template_ids
+        ).filter(
+            Q(id__in=assigned_ids) | Q(assigned_to_all=True)
+        )
 
     # ==========================================================
     # STEP 1 → Show Combined Form With Merged Presets
@@ -326,6 +363,9 @@ def multi_merge_load(request):
 
             merged_file_path = merge_docx(template.file.path, data)
 
+            # Compute filename BEFORE creating the DB record so count is correct
+            output_filename = get_next_output_filename(template)
+
             # Create merged document entry
             merged_doc = MergedDocument.objects.create(
                 template=template,
@@ -333,9 +373,6 @@ def multi_merge_load(request):
                 row_count=1,
                 summary=str(data)
             )
-
-            # Use custom prefix + auto-increment for the filename
-            output_filename = get_next_output_filename(template)
 
             # Attach generated file
             with open(merged_file_path, 'rb') as f:
@@ -356,63 +393,58 @@ def multi_merge_load(request):
         return redirect('dashboard')
     
 
+
+
 @admin_required
 def overview(request):
-    user = request.user
 
     # ================================
-    # BASIC STATS
+    # BASIC STATS — ALL USERS
     # ================================
 
-    total_templates = TemplateFile.objects.filter(user=user).count()
+    total_templates = TemplateFile.objects.count()
 
-    total_merged_docs = MergedDocument.objects.filter(
-        template__user=user
-    ).count()
+    total_merged_docs = MergedDocument.objects.count()
 
-    
-
-    start_of_month = timezone.now().replace(day=1)
+    start_of_month = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
     merges_this_month = MergedDocument.objects.filter(
-        template__user=user,
         created_at__gte=start_of_month
     ).count()
 
-    # ================================
-    # RECENT ACTIVITY
-    # ================================
-
-    recent_templates = TemplateFile.objects.filter(
-        user=user
-    ).order_by('-uploaded_at')[:5]
-
-    recent_merges = MergedDocument.objects.filter(
-        template__user=user
-    ).select_related('template').order_by('-created_at')[:5]
+    total_users = User.objects.filter(is_active=True).count()
 
     # ================================
-    # CATEGORY ANALYTICS
+    # RECENT ACTIVITY — ALL USERS
+    # ================================
+
+    recent_templates = TemplateFile.objects.select_related('user', 'category').order_by('-uploaded_at')[:5]
+
+    recent_merges = MergedDocument.objects.select_related(
+        'template', 'template__user', 'created_by'
+    ).order_by('-created_at')[:5]
+
+    # ================================
+    # CATEGORY ANALYTICS — ALL USERS
     # ================================
 
     category_stats = (
-    TemplateFile.objects
-    .filter(user=user)
-    .values('category__name')
-    .annotate(
-        template_count=Count('id', distinct=True),
-        merge_count=Count('merged_documents', distinct=True)
-    )
-    .order_by('category__name')
+        TemplateFile.objects
+        .values('category__name')
+        .annotate(
+            template_count=Count('id', distinct=True),
+            merge_count=Count('merged_documents', distinct=True)
+        )
+        .order_by('category__name')
     )
 
     # ================================
-    # TEMPLATE USAGE
+    # TEMPLATE USAGE — ALL USERS
     # ================================
 
     template_usage = (
         TemplateFile.objects
-        .filter(user=user)
+        .select_related('user')
         .annotate(merge_count=Count('merged_documents'))
         .order_by('-merge_count')
     )
@@ -421,12 +453,11 @@ def overview(request):
     least_used_template = template_usage.last()
 
     # ================================
-    # FIELD ANALYTICS
+    # FIELD ANALYTICS — ALL USERS
     # ================================
 
     field_usage = (
         MergedField.objects
-        .filter(merged_doc__template__user=user)
         .values('name')
         .annotate(usage_count=Count('id'))
         .order_by('-usage_count')
@@ -436,15 +467,30 @@ def overview(request):
 
     templates_with_most_fields = (
         TemplateFile.objects
-        .filter(user=user)
+        .select_related('user')
         .annotate(field_count=Count('fields'))
         .order_by('-field_count')[:5]
+    )
+
+    # ================================
+    # PER-USER BREAKDOWN
+    # ================================
+
+    user_stats = (
+        User.objects
+        .filter(is_active=True, is_staff=False)
+        .annotate(
+            template_count=Count('templatefile', distinct=True),
+            merge_count=Count('created_merges', distinct=True),
+        )
+        .order_by('-merge_count')
     )
 
     context = {
         "total_templates": total_templates,
         "total_merged_docs": total_merged_docs,
         "merges_this_month": merges_this_month,
+        "total_users": total_users,
 
         "recent_templates": recent_templates,
         "recent_merges": recent_merges,
@@ -457,6 +503,8 @@ def overview(request):
 
         "most_common_field": most_common_field,
         "templates_with_most_fields": templates_with_most_fields,
+
+        "user_stats": user_stats,
     }
 
     return render(request, "overview.html", context)

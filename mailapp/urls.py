@@ -1,13 +1,10 @@
 from django.urls import path
-from . import views 
+from . import views
 from django.contrib.auth import views as auth_views
 
 urlpatterns = [
-    
-    path('register/', views.register_view, name='register'),
     path('', views.dashboard, name='dashboard'),
-    path('logout/',auth_views.LogoutView.as_view(),name="logout"),
-
+    path('logout/', auth_views.LogoutView.as_view(), name='logout'),
 
     path('delete-template/<int:pk>/', views.delete_template, name='delete_template'),
     path('fill-single/<int:template_id>/', views.fill_single_document, name='fill_single_document'),
@@ -22,6 +19,17 @@ urlpatterns = [
     path('history/download/<int:doc_id>/', views.download_merged_document, name='download_merged_document'),
     path('history/delete/<int:doc_id>/', views.delete_merged_document, name='delete_merged_document'),
     path('history/preview/<int:doc_id>/', views.preview_merged_document, name='preview_merged_document'),
+
     path('users/', views.manage_users, name='manage_users'),
-    
+
+    path('history/send/<int:doc_id>/', views.send_document_email, name='send_document_email'),
+    path('email-history/', views.email_history, name='email_history'),
+
+    # Email account management (admin only)
+    path('email-accounts/', views.manage_email_accounts, name='manage_email_accounts'),
+    path('email-accounts/add/', views.email_account_add, name='email_account_add'),
+    path('email-accounts/<int:account_id>/edit/', views.email_account_edit, name='email_account_edit'),
+    path('email-accounts/<int:account_id>/delete/', views.email_account_delete, name='email_account_delete'),
+    path('email-accounts/<int:account_id>/toggle/', views.email_account_toggle, name='email_account_toggle'),
+    path('email-accounts/<int:account_id>/test/', views.email_account_test, name='email_account_test'),
 ]

@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Email Accounts · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
+<style>
+/* Back Arrow - Fixed position same as other pages */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid rgba(126, 107, 86, 0.15);
+    border-radius: 12px;
+    color: #7E6B56;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+    z-index: 1000;
+}
+.back-arrow:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateX(-3px);
+}
+
+/* Adjust page header to accommodate fixed back arrow */
+.page-header {
+    margin-left: 60px;
+}
+
+.manage-wrapper {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 10px 20px 40px;
+}
+
+.provider-badge {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.2rem 0.75rem; border-radius: 2rem;
+    font-size: 0.68rem; font-weight: 600;
+}
+.badge-gmail   { background: rgba(234,67,53,0.1);  color: #ea4335; }
+.badge-outlook { background: rgba(0,120,212,0.1);  color: #0078d4; }
+.badge-custom  { background: rgba(126,107,86,0.1); color: #7E6B56; }
+
+.status-pill {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.2rem 0.75rem; border-radius: 2rem;
+    font-size: 0.68rem; font-weight: 600;
+}
+.status-pill.active   { background: rgba(16,185,129,0.1); color: #059669; }
+.status-pill.inactive { background: rgba(192,90,74,0.08); color: #c05a4a; }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.status-pill.active   .status-dot { background: #059669; }
+.status-pill.inactive .status-dot { background: #c05a4a; }
+
+.icon-btn {
+    width: 32px; height: 32px; border-radius: 0.6rem; border: none;
+    cursor: pointer; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 0.8rem;
+    transition: all 0.2s ease; text-decoration: none;
+}
+.icon-btn.edit   { background: rgba(126,107,86,0.08); color: #7E6B56; }
+.icon-btn.edit:hover   { background: #7E6B56; color: white; }
+.icon-btn.toggle-on  { background: rgba(16,185,129,0.08); color: #059669; }
+.icon-btn.toggle-on:hover  { background: #059669; color: white; }
+.icon-btn.toggle-off { background: rgba(192,90,74,0.08); color: #c05a4a; }
+.icon-btn.toggle-off:hover { background: #c05a4a; color: white; }
+.icon-btn.test   { background: rgba(59,130,246,0.08); color: #3b82f6; }
+.icon-btn.test:hover   { background: #3b82f6; color: white; }
+.icon-btn.del    { background: rgba(192,90,74,0.08); color: #c05a4a; }
+.icon-btn.del:hover    { background: #c05a4a; color: white; }
+
+.btn-add {
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    background: #7E6B56; color: white; border: none;
+    border-radius: 2rem; padding: 0.65rem 1.4rem;
+    font-size: 0.82rem; font-weight: 600; font-family: inherit;
+    text-decoration: none; transition: all 0.2s ease; cursor: pointer;
+}
+.btn-add:hover { background: #6A5844; transform: translateY(-1px); color: white; }
+
+/* Inline test row */
+.test-row td { padding: 0.5rem 1rem; background: rgba(59,130,246,0.03); }
+.test-inline { display: flex; align-items: center; gap: 0.5rem; }
+.test-inline input {
+    flex: 1; padding: 0.4rem 0.75rem;
+    border: 1.2px solid #E7E2DB; border-radius: 0.5rem;
+    font-size: 0.8rem; font-family: inherit; color: #2C2620; background: white;
+}
+.test-inline input:focus { outline: none; border-color: #7E6B56; }
+.test-inline .btn-test-send {
+    padding: 0.4rem 0.9rem; border-radius: 0.5rem; border: none;
+    background: #3b82f6; color: white; font-size: 0.75rem;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+    transition: all 0.15s; white-space: nowrap;
+}
+.test-inline .btn-test-send:hover { background: #2563eb; }
+.test-inline .btn-cancel-test {
+    padding: 0.4rem 0.75rem; border-radius: 0.5rem; border: none;
+    background: rgba(126,107,86,0.1); color: #7E6B56;
+    font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+
+.card-header-templates {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+    background: #FCFBF9;
+}
+.card-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.card-header-left i {
+    color: #7E6B56;
+    font-size: 16px;
+}
+.card-header-left h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2C2620;
+    margin: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="manage-wrapper">
+
+    <a href="{% url 'dashboard' %}" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="page-header">
+        <div class="page-header-icon">
+            <i class="fas fa-paper-plane"></i>
+        </div>
+        <div>
+            <h1>Email Accounts</h1>
+            <p>SMTP sending accounts — users pick one when sending documents</p>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header-templates">
+            <div class="card-header-left">
+                <i class="fas fa-server"></i>
+                <h2>Configured Accounts</h2>
+                <small>{{ accounts|length }} account{{ accounts|length|pluralize }}</small>
+            </div>
+            <a href="{% url 'email_account_add' %}" class="btn-add">
+                <i class="fas fa-plus"></i> Add Account
+            </a>
+        </div>
+
+        {% if accounts %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Provider</th>
+                    <th>SMTP Host</th>
+                    <th>Username</th>
+                    <th>Display Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for acc in accounts %}
+                <tr id="row-{{ acc.id }}">
+                    <td><strong style="color:#2C2620;">{{ acc.name }}</strong></td>
+                    <td>
+                        <span class="provider-badge badge-{{ acc.provider }}">
+                            {% if acc.provider == 'gmail' %}<i class="fab fa-google"></i>
+                            {% elif acc.provider == 'outlook' %}<i class="fab fa-microsoft"></i>
+                            {% else %}<i class="fas fa-server"></i>{% endif %}
+                            {{ acc.get_provider_display }}
+                        </span>
+                    </td>
+                    <td style="font-size:0.8rem;">{{ acc.smtp_host }}:{{ acc.smtp_port }}</td>
+                    <td style="font-size:0.8rem;color:#9C8B7A;">{{ acc.username }}</td>
+                    <td style="font-size:0.82rem;">{{ acc.display_email }}</td>
+                    <td>
+                        <span class="status-pill {% if acc.is_active %}active{% else %}inactive{% endif %}"
+                              id="status-{{ acc.id }}">
+                            <span class="status-dot"></span>
+                            {% if acc.is_active %}Active{% else %}Inactive{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:0.4rem;align-items:center;">
+                            <!-- Edit -->
+                            <a href="{% url 'email_account_edit' acc.id %}"
+                               class="icon-btn edit" title="Edit account">
+                                <i class="fas fa-pen"></i>
+                            </a>
+                            <!-- Toggle active -->
+                            <button class="icon-btn {% if acc.is_active %}toggle-on{% else %}toggle-off{% endif %}"
+                                    title="{% if acc.is_active %}Deactivate{% else %}Activate{% endif %}"
+                                    onclick="toggleAccount({{ acc.id }}, this)">
+                                <i class="fas {% if acc.is_active %}fa-toggle-on{% else %}fa-toggle-off{% endif %}"></i>
+                            </button>
+                            <!-- Test -->
+                            <button class="icon-btn test" title="Send test email"
+                                    onclick="showTest({{ acc.id }})">
+                                <i class="fas fa-flask"></i>
+                            </button>
+                            <!-- Delete -->
+                            <form method="POST" action="{% url 'email_account_delete' acc.id %}"
+                                  style="display:inline;"
+                                  onsubmit="return confirm('Delete \'{{ acc.name }}\'? This cannot be undone.');">
+                                {% csrf_token %}
+                                <button type="submit" class="icon-btn del" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <!-- Inline test row -->
+                <tr class="test-row" id="test-{{ acc.id }}" style="display:none;">
+                    <td colspan="7">
+                        <form method="POST" action="{% url 'email_account_test' acc.id %}"
+                              class="test-inline">
+                            {% csrf_token %}
+                            <i class="fas fa-flask" style="color:#3b82f6;font-size:0.8rem;flex-shrink:0;"></i>
+                            <span style="font-size:0.8rem;color:#5F5344;white-space:nowrap;">
+                                Test via <strong>{{ acc.name }}</strong> →
+                            </span>
+                            <input type="email" name="test_to"
+                                   placeholder="recipient@example.com" required>
+                            <button type="submit" class="btn-test-send">
+                                <i class="fas fa-paper-plane"></i> Send Test
+                            </button>
+                            <button type="button" class="btn-cancel-test"
+                                    onclick="hideTest({{ acc.id }})">
+                                Cancel
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-msg">
+            <i class="fas fa-server"></i>
+            <p>No accounts yet. <a href="{% url 'email_account_add' %}" style="color:#7E6B56;font-weight:600;">Add your first account →</a></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+const CSRF = '{{ csrf_token }}';
+
+function showTest(id) {
+    document.querySelectorAll('[id^="test-"]').forEach(r => r.style.display = 'none');
+    document.getElementById('test-' + id).style.display = '';
+    document.getElementById('test-' + id).querySelector('input').focus();
+}
+function hideTest(id) {
+    document.getElementById('test-' + id).style.display = 'none';
+}
+
+function toggleAccount(id, btn) {
+    fetch(`/email-accounts/${id}/toggle/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+    })
+    .then(r => r.json())
+    .then(data => {
+        const pill = document.getElementById('status-' + id);
+        if (data.is_active) {
+            pill.className = 'status-pill active';
+            pill.innerHTML = '<span class="status-dot"></span> Active';
+            btn.className = 'icon-btn toggle-on';
+            btn.title = 'Deactivate';
+            btn.querySelector('i').className = 'fas fa-toggle-on';
+        } else {
+            pill.className = 'status-pill inactive';
+            pill.innerHTML = '<span class="status-dot"></span> Inactive';
+            btn.className = 'icon-btn toggle-off';
+            btn.title = 'Activate';
+            btn.querySelector('i').className = 'fas fa-toggle-off';
+        }
+    });
+}
+</script>
+{% endblock %}

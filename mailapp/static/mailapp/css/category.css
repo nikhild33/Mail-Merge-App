@@ -1,0 +1,252 @@
+/* ===== MULTI TEMPLATE MERGE - MINIMAL ELEGANT DESIGN ===== */
+    .multi-merge-wrapper {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Fixed Back navigation - matching previous pages */
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
+        color: #7E6B56;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+    }
+
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-3px);
+    }
+
+    /* Header with margin for fixed back button - REDUCED from 60px to 20px */
+    .header-section {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        margin-left: 20px;
+    }
+
+    .page-title {
+        font-size: 1.5rem;
+        font-weight: 550;
+        letter-spacing: -0.3px;
+        color: #2C2620;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+    }
+
+    .page-title i {
+        color: #7E6B56;
+        font-size: 1.4rem;
+    }
+
+    /* Card */
+    .card {
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        padding: 2rem;
+        transition: box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+        box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Form group */
+    .form-group {
+        margin-bottom: 2rem;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #7E6B56;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Select2 customization */
+    .select2-container--default .select2-selection--single {
+        height: 52px;
+        background: #FCFBF9;
+        border: 1.2px solid #E7E2DB;
+        border-radius: 1rem;
+        transition: all 0.2s ease;
+        padding: 0.25rem 0.5rem;
+    }
+
+    .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: #7E6B56;
+        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: #2C2620;
+        line-height: 44px;
+        font-size: 0.85rem;
+        font-weight: 450;
+        padding-left: 0.75rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #C7BCAE;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 50px;
+        right: 12px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow b {
+        border-color: #C7BCAE transparent transparent transparent;
+    }
+
+    .select2-dropdown {
+        border: 1px solid #E7E2DB;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .select2-results__option {
+        font-size: 0.85rem;
+        padding: 0.65rem 1rem;
+        color: #5F5344;
+    }
+
+    .select2-results__option--highlighted {
+        background-color: rgba(126, 107, 86, 0.1) !important;
+        color: #7E6B56 !important;
+    }
+
+    .select2-results__option[aria-selected="true"] {
+        background-color: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+
+    /* Primary button */
+    .primary-btn {
+        width: 100%;
+        background: #7E6B56;
+        border: none;
+        padding: 0.85rem 0;
+        border-radius: 2rem;
+        font-size: 0.85rem;
+        font-weight: 550;
+        color: white;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+    .primary-btn i {
+        font-size: 0.85rem;
+        transition: transform 0.2s;
+    }
+
+    .primary-btn:hover {
+        background: #6A5844;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -8px rgba(126, 107, 86, 0.35);
+    }
+
+    .primary-btn:hover i {
+        transform: translateX(3px);
+    }
+
+    .primary-btn:active {
+        transform: translateY(1px);
+    }
+
+    /* Helper note */
+    .helper-note {
+        font-size: 0.7rem;
+        color: #9C8B7A;
+        margin-top: 1.5rem;
+        text-align: center;
+        border-top: 1px solid rgba(126, 107, 86, 0.08);
+        padding-top: 1.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .helper-note i {
+        color: #CBBAA8;
+        font-size: 0.7rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .header-section {
+            margin-left: 0;
+        }
+        .back-arrow {
+            position: fixed;
+            top: 80px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
+        }
+    }
+
+    @media (max-width: 550px) {
+        .card {
+            padding: 1.3rem;
+        }
+        
+        .page-title {
+            font-size: 1.3rem;
+        }
+    }
+
+    /* Loading state */
+    .primary-btn.loading {
+        pointer-events: none;
+        opacity: 0.7;
+    }
+
+    /* Focus styles */
+    button:focus-visible,
+    .back-arrow:focus-visible,
+    .select2-selection:focus-visible {
+        outline: 2px solid #7E6B56;
+        outline-offset: 2px;
+    }

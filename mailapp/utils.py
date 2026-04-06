@@ -173,16 +173,23 @@ def merge_docx(template_path, replacements, output_path=None):
 def get_next_output_filename(template):
     """
     Returns the next output filename for a template merge.
-    Format: <output_prefix>_<N>.docx  where N = total merges so far + 1.
-    Falls back to merged_<template_id>_<N>.docx if no prefix is set.
-    Imported by both template/views.py and mailapp/views.py to avoid circular imports.
+    Format : <output_prefix>_001.docx, _002.docx ... _999.docx, _1000.docx ...
+    Fallback: merged_<template_id>_001.docx when no prefix is set.
+
+    IMPORTANT: call this BEFORE MergedDocument.objects.create() so the count
+    reflects only previously completed merges, not the one being created now.
+    Zero-padded to 3 digits minimum; expands naturally beyond 999.
     """
     from template.models import MergedDocument
-    count = MergedDocument.objects.filter(template=template).count() + 1
+    # Count existing records BEFORE the new one is created
+    existing = MergedDocument.objects.filter(template=template).count()
+    next_num = existing + 1
+    # Zero-pad to 3 digits min; auto-expands: 001 ... 999 -> 1000 -> 1001 ...
+    padded = f"{next_num:03d}"
     prefix = template.output_prefix.strip() if getattr(template, 'output_prefix', '') else None
     if prefix:
-        return f"{prefix}_{count}.docx"
-    return f"merged_{template.id}_{count}.docx"
+        return f"{prefix}_{padded}.docx"
+    return f"merged_{template.id}_{padded}.docx"
 
 
 def generate_single_document(template, field_values, created_by=None):
@@ -209,6 +216,9 @@ def generate_single_document(template, field_values, created_by=None):
     output_path = tempfile.mktemp(prefix="merged_single_", suffix=".docx")
     merge_docx(template.file.path, field_values_clean, output_path)
 
+    # Compute filename BEFORE creating the DB record so count is correct
+    output_filename = get_next_output_filename(template)
+
     # Save DB record
     summary = " | ".join(list(field_values_clean.values())[:3])
     merged_doc = MergedDocument.objects.create(
@@ -226,8 +236,7 @@ def generate_single_document(template, field_values, created_by=None):
             value=value
         )
 
-    # Save file with custom prefix_N.docx filename
-    output_filename = get_next_output_filename(template)
+    # Attach file to DB record
     with open(output_path, "rb") as f:
         merged_doc.file.save(output_filename, ContentFile(f.read()), save=True)
 

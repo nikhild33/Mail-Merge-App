@@ -1,14 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import User
-from django.core.files.storage import default_storage
 from template.models import TemplateField
 
-# Create your models here.
 
-
-
-
-    
 class FieldPreset(models.Model):
     """Predefined values for template fields"""
     template_field = models.ForeignKey(
@@ -18,10 +12,80 @@ class FieldPreset(models.Model):
     )
     value = models.CharField(max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
         unique_together = ['template_field', 'value']
         ordering = ['value']
-    
+
     def __str__(self):
         return f"{self.template_field.name}: {self.value}"
+
+
+class EmailAccount(models.Model):
+    """
+    An SMTP sender account configured by the admin.
+    Users pick one of these when composing — the From display address
+    they type is injected as the From header, so recipients see any address.
+    Gmail SMTP does allow custom From headers when configured correctly,
+    or use a generic SMTP relay that supports it.
+    """
+    PROVIDER_GMAIL  = 'gmail'
+    PROVIDER_OUTLOOK = 'outlook'
+    PROVIDER_CUSTOM = 'custom'
+    PROVIDER_CHOICES = [
+        (PROVIDER_GMAIL,   'Gmail'),
+        (PROVIDER_OUTLOOK, 'Outlook / Hotmail'),
+        (PROVIDER_CUSTOM,  'Custom SMTP'),
+    ]
+
+    name         = models.CharField(max_length=100, help_text='Friendly label, e.g. "Company Gmail"')
+    provider     = models.CharField(max_length=20, choices=PROVIDER_CHOICES, default=PROVIDER_GMAIL)
+    smtp_host    = models.CharField(max_length=200, default='smtp.gmail.com')
+    smtp_port    = models.PositiveIntegerField(default=587)
+    use_tls      = models.BooleanField(default=True)
+    username     = models.CharField(max_length=200, help_text='SMTP login (usually the Gmail address)')
+    password     = models.CharField(max_length=500, help_text='App password or SMTP password')
+    display_email = models.EmailField(help_text='Default From address shown in this account\'s picker option')
+    is_active    = models.BooleanField(default=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return f"{self.name} ({self.display_email})"
+
+
+class EmailLog(models.Model):
+    """Tracks every send attempt for a merged document."""
+    merged_doc  = models.ForeignKey(
+        'template.MergedDocument',
+        on_delete=models.CASCADE,
+        related_name='emails'
+    )
+    sent_by     = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='sent_emails'
+    )
+    account     = models.ForeignKey(
+        EmailAccount,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='logs',
+        help_text='Which SMTP account was used'
+    )
+    from_email  = models.EmailField(help_text='Address shown to recipient')
+    to_email    = models.EmailField()
+    subject     = models.CharField(max_length=255)
+    body        = models.TextField()
+    sent_at     = models.DateTimeField(auto_now_add=True)
+    success     = models.BooleanField(default=True)
+    error_message = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-sent_at']
+
+    def __str__(self):
+        return f"Email to {self.to_email} at {self.sent_at.strftime('%Y-%m-%d %H:%M')}"

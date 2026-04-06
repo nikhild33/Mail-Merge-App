@@ -8,460 +8,62 @@
 {% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/merge_history_detail.css' %}">
 <style>
-    /* ===== MERGE HISTORY DETAIL - MINIMAL ELEGANT DESIGN ===== */
-    .detail-wrapper {
-        max-width: 1000px;
-        margin: 0 auto;
-        animation: fadeInUp 0.45s ease-out;
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    /* Back navigation */
+    /* Override back button to match previous pages - Fixed position */
     .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 38px;
-        height: 38px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 50%;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
         color: #7E6B56;
         text-decoration: none;
-        transition: all 0.2s ease;
-        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+        margin-bottom: 0;
     }
-
     .back-arrow:hover {
         background: #7E6B56;
         color: white;
-        transform: translateX(-2px);
+        transform: translateX(-3px);
     }
-
-    /* Main container */
+    
+    /* Adjust wrapper for fixed back button */
+    .detail-wrapper {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+    
+    /* Add margin to container for back arrow */
     .detail-container {
+        margin-left: 60px;
         background: #FFFFFF;
         border-radius: 1.75rem;
         border: 1px solid rgba(126, 107, 86, 0.08);
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
         overflow: hidden;
     }
-
-    /* Header section */
-    .header-section {
-        padding: 1.8rem 2rem;
-        background: linear-gradient(135deg, rgba(126, 107, 86, 0.02) 0%, rgba(126, 107, 86, 0.04) 100%);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-    }
-
-    .header-content {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .header-left {
-        flex: 1;
-    }
-
-    .header-title {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        margin-bottom: 0.75rem;
-        flex-wrap: wrap;
-    }
-
-    .header-icon {
-        width: 52px;
-        height: 52px;
-        background: rgba(126, 107, 86, 0.1);
-        border-radius: 1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .header-icon i {
-        font-size: 1.6rem;
-        color: #7E6B56;
-    }
-
-    .header-icon.zip-icon i {
-        color: #9A8875;
-    }
-
-    .title-wrapper {
-        flex: 1;
-    }
-
-    .page-title {
-        font-size: 1.5rem;
-        font-weight: 550;
-        letter-spacing: -0.3px;
-        color: #2C2620;
-        margin-bottom: 0.25rem;
-    }
-
-    .file-name-display {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.8rem;
-        color: #9C8B7A;
-    }
-
-    .file-name-display i {
-        font-size: 0.7rem;
-    }
-
-    .template-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        background: rgba(126, 107, 86, 0.08);
-        padding: 0.35rem 1rem;
-        border-radius: 2rem;
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: #7E6B56;
-    }
-
-    /* Messages */
-    .messages-container {
-        padding: 0 2rem;
-        margin-top: 1rem;
-    }
-
-    .alert {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1rem;
-        border-radius: 0.75rem;
-        font-size: 0.8rem;
-        animation: slideInRight 0.3s ease;
-        position: relative;
-    }
-
-    .alert-success {
-        background: rgba(126, 107, 86, 0.1);
-        color: #5F4F3E;
-        border-left: 3px solid #7E6B56;
-    }
-
-    .alert-error {
-        background: rgba(192, 90, 74, 0.08);
-        color: #c05a4a;
-        border-left: 3px solid #c05a4a;
-    }
-
-    .alert-info {
-        background: rgba(126, 107, 86, 0.06);
-        color: #7E6B56;
-        border-left: 3px solid #9A8875;
-    }
-
-    .alert-close {
-        margin-left: auto;
-        background: none;
-        border: none;
-        font-size: 1.2rem;
-        cursor: pointer;
-        color: inherit;
-        opacity: 0.6;
-        transition: opacity 0.2s;
-    }
-
-    @keyframes slideInRight {
-        from {
-            opacity: 0;
-            transform: translateX(-15px);
+    
+    @media (max-width: 768px) {
+        .detail-container {
+            margin-left: 0;
         }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    /* Table container (for ZIP view) */
-    .table-container {
-        margin: 1.5rem 2rem 2rem 2rem;
-    }
-
-    .detail-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .detail-table thead th {
-        text-align: left;
-        padding: 1rem 0.8rem;
-        font-size: 0.7rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #9C8B7A;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
-    }
-
-    .detail-table tbody tr {
-        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
-        transition: all 0.2s ease;
-    }
-
-    .detail-table tbody tr:hover {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    .detail-table td {
-        padding: 1rem 0.8rem;
-        vertical-align: middle;
-    }
-
-    /* File info in table */
-    .file-info {
-        display: flex;
-        align-items: center;
-        gap: 0.8rem;
-    }
-
-    .file-icon {
-        width: 36px;
-        height: 36px;
-        background: rgba(126, 107, 86, 0.08);
-        border-radius: 0.75rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .file-icon i {
-        font-size: 1rem;
-        color: #7E6B56;
-    }
-
-    .file-details {
-        flex: 1;
-    }
-
-    .file-name {
-        font-size: 0.85rem;
-        font-weight: 500;
-        color: #2C2620;
-        margin-bottom: 0.2rem;
-    }
-
-    .file-meta {
-        font-size: 0.65rem;
-        color: #9C8B7A;
-    }
-
-    .file-size {
-        font-size: 0.8rem;
-        color: #5F5344;
-    }
-
-    /* Actions in table */
-    .actions {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .action-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 0.6rem;
-        border: none;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        font-size: 0.8rem;
-        text-decoration: none;
-        background: transparent;
-    }
-
-    .view-icon {
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-    }
-
-    .view-icon:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .download-icon {
-        background: rgba(126, 107, 86, 0.08);
-        color: #7E6B56;
-    }
-
-    .download-icon:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .delete-icon {
-        background: rgba(192, 90, 74, 0.08);
-        color: #c05a4a;
-    }
-
-    .delete-icon:hover {
-        background: #c05a4a;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .delete-form {
-        display: inline-block;
-    }
-
-    /* Fields container (for single document view) */
-    .fields-container {
-        margin: 1.5rem 2rem 2rem 2rem;
-        background: #FCFBF9;
-        border-radius: 1rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        overflow: hidden;
-    }
-
-    .fields-header {
-        padding: 0.9rem 1.2rem;
-        background: rgba(126, 107, 86, 0.03);
-        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        font-size: 0.75rem;
-        font-weight: 550;
-        color: #7E6B56;
-    }
-
-    .fields-list {
-        padding: 0.5rem 0;
-    }
-
-    .field-row {
-        display: flex;
-        padding: 0.9rem 1.2rem;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
-        transition: all 0.2s ease;
-    }
-
-    .field-row:hover {
-        background: rgba(126, 107, 86, 0.02);
-    }
-
-    .field-row:last-child {
-        border-bottom: none;
-    }
-
-    .field-label {
-        width: 200px;
-        flex-shrink: 0;
-        font-size: 0.8rem;
-        font-weight: 550;
-        color: #7E6B56;
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-    }
-
-    .field-label i {
-        font-size: 0.7rem;
-        color: #CBBAA8;
-    }
-
-    .field-value {
-        flex: 1;
-        font-size: 0.85rem;
-        color: #2C2620;
-        word-break: break-word;
-        line-height: 1.5;
-    }
-
-    .empty-value {
-        color: #C7BCAE;
-        font-style: italic;
-    }
-
-    /* Empty state */
-    .empty-state {
-        text-align: center;
-        padding: 3rem 2rem;
-    }
-
-    .empty-icon {
-        font-size: 3rem;
-        color: #CBBAA8;
-        margin-bottom: 1rem;
-    }
-
-    .empty-title {
-        font-size: 1.1rem;
-        font-weight: 550;
-        color: #2C2620;
-        margin-bottom: 0.5rem;
-    }
-
-    .empty-text {
-        color: #9C8B7A;
-        font-size: 0.85rem;
-        margin-bottom: 1.5rem;
-    }
-
-    /* Responsive */
-    @media (max-width: 780px) {
-        .header-section {
-            padding: 1.2rem;
-        }
-        
-        .header-title {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-        
-        .table-container {
-            margin: 1rem;
-            overflow-x: auto;
-        }
-        
-        .detail-table {
-            min-width: 500px;
-        }
-        
-        .fields-container {
-            margin: 1rem;
-        }
-        
-        .field-row {
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-        
-        .field-label {
-            width: 100%;
-        }
-        
-        .actions {
-            flex-wrap: wrap;
+        .back-arrow {
+            position: fixed;
+            top: 80px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
         }
     }
 </style>
@@ -538,10 +140,10 @@
                                             <div class="file-meta">Document {{ forloop.counter }} of {{ zip_files|length }}</div>
                                         </div>
                                     </div>
-                                </td>
+                                </div>
                                 <td>
                                     <span class="file-size">{{ file.size|filesizeformat }}</span>
-                                </td>
+                                </div>
                                 <td>
                                     <div class="actions">
                                         <a href="{% url 'view_individual_file' doc.id file.index %}" class="action-icon view-icon" title="View">
@@ -558,7 +160,7 @@
                                             </button>
                                         </form>
                                     </div>
-                                </td>
+                                </div>
                             </tr>
                         {% endfor %}
                     </tbody>
