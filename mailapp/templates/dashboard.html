@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>
+        <i class="bi bi-grid-3x3-gap-fill"></i> 
+        Workspace
+    </h1>
+    <p>Manage templates, generate documents, and orchestrate mail merges with simplicity.</p>
+</div>
+
+<div class="card-container">
+    {% if request.user.is_staff %}
+        <!-- Admin: Upload Template Card -->
+        <div class="card">
+            <h3>
+                <i class="bi bi-cloud-upload"></i> 
+                Upload Template
+            </h3>
+            <p>Upload your .docx template file. Support for dynamic fields and rich formatting.</p>
+            <a href="{% url 'upload_template' %}">
+                <i class="bi bi-plus-circle"></i> New template
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Templates Library Card (visible to all) - Single card for templates -->
+    <div class="card">
+        <h3>
+            <i class="bi bi-files"></i> 
+            Templates Library
+        </h3>
+        <p>
+            {% if request.user.is_staff %}
+                Manage, edit, and use your created templates to generate documents.
+            {% else %}
+                Access templates assigned to you and generate personalized documents.
+            {% endif %}
+        </p>
+        <a href="{% url 'existing_template' %}">
+            <i class="bi bi-folder-symlink"></i> Browse templates
+        </a>
+    </div>
+
+    {% if request.user.is_staff %}
+        <!-- Admin: Email Account Management Card -->
+        <div class="card">
+            <h3>
+                <i class="bi bi-envelope-paper"></i> 
+                Email Account Management
+            </h3>
+            <p>Configure SMTP accounts, manage sender identities, and test email delivery settings.</p>
+            <a href="{% url 'manage_email_accounts' %}">
+                <i class="bi bi-gear"></i> Manage Senders
+            </a>
+        </div>
+
+        <!-- Admin: Overview / Analytics Card -->
+        <div class="card">
+            <h3>
+                <i class="bi bi-bar-chart-steps"></i> 
+                Overview
+            </h3>
+            <p>Review application usage, document generation metrics, and activity report.</p>
+            <a href="{% url 'overview' %}">
+                <i class="bi bi-graph-up"></i> View insights
+            </a>
+        </div>
+
+        <!-- Admin: Manage Users & Permissions -->
+        <div class="card">
+            <h3>
+                <i class="bi bi-people"></i> 
+                User Management
+            </h3>
+            <p>Create users, assign template access, and manage permissions seamlessly.</p>
+            <a href="{% url 'manage_users' %}">
+                <i class="bi bi-person-badge"></i> Manage team
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/dashboard.js' %}" defer></script>
+{% endblock %}

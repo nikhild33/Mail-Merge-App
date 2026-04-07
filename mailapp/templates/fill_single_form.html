@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Fill Template · {{ template.name }} · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/fill_single.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="details-wrapper">
+    <!-- Back Arrow -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Main Container -->
+    <div class="details-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-file-alt"></i>
+                {{ template.name }}
+            </h2>
+            <p class="page-subtitle">
+                {% if fields_data %}
+                    Fill in the fields below to generate your document
+                {% else %}
+                    This template has no merge fields
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Form -->
+        <div class="form-card">
+            {% if fields_data %}
+                <form method="POST" class="details-form" id="detailsForm" novalidate>
+                    {% csrf_token %}
+
+                    <div class="form-fields-grid">
+                        {% for field_data in fields_data %}
+                        <div class="form-group {% if forloop.last and forloop.counter|divisibleby:2 %}full-width{% endif %}">
+                            <label class="form-label">
+                                <i class="fas fa-circle"></i>
+                                {{ field_data.display_name }}
+                            </label>
+
+                            {% with field_name=field_data.display_name|lower %}
+                            
+                                {% if field_data.presets %}
+                                    <!-- Combobox: Text input with dropdown -->
+                                    <div class="combobox-wrapper" data-field="{{ field_data.raw_name }}">
+                                        <input type="text" name="{{ field_data.raw_name }}" class="form-input combobox-input" 
+                                               placeholder="Type or select {{ field_data.display_name|lower }}" 
+                                               id="{{ field_data.raw_name }}_input"
+                                               autocomplete="off"
+                                               data-presets="{{ field_data.presets|join:',' }}"
+                                               required>
+                                        <div class="combobox-arrow" data-field="{{ field_data.raw_name }}">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                        <div class="dropdown-menu" id="dropdown-{{ field_data.raw_name }}" data-field="{{ field_data.raw_name }}">
+                                            {% for preset in field_data.presets %}
+                                                <div class="dropdown-item" data-value="{{ preset }}">
+                                                    {{ preset }}
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                {% elif "date" in field_name %}
+                                    <input type="date" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}" required>
+
+                                {% elif "email" in field_name %}
+                                    <input type="email" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}"
+                                           placeholder="Enter email address" 
+                                           pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                                           title="Please enter a valid email address"
+                                           required>
+
+                                {% elif "phone" in field_name or "mobile" in field_name %}
+                                    <input type="tel" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}"
+                                           pattern="[0-9]{10}" 
+                                           maxlength="10"
+                                           placeholder="Enter 10-digit mobile number" 
+                                           title="Please enter a valid 10-digit phone number"
+                                           required>
+
+                                {% elif "amount" in field_name or "number" in field_name %}
+                                    <input type="number" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}"
+                                           placeholder="Enter number" 
+                                           step="any"
+                                           required>
+
+                                {% elif "url" in field_name or "website" in field_name %}
+                                    <input type="url" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}"
+                                           placeholder="https://example.com" 
+                                           pattern="https?://.+"
+                                           title="Please enter a valid URL starting with http:// or https://"
+                                           required>
+
+                                {% else %}
+                                    <input type="text" name="{{ field_data.raw_name }}" class="form-input" 
+                                           id="{{ field_data.raw_name }}"
+                                           placeholder="Enter {{ field_data.display_name|lower }}" 
+                                           required>
+                                {% endif %}
+
+                            {% endwith %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn" id="submitBtn">
+                            <i class="fas fa-file-export"></i>
+                            <span>Generate Document</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </form>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox empty-icon"></i>
+                    <h3 class="empty-title">No Merge Fields</h3>
+                    <p class="empty-text">
+                        This template doesn't contain any placeholder fields. 
+                        Add placeholders like <code>{{ name }}</code>, <code>{{ date }}</code> 
+                        to use the merge functionality.
+                    </p>
+                    <a href="javascript:history.back()" class="btn-outline">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Templates
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/fill_single.js' %}"></script>
+{% endblock %}

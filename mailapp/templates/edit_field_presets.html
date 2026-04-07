@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Edit Presets · {{ field.name }} · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/edit_presets.css' %}">
+<link rel="stylesheet" href="{% static 'mailapp/css/edit_presets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="edit-presets-wrapper">
+    <!-- Back Arrow -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="edit-presets-container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="header-icon">
+                <i class="fas fa-pencil-alt"></i>
+            </div>
+            <div class="header-title">
+                <h1 class="page-title">Edit Presets: {{ field.name }}</h1>
+                <p class="page-subtitle">{{ field.template.name }}</p>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" id="message-{{ forloop.counter }}">
+                        <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Presets List -->
+        <div class="presets-list">
+            {% if presets %}
+                {% for preset in presets %}
+                    <div class="preset-item" id="preset-{{ preset.id }}" data-preset-id="{{ preset.id }}">
+                        <span class="preset-value" id="value-{{ preset.id }}">{{ preset.value }}</span>
+                        
+                        <input 
+                            type="text" 
+                            class="preset-edit-input" 
+                            id="edit-input-{{ preset.id }}"
+                            value="{{ preset.value }}"
+                            placeholder="Enter new value"
+                            autocomplete="off"
+                        >
+                        
+                        <div class="preset-actions">
+                            <button class="action-btn edit-btn" onclick="editPreset({{ preset.id }})" id="edit-btn-{{ preset.id }}" title="Edit">
+                                <i class="fas fa-pencil-alt"></i>
+                            </button>
+                            
+                            <button class="action-btn save-btn" onclick="savePreset({{ preset.id }})" id="save-btn-{{ preset.id }}" title="Save">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            
+                            <button class="action-btn cancel-btn" onclick="cancelEdit({{ preset.id }})" id="cancel-btn-{{ preset.id }}" title="Cancel">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            
+                            <form method="POST" action="{% url 'delete_preset' preset.id %}" style="display: inline;" onsubmit="return confirm('Delete this preset value? This action cannot be undone.');" class="delete-form">
+                                {% csrf_token %}
+                                <button type="submit" class="action-btn delete-btn" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <h3>No Preset Values</h3>
+                    <p>Go back and add some preset values for this field to use in document generation.</p>
+                    <a href="javascript:history.back()" class="btn-outline">
+                        <i class="fas fa-arrow-left"></i>
+                        Go Back
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/edit_presets.js' %}"></script>
+{% endblock %}

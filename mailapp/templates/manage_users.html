@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Users · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="manage-wrapper">
+    <!-- Back Arrow -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-icon">
+            <i class="fas fa-users-cog"></i>
+        </div>
+        <div>
+            <h1>Manage Users</h1>
+            <p>Create users and manage template access permissions</p>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Tab Buttons -->
+    <div class="tab-bar">
+        <button class="tab-btn active" data-tab="templates">
+            <i class="fas fa-layer-group"></i> Templates
+        </button>
+        <button class="tab-btn" data-tab="create">
+            <i class="fas fa-user-plus"></i> Create User
+        </button>
+        <button class="tab-btn" data-tab="assign">
+            <i class="fas fa-file-import"></i> Assign Template
+        </button>
+        <button class="tab-btn" data-tab="users">
+            <i class="fas fa-users"></i> Users
+            {% if users %}<span style="background:rgba(126,107,86,0.1);border-radius:1rem;padding:0.1rem 0.5rem;margin-left:0.3rem;">{{ users|length }}</span>{% endif %}
+        </button>
+    </div>
+
+    <!-- TAB 1: Templates -->
+    <div id="tab-templates" class="tab-panel active">
+        <div class="card">
+            <div class="card-header-templates">
+                <div class="card-header-left">
+                    <i class="fas fa-layer-group"></i>
+                    <h2>Templates</h2>
+                    <small>Toggle to make template visible to all users</small>
+                </div>
+                <!-- Search Bar placed on right side -->
+                <div class="search-bar-wrapper">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input 
+                            type="text" 
+                            id="templateSearchInput" 
+                            placeholder="Search templates..."
+                            autocomplete="off"
+                        >
+                        <button class="clear-search-template" id="clearTemplateSearch" style="display: none;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            {% if my_templates %}
+                <table class="data-table" id="templatesTable">
+                    <thead>
+                        <tr>
+                            <th>Template</th>
+                            <th>Access</th>
+                            <th>Assigned Users</th>
+                        </tr>
+                    </thead>
+                    <tbody id="templatesTableBody">
+                        {% for t in my_templates %}
+                            <tr class="template-row" data-template-name="{{ t.name|lower }}">
+                                <td>
+                                    <i class="fas fa-file-word" style="color:#7E6B56;margin-right:0.5rem;"></i>
+                                    {{ t.name }}
+                                    {% if t.assigned_to_all %}
+                                        <span class="badge-all"><i class="fas fa-globe"></i> All Users</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="POST" class="toggle-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_assign_all">
+                                        <input type="hidden" name="template_id" value="{{ t.id }}">
+                                        <div class="toggle-wrap">
+                                            <label class="toggle-switch">
+                                                <input type="checkbox"
+                                                    class="toggle-checkbox"
+                                                    {% if t.assigned_to_all %}checked{% endif %}>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                            <span class="toggle-label {% if t.assigned_to_all %}on{% endif %}">
+                                                {% if t.assigned_to_all %}Public{% else %}Restricted{% endif %}
+                                            </span>
+                                        </div>
+                                    </form>
+                                </td>
+                                <td class="assigned-users-cell">
+                                    {% if t.assigned_to_all %}
+                                        <span class="all-users-badge">
+                                            <i class="fas fa-globe"></i> All Users ({{ users|length }})
+                                        </span>
+                                    {% else %}
+                                        {% if t.assigned_user_list %}
+                                            <div class="assigned-users-list">
+                                                {% for entry in t.assigned_user_list %}
+                                                    <span class="user-assigned-badge">
+                                                        <i class="fas fa-user-circle"></i> {{ entry.username }}
+                                                        <form method="POST" style="display:inline;" class="revoke-form" data-username="{{ entry.username }}">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="action" value="revoke_template">
+                                                            <input type="hidden" name="assignment_id" value="{{ entry.assignment_id }}">
+                                                            <input type="hidden" name="user_id" value="{{ entry.user_id }}">
+                                                            <input type="hidden" name="template_id" value="{{ t.id }}">
+                                                            <button type="submit" class="btn-revoke" title="Revoke access">
+                                                                <i class="fas fa-times"></i>
+                                                            </button>
+                                                        </form>
+                                                    </span>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <span class="no-users-badge">
+                                                <i class="fas fa-user-slash"></i> No users assigned
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div id="noTemplateResults" class="no-results-msg" style="display: none;">
+                    <i class="fas fa-search"></i>
+                    <p>No templates found matching "<span id="templateSearchQuery"></span>"</p>
+                </div>
+            {% else %}
+                <div class="empty-msg">
+                    <i class="fas fa-file-alt"></i>
+                    <p>No templates uploaded yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TAB 2: Create User -->
+    <div id="tab-create" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-user-plus"></i>
+                <h2>Create New User</h2>
+            </div>
+            <div class="card-body" style="max-width: 420px;">
+                <form method="POST" id="createUserForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_user">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" name="username" placeholder="Enter username" required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" name="password" placeholder="Enter password" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-user-plus"></i> Create User
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: Assign Template -->
+    <div id="tab-assign" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-file-import"></i>
+                <h2>Assign Template to User</h2>
+            </div>
+            <div class="card-body" style="max-width: 520px;">
+                {% if users and my_templates %}
+                    <form method="POST" id="assignTemplateForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="assign_template">
+                        <div class="form-group">
+                            <label>User</label>
+                            <select name="user_id" required>
+                                <option value="">Select user...</option>
+                                {% for u in users %}
+                                    <option value="{{ u.id }}">{{ u.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Template</label>
+                            <select name="template_id" required>
+                                <option value="">Select template...</option>
+                                {% for t in my_templates %}
+                                    <option value="{{ t.id }}">
+                                        {{ t.name }}{% if t.assigned_to_all %} (Public){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-submit">
+                            <i class="fas fa-plus"></i> Assign Template
+                        </button>
+                    </form>
+                {% elif not users %}
+                    <div class="empty-msg">
+                        <i class="fas fa-user-slash"></i>
+                        <p>No users yet. Create a user first.</p>
+                    </div>
+                {% elif not my_templates %}
+                    <div class="empty-msg">
+                        <i class="fas fa-file-alt"></i>
+                        <p>No templates yet. Upload a template first.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Users List -->
+    <div id="tab-users" class="tab-panel">
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-users"></i>
+                <h2>Users ({{ users|length }})</h2>
+            </div>
+            {% if users %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr>
+                                <td>
+                                    <span class="user-badge">
+                                        <i class="fas fa-user-circle"></i>
+                                        {{ u.username }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <form method="POST" class="delete-user-form" data-username="{{ u.username }}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_user">
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <button type="submit" class="btn-sm-red">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-msg">
+                    <i class="fas fa-users"></i>
+                    <p>No users created yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/manage_user.js' %}"></script>
+{% endblock %}

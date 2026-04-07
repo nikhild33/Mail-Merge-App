@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Upload Template · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<!-- Select2 CSS for elegant searchable dropdown -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="{% static 'mailapp/css/upload.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="upload-wrapper">
+    
+    <!-- Elegant back navigation - Fixed position -->
+    <a href="javascript:history.back()" class="back-arrow">
+        <i class="fas fa-arrow-left"></i>
+        <span>Back</span>
+    </a>
+
+    <!-- Main upload card -->
+    <div class="upload-container">
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-cloud-upload-alt"></i>
+                Upload Template
+            </h2>
+            <p class="subtitle">Upload a .docx file to create a new document template</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+
+            <!-- Template Name -->
+            <div class="form-group">
+                <label><i class="far fa-file-alt" style="margin-right: 0.3rem;"></i> Template Name <span class="required">*</span></label>
+                <input type="text" name="name" class="form-input" placeholder="e.g., Invoice Template, Welcome Letter" required autocomplete="off">
+            </div>
+
+            <!-- CATEGORY (Searchable + Typing Enabled) - Select2 -->
+            <div class="form-group">
+                <label><i class="fas fa-tag"></i> Category <span class="required">*</span></label>
+                <select name="category" id="categorySelect" required style="width: 100%;">
+                    <option value=""></option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.name }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="hint">Select existing category or type a new one</small>
+            </div>
+
+            <!-- Output Filename Prefix - NOW REQUIRED -->
+            <div class="form-group">
+                <label><i class="fas fa-file-signature"></i> Output Filename Prefix <span class="required">*</span></label>
+                <input type="text" name="output_prefix" class="form-input" 
+                       pattern="[\w\-]+"
+                       placeholder="e.g., invoice, letter, report"
+                       title="Letters, numbers, hyphens and underscores only"
+                       required>
+                <small class="hint">
+                    Generated files will be named <strong>&lt;prefix&gt;_1.docx</strong>,
+                    <strong>&lt;prefix&gt;_2.docx</strong> and so on.
+                </small>
+            </div>
+
+            <!-- File Upload -->
+            <div class="form-group">
+                <label><i class="fas fa-file-word"></i> Document File <span class="required">*</span></label>
+                <input type="file" name="file" class="form-input" accept=".docx" required>
+                <small class="hint">Only .docx files allowed · Max size: 10MB</small>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <i class="fas fa-upload"></i>
+                Upload Template
+            </button>
+        </form>
+    </div>
+
+    <!-- Helpful Tips Card -->
+    <div class="tips-section">
+        <h3 class="tips-title">
+            <i class="fas fa-lightbulb"></i>
+            Template Guidelines
+        </h3>
+        <ul class="tips-list">
+            {% verbatim %}
+            <li><i class="fas fa-check-circle"></i> Use placeholders like <code>{{ name }}</code>, <code>{{ email }}</code>, <code>{{ date }}</code></li>
+            {% endverbatim %}
+            <li><i class="fas fa-check-circle"></i> Save your document as <strong>.docx</strong> format</li>
+            <li><i class="fas fa-check-circle"></i> Organize templates with descriptive categories</li>
+            <li><i class="fas fa-check-circle"></i> Maximum file size: <strong>10MB</strong></li>
+            <li><i class="fas fa-check-circle"></i> Prefix supports letters, numbers, hyphens and underscores</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{% static 'mailapp/js/upload.js' %}"></script>
+{% endblock %}

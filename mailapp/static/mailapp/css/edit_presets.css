@@ -1,0 +1,530 @@
+/* ===== EDIT PRESETS - MINIMAL ELEGANT DESIGN ===== */
+    .edit-presets-wrapper {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Fixed Back navigation - matching previous pages */
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
+        color: #7E6B56;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+        margin-bottom: 0;
+    }
+
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-3px);
+    }
+
+    /* Main container with margin for fixed back arrow */
+    .edit-presets-container {
+        margin-left: 60px;
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    /* Header section */
+    .header-section {
+        padding: 1.8rem 2rem;
+        background: linear-gradient(135deg, rgba(126, 107, 86, 0.02) 0%, rgba(126, 107, 86, 0.04) 100%);
+        border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .header-icon {
+        width: 48px;
+        height: 48px;
+        background: rgba(126, 107, 86, 0.1);
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .header-icon i {
+        font-size: 1.5rem;
+        color: #7E6B56;
+    }
+
+    .header-title {
+        flex: 1;
+    }
+
+    .page-title {
+        font-size: 1.5rem;
+        font-weight: 550;
+        letter-spacing: -0.3px;
+        color: #2C2620;
+        margin-bottom: 0.25rem;
+    }
+
+    .page-subtitle {
+        color: #9C8B7A;
+        font-size: 0.85rem;
+    }
+
+    /* Messages */
+    .messages-container {
+        padding: 0 2rem;
+        margin-top: 1rem;
+    }
+
+    .alert {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        border-radius: 0.75rem;
+        font-size: 0.8rem;
+        margin-bottom: 0.75rem;
+        animation: slideInRight 0.3s ease;
+        position: relative;
+    }
+
+    .alert-success {
+        background: rgba(126, 107, 86, 0.1);
+        color: #5F4F3E;
+        border-left: 3px solid #7E6B56;
+    }
+
+    .alert-error {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+        border-left: 3px solid #c05a4a;
+    }
+
+    .alert-info {
+        background: rgba(126, 107, 86, 0.06);
+        color: #7E6B56;
+        border-left: 3px solid #9A8875;
+    }
+
+    .alert-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: inherit;
+        opacity: 0.6;
+        transition: opacity 0.2s;
+    }
+
+    .alert-close:hover {
+        opacity: 1;
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-15px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Presets list */
+    .presets-list {
+        padding: 1.5rem 2rem 2rem 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    /* Preset item */
+    .preset-item {
+        background: #FCFBF9;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        border-radius: 1rem;
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        transition: all 0.25s ease;
+    }
+
+    .preset-item:hover {
+        border-color: rgba(126, 107, 86, 0.2);
+        background: #FFFFFF;
+    }
+
+    .preset-value {
+        font-size: 0.9rem;
+        color: #2C2620;
+        flex: 1;
+        word-break: break-word;
+    }
+
+    /* Edit input */
+    .preset-edit-input {
+        flex: 1;
+        padding: 0.6rem 0.9rem;
+        background: #FFFFFF;
+        border: 1.2px solid #E7E2DB;
+        border-radius: 0.75rem;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem;
+        color: #2C2620;
+        transition: all 0.2s ease;
+        outline: none;
+        display: none;
+    }
+
+    .preset-edit-input:focus {
+        border-color: #7E6B56;
+        box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+    }
+
+    /* Actions */
+    .preset-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .action-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 0.6rem;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        font-size: 0.85rem;
+    }
+
+    .edit-btn {
+        background: rgba(126, 107, 86, 0.1);
+        color: #7E6B56;
+    }
+
+    .edit-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .save-btn {
+        background: rgba(126, 107, 86, 0.1);
+        color: #7E6B56;
+        display: none;
+    }
+
+    .save-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .cancel-btn {
+        background: rgba(192, 90, 74, 0.1);
+        color: #c05a4a;
+        display: none;
+    }
+
+    .cancel-btn:hover {
+        background: #c05a4a;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .delete-btn {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+    }
+
+    .delete-btn:hover {
+        background: #c05a4a;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .delete-form {
+        display: inline-block;
+    }
+
+    /* Edit mode styles */
+    .preset-item.edit-mode .preset-value {
+        display: none;
+    }
+
+    .preset-item.edit-mode .preset-edit-input {
+        display: block;
+    }
+
+    .preset-item.edit-mode .edit-btn {
+        display: none;
+    }
+
+    .preset-item.edit-mode .save-btn {
+        display: inline-flex;
+    }
+
+    .preset-item.edit-mode .cancel-btn {
+        display: inline-flex;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: #CBBAA8;
+        margin-bottom: 0.7rem;
+    }
+
+    .empty-state h3 {
+        font-size: 1.1rem;
+        font-weight: 550;
+        color: #2C2620;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+        color: #9C8B7A;
+        font-size: 0.85rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: transparent;
+        border: 1px solid #E1D9D2;
+        padding: 0.6rem 1.3rem;
+        border-radius: 2rem;
+        text-decoration: none;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #7E6B56;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline:hover {
+        background: #7E6B56;
+        border-color: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .edit-presets-container {
+            margin-left: 0;
+        }
+        .back-arrow {
+            position: fixed;
+            top: 80px;
+            left: 15px;
+            width: 38px;
+            height: 38px;
+        }
+    }
+
+    @media (max-width: 680px) {
+        .header-section {
+            padding: 1.3rem 1.2rem;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .messages-container {
+            padding: 0 1rem;
+        }
+        
+        .presets-list {
+            padding: 1rem 1rem 1.5rem 1rem;
+        }
+        
+        .preset-item {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .preset-edit-input {
+            width: 100%;
+        }
+        
+        .preset-actions {
+            justify-content: flex-end;
+            margin-top: 0.5rem;
+        }
+        
+        .page-title {
+            font-size: 1.3rem;
+        }
+    }
+
+    /* Loading state */
+    .action-btn.loading {
+        pointer-events: none;
+        opacity: 0.6;
+    }
+
+    /* Success animation for updates */
+    @keyframes updateFlash {
+        0%, 100% { background-color: #FCFBF9; }
+        50% { background-color: rgba(126, 107, 86, 0.15); }
+    }
+
+    .preset-item.updated {
+        animation: updateFlash 0.5s ease;
+    }
+
+    /* ===== EDIT PRESETS - OVERRIDES & ADDITIONAL STYLES ===== */
+
+/* Fixed Back navigation - matching previous pages */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid rgba(126, 107, 86, 0.15);
+    border-radius: 12px;
+    color: #7E6B56;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+    z-index: 1000;
+    margin-bottom: 0;
+}
+
+.back-arrow:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateX(-3px);
+}
+
+/* Adjust wrapper for fixed back button */
+.edit-presets-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 10px 20px 40px;
+    animation: fadeInUp 0.45s ease-out;
+}
+
+/* Add margin to container for back arrow */
+.edit-presets-container {
+    margin-left: 60px;
+    background: #FFFFFF;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(126, 107, 86, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .edit-presets-container {
+        margin-left: 0;
+    }
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 15px;
+        width: 38px;
+        height: 38px;
+    }
+}
+
+/* Add missing animation */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Fix empty state link */
+.empty-state .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+}
+
+/* Ensure proper button display states */
+.action-btn {
+    transition: all 0.2s ease;
+}
+
+.action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Fix for edit mode styles that might conflict */
+.preset-item.edit-mode .preset-value {
+    display: none;
+}
+
+.preset-item.edit-mode .preset-edit-input {
+    display: block;
+}
+
+.preset-item.edit-mode .edit-btn {
+    display: none;
+}
+
+.preset-item.edit-mode .save-btn {
+    display: inline-flex;
+}
+
+.preset-item.edit-mode .cancel-btn {
+    display: inline-flex;
+}
+
+/* Ensure proper input display */
+.preset-edit-input {
+    display: none;
+}

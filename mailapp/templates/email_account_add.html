@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Add Email Account · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/email_account_add.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ea-wrapper">
+
+    <!-- Back Arrow -->
+    <a href="{% url 'manage_email_accounts' %}" class="back-arrow" title="Back to accounts">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="page-header">
+        <div class="page-header-icon"><i class="fas fa-envelope-open"></i></div>
+        <div>
+            <h1>Add Email Account</h1>
+            <p>Configure an SMTP account for sending merged documents</p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        {% if errors %}
+            <div class="alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>Please fix the errors below before saving.</div>
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'email_account_add' %}" id="emailAccountForm">
+            {% csrf_token %}
+
+            <!-- Identity -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-id-card"></i>
+                    <h2>Identity</h2>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label>Account Name</label>
+                        <input type="text" name="name"
+                               value="{{ form.name|default:'' }}"
+                               placeholder="e.g. Company Gmail" required>
+                        {% if errors.name %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.name }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Provider</label>
+                            <select name="provider" id="providerSelect">
+                                <option value="gmail"   {% if form.provider == 'gmail' or not form.provider %}selected{% endif %}>Gmail</option>
+                                <option value="outlook" {% if form.provider == 'outlook' %}selected{% endif %}>Outlook / Hotmail</option>
+                                <option value="custom"  {% if form.provider == 'custom' %}selected{% endif %}>Custom SMTP</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Display Email</label>
+                            <input type="email" name="display_email"
+                                   value="{{ form.display_email|default:'' }}"
+                                   placeholder="your@gmail.com" required>
+                            <div class="hint">Default From address shown to recipients</div>
+                            {% if errors.display_email %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.display_email }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="is_active" id="isActive"
+                               {% if form.is_active != 'off' %}checked{% endif %}>
+                        <label for="isActive">Active — appears in sender picker</label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- SMTP -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-server"></i>
+                    <h2>SMTP Settings</h2>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label>SMTP Host</label>
+                        <input type="text" name="smtp_host" id="smtpHost"
+                               value="{{ form.smtp_host|default:'smtp.gmail.com' }}"
+                               placeholder="smtp.gmail.com" required>
+                        <div class="quick-badges" id="quickBadges">
+                            <span class="badge" data-host="smtp.gmail.com"       data-port="587">Gmail</span>
+                            <span class="badge" data-host="smtp-mail.outlook.com" data-port="587">Outlook</span>
+                            <span class="badge" data-host="smtp.office365.com"   data-port="587">Office 365</span>
+                            <span class="badge" data-host="smtp.sendgrid.net"    data-port="587">SendGrid</span>
+                        </div>
+                        {% if errors.smtp_host %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.smtp_host }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>SMTP Port</label>
+                            <input type="number" name="smtp_port" id="smtpPort"
+                                   value="{{ form.smtp_port|default:'587' }}"
+                                   min="1" max="65535" required>
+                            {% if errors.smtp_port %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.smtp_port }}</div>{% endif %}
+                        </div>
+                        <div class="form-group">
+                            <label>Encryption</label>
+                            <div class="checkbox-row" style="padding:10px 0 0;">
+                                <input type="checkbox" name="use_tls" id="useTls"
+                                       {% if form.use_tls != 'off' %}checked{% endif %}>
+                                <label for="useTls">Use TLS (recommended)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Username (SMTP login)</label>
+                        <input type="email" name="username"
+                               value="{{ form.username|default:'' }}"
+                               placeholder="your@gmail.com" required>
+                        <div class="hint">Usually your full Gmail address</div>
+                        {% if errors.username %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.username }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label>App Password</label>
+                        <input type="password" name="password"
+                               placeholder="16-character app password" required>
+                        <div class="hint">
+                            Generate from: Google Account → Security → 2-Step Verification ON → App Passwords
+                        </div>
+                        {% if errors.password %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.password }}</div>{% endif %}
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Save Account
+                </button>
+                <a href="{% url 'manage_email_accounts' %}" class="btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+
+        </form>
+
+        <!-- Tips -->
+        <div class="tips-box" style="margin-top:20px;">
+            <h4>Gmail Quick Reference</h4>
+            <ul>
+                <li><strong>SMTP Host:</strong> smtp.gmail.com</li>
+                <li><strong>Port:</strong> 587 with TLS checked</li>
+                <li><strong>Username:</strong> your full Gmail address</li>
+                <li><strong>App Password:</strong> 16-char password from Google Account → Security → App Passwords (2FA must be ON)</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/email_account_add.js' %}"></script>
+{% endblock %}

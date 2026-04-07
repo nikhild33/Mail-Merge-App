@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - TH & Co</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+{% load static %}
+<link rel="stylesheet" href="{% static 'mailapp/css/login.css' %}">
+<script src="{% static 'mailapp/js/login.js' %}" defer></script>
+
+</head>
+
+<body>
+
+<div class="login-wrapper">
+
+    <!-- ===== LEFT PANEL ===== -->
+    <div class="left-panel">
+        <img src="{% static 'mailapp/images/logo0.png' %}" class="left-logo" alt="TH & Co Logo">
+    </div>
+
+    <!-- ===== RIGHT PANEL ===== -->
+    <div class="right-panel">
+        <div class="card-inner">
+
+            <!-- ROLE TOGGLE -->
+            <div class="role-toggle">
+                <button type="button" class="role-btn" id="btnUser" onclick="window.setRole('user')">
+                    <!-- person icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    User
+                </button>
+                <button type="button" class="role-btn" id="btnAdmin" onclick="window.setRole('admin')">
+                    <!-- shield/admin icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                    Admin
+                </button>
+            </div>
+
+            <!-- TITLE -->
+            <h2 class="login-title" id="loginTitle">Welcome Back</h2>
+            <p class="login-subtitle">Please enter your credentials</p>
+
+            {% if error %}
+                <div class="error-box">{{ error }}</div>
+            {% endif %}
+
+            <!-- FORM — all backend tags preserved exactly -->
+            <form method="POST" id="loginForm">
+                {% csrf_token %}
+                <input type="hidden" name="role" id="roleInput" value="user">
+
+                <div class="field-group">
+                    <label>Username</label>
+                    {{ form.username }}
+                </div>
+
+                <div class="field-group">
+                    <label>Password</label>
+                    {{ form.password }}
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">Login</button>
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Pass Django variable to external JS
+    window.selectedRole = "{{ selected_role|default:'user' }}";
+</script>
+
+</body>
+</html>

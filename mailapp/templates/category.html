@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Multi Template Merge · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="{% static 'mailapp/css/category.css' %}">
+
+{% endblock %}
+
+{% block content %}
+<div class="multi-merge-wrapper">
+    <!-- Header -->
+    <div class="header-section">
+        <a href="javascript:history.back()" class="back-arrow" title="Go back">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        <h2 class="page-title">
+            <i class="fas fa-layer-group"></i>
+            Multi Template Merge
+        </h2>
+    </div>
+
+    <!-- Card -->
+    <div class="card">
+        <form method="GET" action="{% url 'multi_merge_templates' %}" id="categoryForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-tag" style="margin-right: 0.3rem;"></i>
+                    Select Category
+                </label>
+                <select name="category" id="categorySelect" class="searchable-select" required>
+                    <option value="" disabled selected>Choose a category...</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="primary-btn" id="submitBtn">
+                Continue <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="helper-note">
+            <i class="fas fa-info-circle"></i>
+            Select a category to continue merging templates
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{% static 'mailapp/js/category.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Fill Details · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/fill_details.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="details-wrapper">
+    <!-- Back Arrow -->
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Main Container -->
+    <div class="details-container">
+        <!-- Header -->
+        <div class="header-section">
+            <h2 class="page-title">
+                <i class="fas fa-file-signature"></i>
+                Fill Details
+            </h2>
+            <p class="page-subtitle">Complete the information below to generate your document</p>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" class="details-form" id="detailsForm" novalidate>
+            {% csrf_token %}
+
+            {% if template_ids %}
+                {% for id in template_ids %}
+                    <input type="hidden" name="template_ids" value="{{ id }}">
+                {% endfor %}
+            {% endif %}
+
+            <div class="form-fields-grid">
+                {% for field in fields %}
+                <div class="form-group {% if forloop.last and forloop.counter|divisibleby:2 %}full-width{% endif %}">
+                    <label class="form-label">
+                        <i class="fas fa-circle"></i>
+                        {{ field.name }}
+                    </label>
+
+                    {% with field_name=field.name|lower %}
+                    
+                        {% if field.presets %}
+                            <!-- Combobox with dropdown -->
+                            <div class="combobox-wrapper" data-field="{{ field.name }}">
+                                <input type="text" name="{{ field.name }}" class="form-input combobox-input" 
+                                       placeholder="Type or select {{ field.name|lower }}" 
+                                       id="{{ field.name }}_input"
+                                       autocomplete="off"
+                                       data-presets="{{ field.presets|join:',' }}">
+                                <div class="combobox-arrow">
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                            </div>
+
+                        {% elif "date" in field_name %}
+                            <input type="date" name="{{ field.name }}" class="form-input" required>
+
+                        {% elif "email" in field_name %}
+                            <input type="email" name="{{ field.name }}" class="form-input" 
+                                   placeholder="Enter email address" 
+                                   pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                                   title="Please enter a valid email address"
+                                   required>
+
+                        {% elif "phone" in field_name or "mobile" in field_name %}
+                            <input type="tel" name="{{ field.name }}" class="form-input" 
+                                   pattern="[0-9]{10}" 
+                                   maxlength="10"
+                                   placeholder="Enter 10-digit mobile number" 
+                                   title="Please enter a valid 10-digit phone number"
+                                   required>
+
+                        {% elif "amount" in field_name or "number" in field_name %}
+                            <input type="number" name="{{ field.name }}" class="form-input" 
+                                   placeholder="Enter number" 
+                                   step="any"
+                                   required>
+
+                        {% elif "url" in field_name or "website" in field_name %}
+                            <input type="url" name="{{ field.name }}" class="form-input" 
+                                   placeholder="https://example.com" 
+                                   pattern="https?://.+"
+                                   title="Please enter a valid URL starting with http:// or https://"
+                                   required>
+
+                        {% else %}
+                            <input type="text" name="{{ field.name }}" class="form-input" 
+                                   placeholder="Enter {{ field.name|lower }}" 
+                                   required>
+                        {% endif %}
+
+                    {% endwith %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Form Actions -->
+            <button type="submit" name="generate" class="submit-btn" id="submitBtn">
+                <i class="fas fa-file-export"></i>
+                <span>Generate Document</span>
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/fill_details.js' %}"></script>
+{% endblock %}

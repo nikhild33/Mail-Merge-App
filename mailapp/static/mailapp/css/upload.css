@@ -1,0 +1,365 @@
+/* ===== UPLOAD PAGE - MINIMAL ELEGANT DESIGN ===== */
+.upload-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 10px 20px 40px;
+    position: relative;
+    animation: fadeInUp 0.45s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Fixed Back navigation - matching previous pages */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid rgba(126, 107, 86, 0.15);
+    border-radius: 12px;
+    color: #7E6B56;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+    z-index: 1000;
+}
+
+.back-arrow:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateX(-3px);
+}
+
+.back-arrow span {
+    display: none;
+}
+
+/* Main upload card with margin for fixed back arrow */
+.upload-container {
+    margin-left: 60px;
+    background: #FFFFFF;
+    border-radius: 1.75rem;
+    padding: 2rem 2.2rem 2.4rem;
+    border: 1px solid rgba(126, 107, 86, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    transition: box-shadow 0.25s ease;
+}
+
+.upload-container:hover {
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.06);
+}
+
+/* Header section */
+.header-section {
+    text-align: left;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(126, 107, 86, 0.1);
+    padding-bottom: 1.2rem;
+}
+
+.page-title {
+    font-size: 1.7rem;
+    font-weight: 550;
+    letter-spacing: -0.3px;
+    color: #2C2620;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.4rem;
+}
+
+.page-title i {
+    color: #7E6B56;
+    font-size: 1.6rem;
+}
+
+.subtitle {
+    color: #9C8B7A;
+    font-size: 0.85rem;
+    margin-left: 2.3rem;
+}
+
+/* Form styling - clean and spacious */
+.form-group {
+    margin-bottom: 1.6rem;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #7E6B56;
+    margin-bottom: 0.5rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: #FCFBF9;
+    border: 1.2px solid #E7E2DB;
+    border-radius: 1rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    color: #2C2620;
+    transition: all 0.2s ease;
+    outline: none;
+}
+
+.form-input:focus {
+    border-color: #7E6B56;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+}
+
+.form-input::placeholder {
+    color: #C7BCAE;
+    font-weight: 400;
+}
+
+/* Select2 customization (category dropdown) */
+.select2-container--default .select2-selection--single {
+    background: #FCFBF9;
+    border: 1.2px solid #E7E2DB;
+    border-radius: 1rem;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.select2-container--default.select2-container--open .select2-selection--single {
+    border-color: #7E6B56;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #2C2620;
+    font-size: 0.9rem;
+    line-height: 46px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 46px;
+    right: 12px;
+}
+
+.select2-dropdown {
+    border: 1px solid #E7E2DB;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+    background-color: rgba(126, 107, 86, 0.12);
+    color: #7E6B56;
+}
+
+/* Hint text */
+.hint {
+    display: block;
+    font-size: 0.7rem;
+    color: #BCAB9A;
+    margin-top: 0.5rem;
+}
+
+.hint strong {
+    color: #7E6B56;
+    font-weight: 500;
+}
+
+/* Submit button - elegant primary */
+.submit-btn {
+    width: 100%;
+    background: #7E6B56;
+    border: none;
+    border-radius: 2rem;
+    padding: 0.9rem 1rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 550;
+    font-size: 0.9rem;
+    color: white;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    margin-top: 0.8rem;
+}
+
+.submit-btn i {
+    font-size: 1rem;
+    transition: transform 0.2s;
+}
+
+.submit-btn:hover {
+    background: #6A5844;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -8px rgba(126, 107, 86, 0.35);
+}
+
+.submit-btn:hover i {
+    transform: translateY(-1px);
+}
+
+.submit-btn:active {
+    transform: translateY(1px);
+}
+
+.submit-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Tips section - minimalist card with margin */
+.tips-section {
+    margin-left: 60px;
+    margin-top: 1.8rem;
+    background: rgba(246, 245, 242, 0.6);
+    border-radius: 1.25rem;
+    padding: 1.3rem 1.8rem;
+    border: 1px solid rgba(126, 107, 86, 0.08);
+    backdrop-filter: blur(2px);
+}
+
+.tips-title {
+    font-size: 0.9rem;
+    font-weight: 550;
+    color: #7E6B56;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+
+.tips-title i {
+    font-size: 1rem;
+}
+
+.tips-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.5rem;
+}
+
+.tips-list li {
+    font-size: 0.8rem;
+    color: #5F5344;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tips-list li i {
+    color: #7E6B56;
+    font-size: 0.7rem;
+}
+
+.tips-list code {
+    background: #EFEBE6;
+    padding: 0.2rem 0.4rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-family: monospace;
+    color: #7E6B56;
+}
+
+/* Required field indicator */
+.required {
+    color: #c05a4a;
+    font-size: 0.8rem;
+    margin-left: 0.25rem;
+}
+
+/* file input custom styling */
+input[type="file"] {
+    padding: 0.7rem 0.8rem;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button {
+    background: #EFEBE6;
+    border: none;
+    border-radius: 2rem;
+    padding: 0.4rem 1rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #7E6B56;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-right: 1rem;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: #E1D9D2;
+}
+
+/* pattern input hint styling */
+input[pattern] + .hint {
+    font-size: 0.65rem;
+}
+
+/* Loading state for button */
+.submit-btn.loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .upload-container {
+        margin-left: 0;
+    }
+    .tips-section {
+        margin-left: 0;
+    }
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 15px;
+        width: 38px;
+        height: 38px;
+    }
+}
+
+@media (max-width: 680px) {
+    .upload-container {
+        padding: 1.5rem 1.2rem;
+    }
+    .page-title {
+        font-size: 1.4rem;
+    }
+    .subtitle {
+        margin-left: 0;
+    }
+    .tips-list {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .tips-section {
+        padding: 1rem 1.2rem;
+    }
+}

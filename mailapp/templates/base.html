@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>{% block title %}Docu-Weave · Document Merge Suite{% endblock %}</title>
+    
+    <!-- Preconnect for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Bootstrap Icons CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts: Inter + Space Grotesk for modern elegance -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Base Styles -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'mailapp/css/base.css' %}">
+    
+    <!-- Additional page-specific CSS block -->
+    {% block extra_css %}{% endblock %}
+    
+    <!-- External JavaScript -->
+    <script src="{% static 'mailapp/js/base.js' %}" defer></script>
+</head>
+<body>
+
+    <!-- Navigation Bar - Minimal & Elegant -->
+    <nav class="top-navbar">
+        <div class="brand">
+            <i class="bi bi-envelope-paper-heart"></i>
+            Docu-Weave
+        </div>
+        <div class="nav-links">
+            <a href="/">
+                <i class="bi bi-house-door"></i> Home
+            </a>
+            <a href="/existing/">
+                <i class="bi bi-folder"></i> Templates
+            </a>
+            <a href="{% url 'email_history' %}">
+                <i class="bi bi-envelope-check"></i> Emails
+            </a>
+            {% if request.user.is_staff %}
+                <a href="/upload/">
+                    <i class="bi bi-cloud-upload"></i> Upload
+                </a>
+                <a href="/overview/">
+                    <i class="bi bi-bar-chart-steps"></i> Overview
+                </a>
+                <a href="{% url 'manage_users' %}">
+                    <i class="bi bi-people"></i> Users
+                </a>
+                <a href="{% url 'manage_email_accounts' %}">
+                    <i class="fas fa-at"></i> Accounts
+                </a>
+            {% endif %}
+            
+            <!-- User Profile with Icon -->
+            <span class="user-profile">
+                <i class="bi bi-person-circle"></i>
+                <span class="username">{{ request.user.username }}</span>
+                {% if request.user.is_staff %}
+                    <span class="role-badge-nav">Admin</span>
+                {% endif %}
+            </span>
+            
+            <!-- Logout Button with confirmation -->
+            <form method="post" action="{% url 'logout' %}"
+                  class="logout-form"
+                  id="logoutForm"
+                  onsubmit="return window.handleLogout(event);">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">
+                    <i class="bi bi-box-arrow-right"></i> Sign out
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <!-- Main Content Area - dynamic block -->
+    <main class="main-content">
+        {% block content %}
+        <!-- Page-specific content will be injected here -->
+        {% endblock %}
+    </main>
+
+    <!-- Footer - consistent brand closure -->
+    <footer class="footer">
+        <div class="copyright">
+            <p>&copy; 2026 Docu-Weave. All rights reserved. Designed with intention.</p>
+        </div>
+    </footer>
+
+    <!-- Additional JS block for child templates -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
