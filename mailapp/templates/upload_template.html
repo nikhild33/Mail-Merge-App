@@ -8,79 +8,238 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="{% static 'mailapp/css/upload.css' %}">
 <style>
-    /* Override back button to match previous pages - Fixed position */
-    .back-arrow {
-        position: fixed;
-        top: 80px;
-        left: 30px;
-        width: 44px;
-        height: 44px;
+    /* ---- Connected Templates Section ---- */
+    .group-section {
+        margin-top: 2rem;
+        border: 1.5px dashed rgba(126, 107, 86, 0.3);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .group-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.4rem;
+        background: rgba(126, 107, 86, 0.05);
+        cursor: pointer;
+        user-select: none;
+        gap: 10px;
+    }
+
+    .group-toggle:hover {
+        background: rgba(126, 107, 86, 0.1);
+    }
+
+    .group-toggle-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #7E6B56;
+    }
+
+    .group-toggle-label i {
+        font-size: 15px;
+    }
+
+    .group-badge {
+        font-size: 10px;
+        background: rgba(126,107,86,0.12);
+        color: #7E6B56;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+    }
+
+    .group-toggle-arrow {
+        color: #7E6B56;
+        font-size: 13px;
+        transition: transform 0.25s;
+    }
+
+    .group-toggle-arrow.open {
+        transform: rotate(180deg);
+    }
+
+    .group-body {
+        display: none;
+        padding: 1.4rem;
+        border-top: 1.5px dashed rgba(126, 107, 86, 0.2);
+        background: #fff;
+    }
+
+    .group-body.open {
+        display: block;
+    }
+
+    .group-hint {
+        font-size: 12px;
+        color: #9E8C7C;
+        margin-bottom: 1.2rem;
+        line-height: 1.6;
+    }
+
+    .group-option-row {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 1rem;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .group-option {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .group-option label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #7E6B56;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .group-input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1.5px solid rgba(126,107,86,0.25);
+        border-radius: 10px;
+        font-size: 13px;
+        color: #3B2F24;
+        background: #FDFAF7;
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .group-input:focus {
+        border-color: #7E6B56;
+    }
+
+    .group-select {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1.5px solid rgba(126,107,86,0.25);
+        border-radius: 10px;
+        font-size: 13px;
+        color: #3B2F24;
+        background: #FDFAF7;
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+        cursor: pointer;
+    }
+
+    .group-select:focus {
+        border-color: #7E6B56;
+    }
+
+    .existing-groups-list {
+        margin-top: 1.2rem;
+    }
+
+    .existing-groups-title {
+        font-size: 11px;
+        font-weight: 600;
+        color: #9E8C7C;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .group-chip {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        background: white;
-        border: 1px solid rgba(126, 107, 86, 0.15);
-        border-radius: 12px;
+        gap: 6px;
+        background: rgba(126,107,86,0.08);
+        border: 1px solid rgba(126,107,86,0.2);
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 12px;
+        color: #5F5344;
+        margin: 3px 4px 3px 0;
+    }
+
+    .group-chip i {
+        font-size: 10px;
         color: #7E6B56;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-        z-index: 1000;
     }
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-3px);
+
+    .group-chip-full {
+        opacity: 0.45;
+        cursor: not-allowed !important;
+        background: rgba(192,90,74,0.06) !important;
+        border-color: rgba(192,90,74,0.2) !important;
+        color: #c05a4a !important;
     }
-    .back-arrow span {
-        display: none;
+    .group-chip-full i { color: #c05a4a !important; }
+
+    .group-order-hint {
+        font-size: 11px;
+        color: #9E8C7C;
+        margin-top: 5px;
     }
-    
-    /* Adjust wrapper for fixed back button */
-    .upload-wrapper {
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 10px 20px 40px;
-        position: relative;
-        animation: fadeInUp 0.45s ease-out;
-    }
-    
-    /* Add margin to upload container for back arrow */
-    .upload-container {
-        margin-left: 60px;
-        background: #FFFFFF;
-        border-radius: 1.75rem;
-        padding: 2rem 2.2rem 2.4rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-        transition: box-shadow 0.25s ease;
+
+    /* Select2 customization for group name */
+    .group-select2-container {
+        width: 100% !important;
     }
     
-    /* Adjust tips section margin */
-    .tips-section {
-        margin-left: 60px;
-        margin-top: 1.8rem;
-        background: rgba(246, 245, 242, 0.6);
-        border-radius: 1.25rem;
-        padding: 1.3rem 1.8rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        backdrop-filter: blur(2px);
+    .group-select2-container .select2-selection--single {
+        height: 44px;
+        background: #FDFAF7;
+        border: 1.5px solid rgba(126,107,86,0.25);
+        border-radius: 10px;
+        transition: all 0.2s ease;
     }
     
-    @media (max-width: 768px) {
-        .upload-container {
-            margin-left: 0;
-        }
-        .tips-section {
-            margin-left: 0;
-        }
-        .back-arrow {
-            position: fixed;
-            top: 80px;
-            left: 15px;
-            width: 38px;
-            height: 38px;
-        }
+    .group-select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: 42px;
+        font-size: 13px;
+        color: #3B2F24;
+        padding-left: 14px;
+    }
+    
+    .group-select2-container .select2-selection--single .select2-selection__placeholder {
+        color: #CBBAA8;
+    }
+    
+    .group-select2-container .select2-selection--single .select2-selection__arrow {
+        height: 42px;
+        right: 10px;
+    }
+    
+    .group-select2-container.select2-container--open .select2-selection--single {
+        border-color: #7E6B56;
+        box-shadow: 0 0 0 3px rgba(126,107,86,0.1);
+    }
+    
+    .group-select2-dropdown {
+        border: 1px solid rgba(126,107,86,0.2);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .group-select2-dropdown .select2-results__option {
+        padding: 8px 14px;
+        font-size: 13px;
+        color: #3B2F24;
+    }
+    
+    .group-select2-dropdown .select2-results__option--highlighted {
+        background-color: rgba(126,107,86,0.08);
+        color: #7E6B56;
+    }
+    
+    .group-select2-dropdown .select2-results__option[aria-selected="true"] {
+        background-color: rgba(126,107,86,0.1);
+        color: #7E6B56;
     }
 </style>
 {% endblock %}
@@ -113,7 +272,7 @@
                 <input type="text" name="name" class="form-input" placeholder="e.g., Invoice Template, Welcome Letter" required autocomplete="off">
             </div>
 
-            <!-- CATEGORY (Searchable + Typing Enabled) - Select2 -->
+            <!-- CATEGORY -->
             <div class="form-group">
                 <label><i class="fas fa-tag"></i> Category <span class="required">*</span></label>
                 <select name="category" id="categorySelect" required style="width: 100%;">
@@ -125,7 +284,7 @@
                 <small class="hint">Select existing category or type a new one</small>
             </div>
 
-            <!-- Output Filename Prefix - NOW REQUIRED -->
+            <!-- Output Filename Prefix -->
             <div class="form-group">
                 <label><i class="fas fa-file-signature"></i> Output Filename Prefix <span class="required">*</span></label>
                 <input type="text" name="output_prefix" class="form-input" 
@@ -146,7 +305,89 @@
                 <small class="hint">Only .docx files allowed · Max size: 10MB</small>
             </div>
 
-            <button type="submit" class="submit-btn" id="submitBtn">
+            <!-- ============================================================ -->
+            <!-- CONNECTED TEMPLATES GROUP SECTION (admin only)               -->
+            <!-- ============================================================ -->
+            {% if request.user.is_staff %}
+            <div class="group-section">
+                <div class="group-toggle" id="groupToggle">
+                    <span class="group-toggle-label">
+                        <i class="fas fa-link"></i>
+                        Connect to a Template Group
+                    </span>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <span class="group-badge">Optional</span>
+                        <i class="fas fa-chevron-down group-toggle-arrow" id="groupArrow"></i>
+                    </div>
+                </div>
+
+                <div class="group-body" id="groupBody">
+                   
+
+                    <div class="group-option-row">
+                        <!-- Group Name with Select2 Dropdown -->
+                        <div class="group-option">
+                            <label><i class="fas fa-folder-open"></i> Group Name</label>
+                            <select name="group_name" id="groupNameSelect" style="width: 100%;"
+                                    data-groups="{{ existing_groups|length }}">
+                                <option value="">-- Create new group --</option>
+                                {% for g in existing_groups %}
+                                    <option value="{{ g.name }}"
+                                        {% if g.is_full %}disabled{% endif %}
+                                        data-taken="{{ g.taken_steps|join:',' }}"
+                                        data-full="{{ g.is_full|yesno:'true,false' }}">
+                                        {{ g.name }}
+                                        ({{ g.members.count }}/{{ max_group_steps }} steps{% if g.is_full %} — FULL{% endif %})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <p class="group-order-hint">
+                                <i class="fas fa-lightbulb"></i>
+                                Select an existing group or type a new name to create one.
+                                Groups are limited to {{ max_group_steps }} steps maximum.
+                            </p>
+                        </div>
+
+                        <!-- Step Order -->
+                        <div class="group-option" style="max-width:160px;">
+                            <label><i class="fas fa-sort-numeric-up"></i> Step Order</label>
+                            <select name="group_order" class="group-select" id="groupOrderSelect">
+                                <option value="1">Step 1 (First)</option>
+                                <option value="2">Step 2</option>
+                                <option value="3">Step 3 (Last)</option>
+                            </select>
+                            <p class="group-order-hint" id="stepHint">Position in the group sequence</p>
+                        </div>
+                    </div>
+
+                    {% if existing_groups %}
+                    <div class="existing-groups-list">
+                        <div class="existing-groups-title">
+                            <i class="fas fa-layer-group"></i> Existing Groups
+                        </div>
+                        {% for g in existing_groups %}
+                            <span class="group-chip {% if g.is_full %}group-chip-full{% endif %}"
+                                  title="{% if g.is_full %}This group is full ({{ max_group_steps }}/{{ max_group_steps }} steps){% else %}Click to use this group{% endif %}"
+                                  {% if not g.is_full %}onclick="$('#groupNameSelect').val('{{ g.name }}').trigger('change');"
+                                  style="cursor:pointer;"{% else %}style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+                                <i class="fas fa-{% if g.is_full %}lock{% else %}link{% endif %}"></i>
+                                {{ g.name }}
+                                <span style="color:#CBBAA8;font-size:10px;">
+                                    ({{ g.members.count }}/{{ max_group_steps }}
+                                    {% if g.is_full %} — Full{% else %}
+                                        — Free: Step{{ g.available_steps|length|pluralize }} {{ g.available_steps|join:", " }}
+                                    {% endif %})
+                                </span>
+                            </span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            <!-- ============================================================ -->
+
+            <button type="submit" class="submit-btn" id="submitBtn" style="margin-top:1.5rem;">
                 <i class="fas fa-upload"></i>
                 Upload Template
             </button>
@@ -167,13 +408,98 @@
             <li><i class="fas fa-check-circle"></i> Organize templates with descriptive categories</li>
             <li><i class="fas fa-check-circle"></i> Maximum file size: <strong>10MB</strong></li>
             <li><i class="fas fa-check-circle"></i> Prefix supports letters, numbers, hyphens and underscores</li>
+            <li><i class="fas fa-check-circle"></i> Use <strong>Connect to Group</strong> to link related templates in sequence</li>
         </ul>
     </div>
 </div>
+
+<script>
+    // Toggle connected templates section
+    const groupToggle = document.getElementById('groupToggle');
+    const groupBody = document.getElementById('groupBody');
+    const groupArrow = document.getElementById('groupArrow');
+
+    if (groupToggle) {
+        groupToggle.addEventListener('click', function () {
+            groupBody.classList.toggle('open');
+            groupArrow.classList.toggle('open');
+        });
+    }
+</script>
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="{% static 'mailapp/js/upload.js' %}"></script>
+<script>
+    $(document).ready(function() {
+        // Initialize Select2 for Group Name field (searchable dropdown)
+        $('#groupNameSelect').select2({
+            placeholder: "Select or type a new group name...",
+            allowClear: true,
+            tags: true,  // Allows creating new groups by typing
+            width: '100%',
+            dropdownCssClass: 'group-select2-dropdown',
+            containerCssClass: 'group-select2-container',
+            language: {
+                noResults: function() {
+                    return "Type a new group name...";
+                }
+            }
+        });
+        
+        // Handle custom new group creation - ensure the value is properly captured
+        $('#groupNameSelect').on('select2:select', function(e) {
+            console.log('Group selected:', e.params.data.text);
+        });
+
+        // For new tags (custom entries)
+        $('#groupNameSelect').on('select2:selecting', function(e) {
+            return true;
+        });
+
+        // ── When a group is chosen, disable already-taken step options ──
+        function updateStepOptions() {
+            var selected = $('#groupNameSelect').find('option:selected');
+            var takenRaw = selected.data('taken') || '';
+            var isFull   = selected.data('full') === true || selected.data('full') === 'true';
+            var taken    = takenRaw ? takenRaw.toString().split(',').map(Number) : [];
+
+            var $orderSelect = $('#groupOrderSelect');
+            var $hint        = $('#stepHint');
+
+            $orderSelect.find('option').each(function() {
+                var val = parseInt($(this).val());
+                $(this).prop('disabled', taken.indexOf(val) !== -1);
+                $(this).text($(this).text().replace(' (taken)', ''));
+                if (taken.indexOf(val) !== -1) {
+                    $(this).text($(this).text() + ' (taken)');
+                }
+            });
+
+            // Auto-select first available step
+            var firstAvailable = $orderSelect.find('option:not(:disabled)').first();
+            if (firstAvailable.length) {
+                $orderSelect.val(firstAvailable.val());
+            }
+
+            if (isFull) {
+                $hint.html('<span style="color:#c05a4a;"><i class="fas fa-exclamation-circle"></i> This group is full — all 3 steps are taken.</span>');
+                $orderSelect.prop('disabled', true);
+            } else if (taken.length > 0) {
+                var freeSteps = [1,2,3].filter(s => taken.indexOf(s) === -1);
+                $hint.html('<i class="fas fa-info-circle"></i> Available steps: ' + freeSteps.join(', '));
+                $orderSelect.prop('disabled', false);
+            } else {
+                $hint.html('<i class="fas fa-info-circle"></i> Position in the group sequence');
+                $orderSelect.prop('disabled', false);
+            }
+        }
+
+        $('#groupNameSelect').on('change', updateStepOptions);
+        // Run once on load in case a group is pre-selected
+        updateStepOptions();
+    });
+</script>
 {% endblock %}

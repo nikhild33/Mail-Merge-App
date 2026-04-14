@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const noResults = document.createElement('div');
                     noResults.id = 'noResults';
                     noResults.className = 'no-results';
-                    noResults.innerHTML = '<i class="fas fa-search"></i><p>No templates match "' + searchTerm + '"</p>';
+                    noResults.innerHTML = '<i class="fas fa-search"></i><p>No templates match "' + escapeHtml(searchTerm) + '"</p>';
                     templatesList.appendChild(noResults);
                 }
             } else {
@@ -124,6 +124,23 @@ document.addEventListener('DOMContentLoaded', function() {
             if (totalCountSpan) {
                 totalCountSpan.textContent = visibleCount + ' template' + (visibleCount !== 1 ? 's' : '');
             }
+            
+            // Reset select all when search results change
+            if (selectAll) {
+                selectAll.checked = false;
+                selectAll.indeterminate = false;
+            }
+        });
+    }
+    
+    // Escape HTML helper
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
         });
     }
 
@@ -133,7 +150,28 @@ document.addEventListener('DOMContentLoaded', function() {
             const checked = document.querySelectorAll('.template-checkbox:checked');
             if (checked.length === 0) {
                 e.preventDefault();
-                alert('Please select at least one template to load fields.');
+                // Show tooltip instead of alert for better UX
+                const bottomBar = document.querySelector('.bottom-bar');
+                if (bottomBar) {
+                    const existingTooltip = document.querySelector('.error-tooltip');
+                    if (existingTooltip) existingTooltip.remove();
+                    
+                    const errorMsg = document.createElement('div');
+                    errorMsg.className = 'error-tooltip';
+                    errorMsg.textContent = 'Please select at least one template';
+                    bottomBar.style.position = 'relative';
+                    bottomBar.appendChild(errorMsg);
+                    setTimeout(() => errorMsg.remove(), 2000);
+                } else {
+                    alert('Please select at least one template to load fields.');
+                }
+            } else {
+                // Show loading state
+                if (submitBtn) {
+                    submitBtn.classList.add('loading');
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Loading...';
+                    submitBtn.disabled = true;
+                }
             }
         });
     }
@@ -150,6 +188,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+    });
+    
+    // Reset button when user navigates back (bfcache restores loading state)
+    window.addEventListener('pageshow', function(e) {
+        const btn = document.getElementById('submitBtn');
+        if (btn) {
+            btn.classList.remove('loading');
+            btn.disabled = false;
+            btn.innerHTML = '<span>Load Fields</span><i class="fas fa-arrow-right"></i>';
+        }
     });
 
     // Initialize on page load

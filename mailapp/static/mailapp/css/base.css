@@ -129,6 +129,19 @@
             transform: translateY(-1px);
         }
 
+        /* ── Active page indicator ── */
+        .nav-links a.nav-active {
+            color: var(--primary);
+            font-weight: 560;
+            background: transparent;
+            border-bottom: 2px solid rgba(126, 107, 86, 0.50);
+        }
+
+        .nav-links a.nav-active:hover {
+            transform: none;
+            background: transparent;
+        }
+
         /* logout button as part of nav links */
         .logout-form {
             display: inline-flex;

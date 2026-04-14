@@ -2,6 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('detailsForm');
+    const submitBtn = document.getElementById('submitBtn');
     
     // ===== COMBOBOX FUNCTIONALITY =====
     const comboboxWrappers = document.querySelectorAll('.combobox-wrapper');
@@ -126,6 +127,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     input.value = this.dataset.value;
                     dropdown.remove();
                     input.focus();
+                    // Trigger validation
+                    validateInput(input);
                 });
                 
                 dropdown.appendChild(item);
@@ -218,41 +221,95 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     
-    // ===== FORM VALIDATION =====
+    // ===== FORM VALIDATION FUNCTIONS =====
     
+    function validateInput(input) {
+        const isValid = input.checkValidity();
+        const value = input.value.trim();
+        
+        if (input.hasAttribute('required') && !value) {
+            input.classList.add('error');
+            showErrorMessage(input, 'This field is required');
+            return false;
+        } else if (input.type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+            input.classList.add('error');
+            showErrorMessage(input, 'Please enter a valid email address');
+            return false;
+        } else if (input.type === 'tel' && value && !/^\d{10}$/.test(value)) {
+            input.classList.add('error');
+            showErrorMessage(input, 'Please enter a valid 10-digit phone number');
+            return false;
+        } else if (input.type === 'url' && value && !/^https?:\/\/.+/.test(value)) {
+            input.classList.add('error');
+            showErrorMessage(input, 'Please enter a valid URL (http:// or https://)');
+            return false;
+        } else if (input.type === 'number' && value && isNaN(value)) {
+            input.classList.add('error');
+            showErrorMessage(input, 'Please enter a valid number');
+            return false;
+        } else if (input.pattern && value && !new RegExp(input.pattern).test(value)) {
+            input.classList.add('error');
+            showErrorMessage(input, input.title || 'Invalid format');
+            return false;
+        } else {
+            input.classList.remove('error');
+            removeErrorMessage(input);
+            return true;
+        }
+    }
+    
+    function showErrorMessage(input, message) {
+        removeErrorMessage(input);
+        const errorSpan = document.createElement('span');
+        errorSpan.className = 'error-message';
+        errorSpan.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+        input.parentElement.appendChild(errorSpan);
+    }
+    
+    function removeErrorMessage(input) {
+        const parent = input.parentElement;
+        const existingError = parent.querySelector('.error-message');
+        if (existingError) existingError.remove();
+    }
+    
+    // Real-time validation for all inputs
     if (form) {
-        form.addEventListener('submit', function(e) {
-            const requiredFields = this.querySelectorAll('[required]');
-            let isValid = true;
-            let firstInvalid = null;
-            
-            requiredFields.forEach(field => {
-                if (!field.value.trim()) {
-                    isValid = false;
-                    field.classList.add('error');
-                    if (!firstInvalid) firstInvalid = field;
-                } else {
-                    field.classList.remove('error');
+        const allInputs = form.querySelectorAll('input:not([type="hidden"])');
+        allInputs.forEach(input => {
+            input.addEventListener('blur', () => validateInput(input));
+            input.addEventListener('input', () => {
+                if (input.classList.contains('error')) {
+                    validateInput(input);
                 }
             });
+        });
+        
+        // Form submission validation
+        form.addEventListener('submit', function(e) {
+            let isValid = true;
+            const requiredInputs = form.querySelectorAll('input[required]');
             
-            // Validate phone pattern if present
-            const phoneFields = this.querySelectorAll('input[type="tel"]');
-            phoneFields.forEach(field => {
-                if (field.value && !field.value.match(/^[0-9]{10}$/)) {
+            requiredInputs.forEach(input => {
+                if (!validateInput(input)) {
                     isValid = false;
-                    field.classList.add('error');
-                    if (!firstInvalid) firstInvalid = field;
-                    alert('Please enter a valid 10-digit phone number');
                 }
             });
             
             if (!isValid) {
                 e.preventDefault();
-                if (firstInvalid) {
-                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    firstInvalid.focus();
+                // Scroll to first error
+                const firstError = form.querySelector('.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
+                return false;
+            }
+            
+            // Show loading state
+            if (submitBtn) {
+                submitBtn.classList.add('loading');
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
+                submitBtn.disabled = true;
             }
         });
     }
@@ -266,4 +323,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
     });
+    
+    // Auto-focus first input on page load
+    if (form) {
+        const firstInput = form.querySelector('input:not([type="hidden"])');
+        if (firstInput) {
+            firstInput.focus();
+        }
+    }
 });

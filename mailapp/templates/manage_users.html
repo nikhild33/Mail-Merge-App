@@ -5,77 +5,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
-<style>
-    /* Override back button to match previous pages - Fixed position */
-    .back-arrow {
-        position: fixed;
-        top: 80px;
-        left: 30px;
-        width: 44px;
-        height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        border: 1px solid rgba(126, 107, 86, 0.15);
-        border-radius: 12px;
-        color: #7E6B56;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-        z-index: 1000;
-        margin-bottom: 0;
-    }
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-3px);
-    }
-    
-    /* Adjust wrapper for fixed back button */
-    .manage-wrapper {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 10px 20px 40px;
-        animation: fadeInUp 0.45s ease-out;
-    }
-    
-    /* Add margin to page header for back arrow */
-    .page-header {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        margin-bottom: 2rem;
-        margin-left: 60px;
-    }
-    
-    /* Add margin to tab bar */
-    .tab-bar {
-        display: flex;
-        gap: 0.5rem;
-        margin-bottom: 1.5rem;
-        flex-wrap: wrap;
-        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
-        padding-bottom: 0.5rem;
-        margin-left: 60px;
-    }
-    
-    @media (max-width: 768px) {
-        .page-header {
-            margin-left: 0;
-        }
-        .tab-bar {
-            margin-left: 0;
-        }
-        .back-arrow {
-            position: fixed;
-            top: 80px;
-            left: 15px;
-            width: 38px;
-            height: 38px;
-        }
-    }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -108,16 +37,16 @@
 
     <!-- Tab Buttons -->
     <div class="tab-bar">
-        <button class="tab-btn active" onclick="switchTab('templates', this)">
+        <button class="tab-btn active" data-tab="templates">
             <i class="fas fa-layer-group"></i> Templates
         </button>
-        <button class="tab-btn" onclick="switchTab('create', this)">
+        <button class="tab-btn" data-tab="create">
             <i class="fas fa-user-plus"></i> Create User
         </button>
-        <button class="tab-btn" onclick="switchTab('assign', this)">
+        <button class="tab-btn" data-tab="assign">
             <i class="fas fa-file-import"></i> Assign Template
         </button>
-        <button class="tab-btn" onclick="switchTab('users', this)">
+        <button class="tab-btn" data-tab="users">
             <i class="fas fa-users"></i> Users
             {% if users %}<span style="background:rgba(126,107,86,0.1);border-radius:1rem;padding:0.1rem 0.5rem;margin-left:0.3rem;">{{ users|length }}</span>{% endif %}
         </button>
@@ -169,15 +98,15 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <form method="POST">
+                                    <form method="POST" class="toggle-form">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="toggle_assign_all">
                                         <input type="hidden" name="template_id" value="{{ t.id }}">
                                         <div class="toggle-wrap">
                                             <label class="toggle-switch">
                                                 <input type="checkbox"
-                                                    {% if t.assigned_to_all %}checked{% endif %}
-                                                    onchange="this.form.submit()">
+                                                    class="toggle-checkbox"
+                                                    {% if t.assigned_to_all %}checked{% endif %}>
                                                 <span class="toggle-slider"></span>
                                             </label>
                                             <span class="toggle-label {% if t.assigned_to_all %}on{% endif %}">
@@ -197,7 +126,7 @@
                                                 {% for entry in t.assigned_user_list %}
                                                     <span class="user-assigned-badge">
                                                         <i class="fas fa-user-circle"></i> {{ entry.username }}
-                                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Revoke template from {{ entry.username }}?')">
+                                                        <form method="POST" style="display:inline;" class="revoke-form" data-username="{{ entry.username }}">
                                                             {% csrf_token %}
                                                             <input type="hidden" name="action" value="revoke_template">
                                                             <input type="hidden" name="assignment_id" value="{{ entry.assignment_id }}">
@@ -242,7 +171,7 @@
                 <h2>Create New User</h2>
             </div>
             <div class="card-body" style="max-width: 420px;">
-                <form method="POST">
+                <form method="POST" id="createUserForm">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="create_user">
                     <div class="form-group">
@@ -270,7 +199,7 @@
             </div>
             <div class="card-body" style="max-width: 520px;">
                 {% if users and my_templates %}
-                    <form method="POST">
+                    <form method="POST" id="assignTemplateForm">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="assign_template">
                         <div class="form-group">
@@ -337,8 +266,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <form method="POST"
-                                          onsubmit="return confirm('Delete user {{ u.username }}? This action cannot be undone.')">
+                                    <form method="POST" class="delete-user-form" data-username="{{ u.username }}">
                                         {% csrf_token %}
                                         <input type="hidden" name="action" value="delete_user">
                                         <input type="hidden" name="user_id" value="{{ u.id }}">
@@ -360,101 +288,8 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
-<script>
-    function switchTab(name, btn) {
-        // Hide all panels
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        // Deactivate all buttons
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        // Show selected panel and activate button
-        document.getElementById('tab-' + name).classList.add('active');
-        btn.classList.add('active');
-        // Persist active tab in URL hash
-        history.replaceState(null, '', '#' + name);
-    }
-
-    // On load: restore tab from URL hash
-    (function() {
-        const hash = location.hash.replace('#', '');
-        const valid = ['templates', 'create', 'assign', 'users'];
-        if (valid.includes(hash)) {
-            const btn = document.querySelector(`.tab-btn[onclick*="'${hash}'"]`);
-            if (btn) switchTab(hash, btn);
-        }
-    })();
-
-    // Auto-hide messages after 4 seconds
-    const messages = document.querySelectorAll('.alert');
-    messages.forEach(message => {
-        setTimeout(() => {
-            if (message.parentNode) {
-                message.style.opacity = '0';
-                message.style.transform = 'translateX(-10px)';
-                message.style.transition = 'all 0.3s ease';
-                setTimeout(() => {
-                    if (message.parentNode) message.remove();
-                }, 300);
-            }
-        }, 4000);
-    });
-    
-    // Template Search Functionality
-    const templateSearchInput = document.getElementById('templateSearchInput');
-    const templateRows = document.querySelectorAll('.template-row');
-    const noTemplateResults = document.getElementById('noTemplateResults');
-    const clearTemplateSearch = document.getElementById('clearTemplateSearch');
-    const templateSearchQuery = document.getElementById('templateSearchQuery');
-    const templatesTable = document.getElementById('templatesTable');
-    
-    if (templateSearchInput) {
-        function filterTemplates() {
-            const query = templateSearchInput.value.toLowerCase().trim();
-            let visibleCount = 0;
-            
-            templateRows.forEach(row => {
-                const templateName = row.getAttribute('data-template-name');
-                if (templateName && templateName.includes(query)) {
-                    row.style.display = '';
-                    visibleCount++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-            
-            // Show/hide no results message
-            if (query.length > 0 && visibleCount === 0) {
-                if (noTemplateResults) {
-                    templatesTable.style.display = 'none';
-                    noTemplateResults.style.display = 'block';
-                    templateSearchQuery.textContent = query;
-                }
-                if (clearTemplateSearch) {
-                    clearTemplateSearch.style.display = 'flex';
-                }
-            } else {
-                if (noTemplateResults) {
-                    templatesTable.style.display = '';
-                    noTemplateResults.style.display = 'none';
-                }
-                if (query.length === 0 && clearTemplateSearch) {
-                    clearTemplateSearch.style.display = 'none';
-                } else if (clearTemplateSearch) {
-                    clearTemplateSearch.style.display = 'flex';
-                }
-            }
-        }
-        
-        templateSearchInput.addEventListener('keyup', filterTemplates);
-        
-        // Clear search functionality
-        if (clearTemplateSearch) {
-            clearTemplateSearch.addEventListener('click', function() {
-                templateSearchInput.value = '';
-                filterTemplates();
-                templateSearchInput.focus();
-            });
-        }
-    }
-</script>
+{% block extra_js %}
+<script src="{% static 'mailapp/js/manage_user.js' %}"></script>
 {% endblock %}

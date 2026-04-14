@@ -4,136 +4,7 @@
 {% block title %}Email Accounts · Docu-Weave{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
-<style>
-/* Back Arrow - Fixed position same as other pages */
-.back-arrow {
-    position: fixed;
-    top: 80px;
-    left: 30px;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: white;
-    border: 1px solid rgba(126, 107, 86, 0.15);
-    border-radius: 12px;
-    color: #7E6B56;
-    text-decoration: none;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    transition: all 0.2s;
-    z-index: 1000;
-}
-.back-arrow:hover {
-    background: #7E6B56;
-    color: white;
-    transform: translateX(-3px);
-}
-
-/* Adjust page header to accommodate fixed back arrow */
-.page-header {
-    margin-left: 60px;
-}
-
-.manage-wrapper {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 10px 20px 40px;
-}
-
-.provider-badge {
-    display: inline-flex; align-items: center; gap: 0.35rem;
-    padding: 0.2rem 0.75rem; border-radius: 2rem;
-    font-size: 0.68rem; font-weight: 600;
-}
-.badge-gmail   { background: rgba(234,67,53,0.1);  color: #ea4335; }
-.badge-outlook { background: rgba(0,120,212,0.1);  color: #0078d4; }
-.badge-custom  { background: rgba(126,107,86,0.1); color: #7E6B56; }
-
-.status-pill {
-    display: inline-flex; align-items: center; gap: 0.35rem;
-    padding: 0.2rem 0.75rem; border-radius: 2rem;
-    font-size: 0.68rem; font-weight: 600;
-}
-.status-pill.active   { background: rgba(16,185,129,0.1); color: #059669; }
-.status-pill.inactive { background: rgba(192,90,74,0.08); color: #c05a4a; }
-.status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-.status-pill.active   .status-dot { background: #059669; }
-.status-pill.inactive .status-dot { background: #c05a4a; }
-
-.icon-btn {
-    width: 32px; height: 32px; border-radius: 0.6rem; border: none;
-    cursor: pointer; display: inline-flex; align-items: center;
-    justify-content: center; font-size: 0.8rem;
-    transition: all 0.2s ease; text-decoration: none;
-}
-.icon-btn.edit   { background: rgba(126,107,86,0.08); color: #7E6B56; }
-.icon-btn.edit:hover   { background: #7E6B56; color: white; }
-.icon-btn.toggle-on  { background: rgba(16,185,129,0.08); color: #059669; }
-.icon-btn.toggle-on:hover  { background: #059669; color: white; }
-.icon-btn.toggle-off { background: rgba(192,90,74,0.08); color: #c05a4a; }
-.icon-btn.toggle-off:hover { background: #c05a4a; color: white; }
-.icon-btn.test   { background: rgba(59,130,246,0.08); color: #3b82f6; }
-.icon-btn.test:hover   { background: #3b82f6; color: white; }
-.icon-btn.del    { background: rgba(192,90,74,0.08); color: #c05a4a; }
-.icon-btn.del:hover    { background: #c05a4a; color: white; }
-
-.btn-add {
-    display: inline-flex; align-items: center; gap: 0.6rem;
-    background: #7E6B56; color: white; border: none;
-    border-radius: 2rem; padding: 0.65rem 1.4rem;
-    font-size: 0.82rem; font-weight: 600; font-family: inherit;
-    text-decoration: none; transition: all 0.2s ease; cursor: pointer;
-}
-.btn-add:hover { background: #6A5844; transform: translateY(-1px); color: white; }
-
-/* Inline test row */
-.test-row td { padding: 0.5rem 1rem; background: rgba(59,130,246,0.03); }
-.test-inline { display: flex; align-items: center; gap: 0.5rem; }
-.test-inline input {
-    flex: 1; padding: 0.4rem 0.75rem;
-    border: 1.2px solid #E7E2DB; border-radius: 0.5rem;
-    font-size: 0.8rem; font-family: inherit; color: #2C2620; background: white;
-}
-.test-inline input:focus { outline: none; border-color: #7E6B56; }
-.test-inline .btn-test-send {
-    padding: 0.4rem 0.9rem; border-radius: 0.5rem; border: none;
-    background: #3b82f6; color: white; font-size: 0.75rem;
-    font-weight: 600; cursor: pointer; font-family: inherit;
-    transition: all 0.15s; white-space: nowrap;
-}
-.test-inline .btn-test-send:hover { background: #2563eb; }
-.test-inline .btn-cancel-test {
-    padding: 0.4rem 0.75rem; border-radius: 0.5rem; border: none;
-    background: rgba(126,107,86,0.1); color: #7E6B56;
-    font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: inherit;
-}
-
-.card-header-templates {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 24px;
-    border-bottom: 1px solid rgba(126, 107, 86, 0.08);
-    background: #FCFBF9;
-}
-.card-header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.card-header-left i {
-    color: #7E6B56;
-    font-size: 16px;
-}
-.card-header-left h2 {
-    font-size: 14px;
-    font-weight: 600;
-    color: #2C2620;
-    margin: 0;
-}
-</style>
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_email_accounts.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -272,41 +143,12 @@
         {% endif %}
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-const CSRF = '{{ csrf_token }}';
-
-function showTest(id) {
-    document.querySelectorAll('[id^="test-"]').forEach(r => r.style.display = 'none');
-    document.getElementById('test-' + id).style.display = '';
-    document.getElementById('test-' + id).querySelector('input').focus();
-}
-function hideTest(id) {
-    document.getElementById('test-' + id).style.display = 'none';
-}
-
-function toggleAccount(id, btn) {
-    fetch(`/email-accounts/${id}/toggle/`, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
-    })
-    .then(r => r.json())
-    .then(data => {
-        const pill = document.getElementById('status-' + id);
-        if (data.is_active) {
-            pill.className = 'status-pill active';
-            pill.innerHTML = '<span class="status-dot"></span> Active';
-            btn.className = 'icon-btn toggle-on';
-            btn.title = 'Deactivate';
-            btn.querySelector('i').className = 'fas fa-toggle-on';
-        } else {
-            pill.className = 'status-pill inactive';
-            pill.innerHTML = '<span class="status-dot"></span> Inactive';
-            btn.className = 'icon-btn toggle-off';
-            btn.title = 'Activate';
-            btn.querySelector('i').className = 'fas fa-toggle-off';
-        }
-    });
-}
+    // Pass CSRF token to JavaScript
+    window.CSRF_TOKEN = '{{ csrf_token }}';
 </script>
+<script src="{% static 'mailapp/js/manage_email_accounts.js' %}"></script>
 {% endblock %}

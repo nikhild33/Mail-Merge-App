@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
 from .forms import RegisterForm
 from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
-from .models import FieldPreset
+from .models import FieldPreset, UserProfile
 from .utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
 from django.contrib import messages
 from django.http import JsonResponse
@@ -166,15 +166,18 @@ def merge_history(request):
         # Admin sees all merges on their own templates
         merged_docs = MergedDocument.objects.filter(
             template__user=request.user
-        ).select_related('template', 'created_by').prefetch_related('fields')
+        ).select_related('template', 'created_by', 'group').prefetch_related('fields')
     else:
         # Regular user sees only merges they created
         merged_docs = MergedDocument.objects.filter(
             created_by=request.user
-        ).select_related('template', 'created_by').prefetch_related('fields')
+        ).select_related('template', 'created_by', 'group').prefetch_related('fields')
 
     if template:
         merged_docs = merged_docs.filter(template=template)
+
+    # File name search
+    file_search = request.GET.get('file_search', '').strip()
 
     # Apply field value filter
     # If search_value is set: filter by value across all fields (or one field if selected)
@@ -193,11 +196,48 @@ def merge_history(request):
         )
         merged_docs = merged_docs.filter(id__in=matching_doc_ids)
 
+    # Apply file name filter — DB-level search on the stored path (always contains the filename)
+    if file_search:
+        merged_docs = merged_docs.filter(file__icontains=file_search)
+
     # Re-evaluate queryset fresh (avoid stale prefetch cache affecting count)
     merged_docs = list(merged_docs)
     total_files = sum(doc.row_count for doc in merged_docs)
 
-    is_filtered = bool(search_field or search_value or template_id)
+    is_filtered = bool(search_field or search_value or template_id or file_search)
+
+    import json as _json
+    from template.models import TemplateGroup, TemplateGroupMember
+    # Attach field_values_json and group/next_template info to each doc
+    for doc in merged_docs:
+        doc.field_values_json = _json.dumps([
+            {'name': f.name, 'value': f.value}
+            for f in doc.fields.all()
+        ])
+        # Find group this template belongs to (via TemplateGroupMember)
+        membership = TemplateGroupMember.objects.filter(
+            template=doc.template
+        ).select_related('group').first()
+        if membership:
+            doc.template_group    = membership.group
+            doc.template_group_id = membership.group.id
+            doc.template_group_name = membership.group.name
+            # Check if there is a next template in the group
+            next_t = membership.group.next_template(doc.template)
+            doc.has_next_template = next_t is not None
+            # Check if this doc already has a next-template doc generated from it
+            doc.has_generated_next = doc.next_docs.exists()
+        else:
+            doc.template_group      = None
+            doc.template_group_id   = ''
+            doc.template_group_name = ''
+            doc.has_next_template   = False
+            doc.has_generated_next  = False
+
+    # Show Group History button only when viewing a specific template that's in a group
+    template_in_group = False
+    if template:
+        template_in_group = TemplateGroupMember.objects.filter(template=template).exists()
 
     return render(request, 'merge_history.html', {
         'merged_docs': merged_docs,
@@ -206,7 +246,9 @@ def merge_history(request):
         'available_fields': available_fields,
         'search_field': search_field,
         'search_value': search_value,
+        'file_search': file_search,
         'is_filtered': is_filtered,
+        'template_in_group': template_in_group,
     })
 
 @login_required
@@ -253,31 +295,69 @@ def merge_history_detail(request, doc_id):
 
 @login_required
 def download_merged_document(request, doc_id):
-    """Download a previously generated document"""
+    """Download a previously generated document as docx or pdf."""
+    import subprocess
+
     if request.user.is_staff:
         merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
     else:
         merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
-    
+
     if not merged_doc.file:
         messages.error(request, "File not found")
         return redirect('merge_history')
-    
+
+    file_path = merged_doc.file.path
+    fmt = request.GET.get('format', 'docx').lower()
+
+    # ZIP files can only be downloaded as-is
+    if file_path.endswith('.zip'):
+        fmt = 'zip'
+
     try:
-        # Determine file extension
-        file_path = merged_doc.file.path
-        if file_path.endswith('.zip'):
-            filename = f"{merged_doc.template.name.replace('.docx', '')}_bulk.zip"
+        if fmt == 'pdf' and not file_path.endswith('.zip'):
+            # Convert docx → PDF using LibreOffice headless
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                result = subprocess.run(
+                    ['libreoffice', '--headless', '--convert-to', 'pdf',
+                     '--outdir', tmp_dir, file_path],
+                    capture_output=True, timeout=30
+                )
+                if result.returncode != 0:
+                    messages.error(request, "PDF conversion failed. Please try downloading as DOCX.")
+                    return redirect('merge_history')
+
+                base_name = os.path.splitext(os.path.basename(file_path))[0]
+                pdf_path = os.path.join(tmp_dir, f"{base_name}.pdf")
+
+                if not os.path.exists(pdf_path):
+                    messages.error(request, "PDF conversion failed. Please try downloading as DOCX.")
+                    return redirect('merge_history')
+
+                pdf_data = open(pdf_path, 'rb').read()
+
+            filename = os.path.splitext(os.path.basename(merged_doc.file.name))[0] + '.pdf'
+            response = HttpResponse(pdf_data, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            return response
+
         else:
-            # Use the stored filename (includes custom prefix + number)
-            filename = os.path.basename(merged_doc.file.name)
-        
-        response = FileResponse(
-            open(file_path, 'rb'),
-            as_attachment=True,
-            filename=filename
-        )
-        return response
+            # Original docx / zip download
+            if file_path.endswith('.zip'):
+                filename = f"{merged_doc.template.name.replace('.docx', '')}_bulk.zip"
+            else:
+                filename = os.path.basename(merged_doc.file.name)
+
+            response = FileResponse(
+                open(file_path, 'rb'),
+                as_attachment=True,
+                filename=filename
+            )
+            return response
+
+    except subprocess.TimeoutExpired:
+        messages.error(request, "PDF conversion timed out. Please try downloading as DOCX.")
+        return redirect('merge_history')
     except FileNotFoundError:
         messages.error(request, "File not found on server")
         return redirect('merge_history')
@@ -457,7 +537,9 @@ def update_preset(request, preset_id):
     """Update a preset value via AJAX"""
     if request.method == 'POST':
         preset = get_object_or_404(FieldPreset, id=preset_id, template_field__template__user=request.user)
-        new_value = request.POST.get('preset_value')
+        # JS sends `value=...` (not `preset_value=...`)
+        new_value = request.POST.get('value') or request.POST.get('preset_value')
+        new_value = new_value.strip() if new_value else None
         
         if new_value:
             preset.value = new_value
@@ -617,10 +699,15 @@ def manage_users(request):
             elif AuthUser.objects.filter(username=username).exists():
                 messages.error(request, f'Username "{username}" already exists.')
             else:
-                AuthUser.objects.create_user(
+                new_user = AuthUser.objects.create_user(
                     username=username,
                     password=password,
                     is_staff=False
+                )
+                # Link new user to the admin who created them
+                UserProfile.objects.create(
+                    user=new_user,
+                    created_by=request.user
                 )
                 messages.success(request, f'User "{username}" created successfully.')
             return redirect('manage_users')
@@ -628,7 +715,10 @@ def manage_users(request):
         # ── Delete user ──────────────────────────────────────────────────
         if action == 'delete_user':
             user_id = request.POST.get('user_id')
-            user = get_object_or_404(AuthUser, id=user_id, is_staff=False)
+            user = get_object_or_404(
+                AuthUser, id=user_id, is_staff=False,
+                profile__created_by=request.user
+            )
             username = user.username
             user.delete()
             messages.success(request, f'User "{username}" deleted.')
@@ -686,7 +776,10 @@ def manage_users(request):
             return redirect('manage_users')
 
     # GET — build context
-    users        = AuthUser.objects.filter(is_staff=False).order_by('username')
+    users        = AuthUser.objects.filter(
+        is_staff=False,
+        profile__created_by=request.user
+    ).order_by('username')
     my_templates = list(TFile.objects.filter(user=request.user).order_by('name'))
     assignments  = TemplateAssignment.objects.filter(
         template__user=request.user
@@ -710,6 +803,170 @@ def manage_users(request):
         'users':        users,
         'my_templates': my_templates,
         'assignments':  assignments,
+    })
+
+
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# PUBLIC admin registration — no login required (for first-time setup or
+# when adding a new admin without logging in)
+# ---------------------------------------------------------------------------
+def public_admin_create(request):
+    """Public page to create a new admin account — accessible from login page."""
+    error = None
+    success = None
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        email    = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '').strip()
+        confirm  = request.POST.get('confirm_password', '').strip()
+
+        if not username or not password or not email:
+            error = 'Username, email and password are all required.'
+        elif password != confirm:
+            error = 'Passwords do not match.'
+        elif len(password) < 6:
+            error = 'Password must be at least 6 characters.'
+        elif AuthUser.objects.filter(username=username).exists():
+            error = f'Username "{username}" is already taken.'
+        elif AuthUser.objects.filter(email=email, is_staff=True).exists():
+            error = f'An admin with email "{email}" already exists.'
+        else:
+            AuthUser.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                is_staff=True,
+                is_superuser=True,
+            )
+            success = f'Admin account "{username}" created. You can now log in.'
+
+    return render(request, 'registration/public_admin_create.html', {
+        'error': error,
+        'success': success,
+    })
+
+
+# ---------------------------------------------------------------------------
+# FORGOT PASSWORD — sends OTP code to registered admin email
+# ---------------------------------------------------------------------------
+import random
+import time
+
+# In-memory OTP store: {username: {'code': '123456', 'expires': timestamp}}
+# Fine for LAN use — resets on server restart
+_otp_store = {}
+
+def _send_otp_email(to_email: str, code: str):
+    """Send OTP via the first active EmailAccount configured in the app."""
+    account = EmailAccount.objects.filter(is_active=True).first()
+    if not account:
+        raise Exception('No active email account configured. Please set one up in Accounts.')
+
+    import smtplib as _smtp
+    from email.mime.multipart import MIMEMultipart as _MM
+    from email.mime.text import MIMEText as _MT
+
+    msg = _MM()
+    msg['Subject'] = 'Docu-Weave Password Reset Code'
+    msg['From']    = account.display_email
+    msg['To']      = to_email
+    body = f"""Your Docu-Weave password reset code is:
+
+    {code}
+
+This code expires in 10 minutes. Do not share it with anyone.
+If you did not request this, please ignore this email."""
+    msg.attach(_MT(body, 'plain'))
+
+    with _smtp.SMTP(account.smtp_host, account.smtp_port, timeout=30) as srv:
+        if account.use_tls:
+            srv.starttls()
+        srv.login(account.username, account.password)
+        srv.sendmail(account.username, [to_email], msg.as_bytes())
+
+
+def forgot_password(request):
+    """Step 1 — enter username, receive OTP on registered email."""
+    error = None
+    success = None
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        try:
+            admin_user = AuthUser.objects.get(username=username, is_staff=True)
+        except AuthUser.DoesNotExist:
+            error = 'No admin account found with that username.'
+        else:
+            if not admin_user.email:
+                error = 'No email address registered for this account. Contact another admin.'
+            else:
+                code = str(random.randint(100000, 999999))
+                _otp_store[username] = {
+                    'code': code,
+                    'expires': time.time() + 600,  # 10 minutes
+                    'email': admin_user.email,
+                }
+                try:
+                    _send_otp_email(admin_user.email, code)
+                    # Mask email for display: n*****@domain.com
+                    parts = admin_user.email.split('@')
+                    masked = parts[0][0] + '*' * (len(parts[0]) - 1) + '@' + parts[1]
+                    success = f'A 6-digit code has been sent to {masked}'
+                    return redirect(f'/reset-password/?username={username}&sent=1')
+                except Exception as e:
+                    error = f'Failed to send email: {str(e)}'
+
+    return render(request, 'registration/forgot_password.html', {
+        'error': error,
+        'success': success,
+    })
+
+
+def reset_password_otp(request):
+    """Step 2 — enter OTP code and set new password."""
+    username = request.GET.get('username') or request.POST.get('username', '')
+    sent = request.GET.get('sent', '')
+    error = None
+    success = None
+
+    if request.method == 'POST':
+        code         = request.POST.get('code', '').strip()
+        new_password = request.POST.get('new_password', '').strip()
+        confirm      = request.POST.get('confirm_password', '').strip()
+
+        otp_data = _otp_store.get(username)
+
+        if not otp_data:
+            error = 'No reset request found. Please go back and request a new code.'
+        elif time.time() > otp_data['expires']:
+            del _otp_store[username]
+            error = 'This code has expired. Please request a new one.'
+        elif code != otp_data['code']:
+            error = 'Incorrect code. Please try again.'
+        elif not new_password:
+            error = 'New password cannot be empty.'
+        elif new_password != confirm:
+            error = 'Passwords do not match.'
+        elif len(new_password) < 6:
+            error = 'Password must be at least 6 characters.'
+        else:
+            try:
+                admin_user = AuthUser.objects.get(username=username, is_staff=True)
+                admin_user.set_password(new_password)
+                admin_user.save()
+                del _otp_store[username]
+                success = 'Password reset successfully. You can now log in.'
+            except AuthUser.DoesNotExist:
+                error = 'Admin account not found.'
+
+    return render(request, 'registration/reset_password_otp.html', {
+        'username': username,
+        'sent': sent,
+        'error': error,
+        'success': success,
     })
 
 # ===========================================================================

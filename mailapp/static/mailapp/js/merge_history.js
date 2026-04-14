@@ -38,12 +38,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function filterFiles() {
+            // Client-side filter using data-filename (set on each <tr>)
             const fileNameTerm = fileNameInput ? fileNameInput.value.trim().toLowerCase() : '';
             let visibleCount = 0;
 
             fileRows.forEach(row => {
-                const fileName     = row.dataset.filename || '';
-                const templateName = row.dataset.template || '';
+                // data-filename and data-template are set in the template
+                const fileName     = (row.dataset.filename || '').toLowerCase();
+                const templateName = (row.dataset.template || '').toLowerCase();
                 const match        = fileNameTerm === '' ||
                                      fileName.includes(fileNameTerm) ||
                                      templateName.includes(fileNameTerm);
@@ -74,6 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const field    = fieldSelect   ? fieldSelect.value           : '';
             const value    = valueInput    ? valueInput.value.trim()     : '';
 
+            // file_search goes to the server — view uses file__icontains
             fileName ? params.set('file_search',  fileName) : params.delete('file_search');
             field    ? params.set('search_field', field)    : params.delete('search_field');
             value    ? params.set('search_value', value)    : params.delete('search_value');
@@ -81,11 +84,25 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.href = window.location.pathname + '?' + params.toString();
         }
 
-        // File name: real-time filter
+        // File name: client-side filter while typing, server reload on debounce
         if (fileNameInput) {
-            fileNameInput.addEventListener('input', filterFiles);
+            let fileDebounceTimer = null;
+            fileNameInput.addEventListener('input', function () {
+                // Instant client-side filter for immediate feedback
+                filterFiles();
+                // Then do a server reload after user stops typing (600ms)
+                clearTimeout(fileDebounceTimer);
+                fileDebounceTimer = setTimeout(function () {
+                    applyAllFilters();
+                }, 600);
+            });
             fileNameInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    clearTimeout(fileDebounceTimer);
+                    applyAllFilters();
+                }
                 if (e.key === 'Escape') {
+                    clearTimeout(fileDebounceTimer);
                     this.value = '';
                     filterFiles();
                     const params = new URLSearchParams(window.location.search);

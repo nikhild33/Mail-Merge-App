@@ -25,6 +25,9 @@
     
     <!-- Additional page-specific CSS block -->
     {% block extra_css %}{% endblock %}
+    
+    <!-- External JavaScript -->
+    <script src="{% static 'mailapp/js/base.js' %}" defer></script>
 </head>
 <body>
 
@@ -35,26 +38,26 @@
             Docu-Weave
         </div>
         <div class="nav-links">
-            <a href="/">
+            <a href="/" {% if request.path == '/' %}class="nav-active"{% endif %}>
                 <i class="bi bi-house-door"></i> Home
             </a>
-            <a href="/existing/">
+            <a href="/existing/" {% if request.path == '/existing/' or '/fill-fields/' in request.path or '/fill-single/' in request.path or '/multi-merge/' in request.path or '/history/' in request.path or '/group/' in request.path or '/doc-chain/' in request.path or '/group-history/' in request.path %}class="nav-active"{% endif %}>
                 <i class="bi bi-folder"></i> Templates
             </a>
-            <a href="{% url 'email_history' %}">
+            <a href="{% url 'email_history' %}" {% if request.path == '/email-history/' %}class="nav-active"{% endif %}>
                 <i class="bi bi-envelope-check"></i> Emails
             </a>
             {% if request.user.is_staff %}
-                <a href="/upload/">
+                <a href="/upload/" {% if request.path == '/upload/' %}class="nav-active"{% endif %}>
                     <i class="bi bi-cloud-upload"></i> Upload
                 </a>
-                <a href="/overview/">
+                <a href="/overview/" {% if request.path == '/overview/' %}class="nav-active"{% endif %}>
                     <i class="bi bi-bar-chart-steps"></i> Overview
                 </a>
-                <a href="{% url 'manage_users' %}">
+                <a href="{% url 'manage_users' %}" {% if request.path == '/users/' %}class="nav-active"{% endif %}>
                     <i class="bi bi-people"></i> Users
                 </a>
-                <a href="{% url 'manage_email_accounts' %}">
+                <a href="{% url 'manage_email_accounts' %}" {% if '/email-accounts/' in request.path %}class="nav-active"{% endif %}>
                     <i class="fas fa-at"></i> Accounts
                 </a>
             {% endif %}
@@ -71,7 +74,8 @@
             <!-- Logout Button with confirmation -->
             <form method="post" action="{% url 'logout' %}"
                   class="logout-form"
-                  onsubmit="return confirm('Are you sure you want to sign out?');">
+                  id="logoutForm"
+                  onsubmit="return window.handleLogout(event);">
                 {% csrf_token %}
                 <button type="submit" class="logout-btn">
                     <i class="bi bi-box-arrow-right"></i> Sign out
@@ -93,23 +97,6 @@
             <p>&copy; 2026 Docu-Weave. All rights reserved. Designed with intention.</p>
         </div>
     </footer>
-
-    <!-- Optional: subtle floating effect for any interactive elements (can be extended) -->
-    <script>
-        // Simple initialization: ensure any external links or interactive elements 
-        // inherit the global aesthetic. Also log for debugging.
-        (function() {
-            // smooth hover for nav items
-            const navLinks = document.querySelectorAll('.nav-links a, .logout-btn');
-            navLinks.forEach(link => {
-                link.addEventListener('click', function(e) {
-                    // just propagate, but we can add ripple effect if needed
-                    // no-op for performance
-                });
-            });
-            console.log('Velora Base UI · Elegance activated');
-        })();
-    </script>
 
     <!-- Additional JS block for child templates -->
     {% block extra_js %}{% endblock %}

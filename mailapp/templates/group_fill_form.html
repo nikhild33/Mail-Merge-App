@@ -1,0 +1,582 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ group.name }} — Next Template · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout ── */
+.gf-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 24px 60px 80px;
+    animation: fadeInUp 0.4s ease-out;
+}
+@keyframes fadeInUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+.back-arrow {
+    position: fixed; top: 80px; left: 30px;
+    width: 44px; height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: white; border: 1px solid rgba(126,107,86,0.15);
+    border-radius: 12px; color: #7E6B56; text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.2s; z-index: 1000;
+}
+.back-arrow:hover { background: #7E6B56; color: white; transform: translateX(-3px); }
+
+/* ── Sticky top bar ── */
+.gf-topbar {
+    position: sticky; top: 62px; z-index: 100;
+    background: #FAF8F5;
+    padding: 12px 0 10px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(126,107,86,0.1);
+}
+.gf-topbar-inner {
+    display: flex; align-items: center; gap: 14px;
+    flex-wrap: wrap;
+}
+.gf-breadcrumb {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: #9E8C7C; flex: 1; min-width: 200px;
+    flex-wrap: wrap;
+}
+.gf-breadcrumb strong { color: #7E6B56; font-weight: 700; }
+.gf-breadcrumb i { font-size: 9px; color: #CBBAA8; }
+
+/* Search bar */
+.gf-search-wrap {
+    position: relative; flex: 0 0 260px;
+}
+.gf-search {
+    width: 100%; padding: 9px 14px 9px 36px;
+    border: 1.5px solid rgba(126,107,86,0.2);
+    border-radius: 10px; font-size: 13px; color: #3B2F24;
+    background: white; outline: none;
+    transition: border-color 0.2s; box-sizing: border-box;
+}
+.gf-search:focus { border-color: #7E6B56; }
+.gf-search-icon {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%); color: #CBBAA8; font-size: 12px;
+}
+.gf-search-clear {
+    position: absolute; right: 10px; top: 50%;
+    transform: translateY(-50%); cursor: pointer;
+    color: #CBBAA8; font-size: 14px; display: none;
+}
+
+/* Stats pill */
+.gf-stats {
+    display: flex; gap: 8px;
+}
+.gf-pill {
+    font-size: 11px; font-weight: 600;
+    background: rgba(126,107,86,0.1); color: #7E6B56;
+    border-radius: 20px; padding: 4px 12px;
+    white-space: nowrap;
+}
+.gf-pill.prefilled-pill { background: rgba(39,174,96,0.1); color: #1e8449; }
+
+/* ── Source info banner ── */
+.gf-source {
+    display: flex; align-items: center; gap: 10px;
+    background: white; border: 1px solid rgba(126,107,86,0.1);
+    border-radius: 12px; padding: 12px 18px;
+    font-size: 13px; color: #5F5344;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+}
+.gf-source i { color: #7E6B56; font-size: 15px; }
+
+/* ── Fields area ── */
+.gf-fields {
+    background: white; border-radius: 16px;
+    border: 1px solid rgba(126,107,86,0.1);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+    padding: 28px 32px;
+}
+
+/* Fields grid */
+.fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+.field-group { 
+    display: flex; 
+    flex-direction: column; 
+    position: relative;
+}
+.field-group.hidden-field { display: none; }
+
+.field-group label {
+    font-size: 11px; font-weight: 700; color: #7E6B56;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 7px;
+    display: flex; align-items: center; gap: 6px;
+}
+.field-group label::after {
+    content: '*';
+    color: #c0392b;
+    font-size: 13px;
+    line-height: 1;
+    margin-left: 2px;
+}
+
+.prefilled-indicator {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 9px; background: rgba(39,174,96,0.12);
+    color: #1e8449; border-radius: 20px; padding: 1px 7px;
+    font-weight: 600; text-transform: none; letter-spacing: 0;
+}
+
+/* ── Combobox (preset dropdown) ── */
+.combobox-wrapper {
+    position: relative;
+    width: 100%;
+}
+.combobox-wrapper .field-input {
+    padding-right: 38px;
+}
+.combobox-arrow {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: #CBBAA8;
+    font-size: 11px;
+    cursor: pointer;
+    transition: color 0.15s;
+    z-index: 2;
+}
+.combobox-arrow:hover { color: #7E6B56; }
+
+/* Plain input */
+.field-input {
+    padding: 11px 14px;
+    border: 1.5px solid rgba(126,107,86,0.2);
+    border-radius: 11px; font-size: 13px; color: #3B2F24;
+    background: #FDFAF7; outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    box-sizing: border-box; width: 100%;
+}
+.field-input:focus { border-color: #7E6B56; background: white; }
+.field-input.prefilled {
+    background: rgba(39,174,96,0.05);
+    border-color: rgba(39,174,96,0.3);
+}
+.field-input.prefilled:focus { border-color: #27ae60; }
+
+/* Dropdown styles */
+.combobox-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1.5px solid rgba(126,107,86,0.2);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    max-height: 230px;
+    overflow-y: auto;
+    z-index: 9999;
+    margin-top: 4px;
+}
+
+/* Custom scrollbar */
+.combobox-dropdown::-webkit-scrollbar {
+    width: 6px;
+}
+.combobox-dropdown::-webkit-scrollbar-track {
+    background: #F0EDE8;
+    border-radius: 3px;
+}
+.combobox-dropdown::-webkit-scrollbar-thumb {
+    background: #CBBAA8;
+    border-radius: 3px;
+}
+.combobox-dropdown::-webkit-scrollbar-thumb:hover {
+    background: #7E6B56;
+}
+
+.combobox-dropdown-item {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #3B2F24;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-bottom: 1px solid rgba(126,107,86,0.08);
+}
+.combobox-dropdown-item:last-child {
+    border-bottom: none;
+}
+.combobox-dropdown-item:hover,
+.combobox-dropdown-item:focus {
+    background: rgba(126,107,86,0.08);
+    color: #7E6B56;
+    outline: none;
+}
+.combobox-dropdown-item:first-child { border-radius: 8px 8px 0 0; }
+.combobox-dropdown-item:last-child  { border-radius: 0 0 8px 8px; }
+
+/* preset badge on label */
+.preset-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 9px; background: rgba(126,107,86,0.1);
+    color: #7E6B56; border-radius: 20px; padding: 1px 7px;
+    font-weight: 600; text-transform: none; letter-spacing: 0;
+}
+
+/* No results */
+.no-results {
+    text-align: center; padding: 40px 20px;
+    color: #9E8C7C; font-size: 13px; display: none;
+}
+.no-results i { font-size: 28px; opacity: 0.3; display: block; margin-bottom: 10px; }
+
+/* ── Submit bar ── */
+.gf-submit-bar {
+    position: sticky; bottom: 0; z-index: 100;
+    background: #FAF8F5;
+    border-top: 1px solid rgba(126,107,86,0.1);
+    padding: 14px 0;
+    margin-top: 24px;
+}
+.gf-submit-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+}
+.gf-submit-info { font-size: 12px; color: #9E8C7C; }
+.gf-submit-info strong { color: #3B2F24; }
+.generate-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #7E6B56, #9E8C7C);
+    color: white; border: none; border-radius: 12px;
+    padding: 13px 36px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.25s;
+    box-shadow: 0 4px 16px rgba(126,107,86,0.3);
+}
+.generate-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(126,107,86,0.35); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gf-wrapper">
+
+    <a href="{% url 'merge_history' %}?template={{ source_doc.template.id }}"
+       class="back-arrow" title="Back to Merge History">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Sticky top bar -->
+    <div class="gf-topbar">
+        <div class="gf-topbar-inner">
+            <div class="gf-breadcrumb">
+                <strong> </strong>
+                <i class="fas fa-link"></i>
+                <strong>{{ group.name }}</strong>
+                <i class="fas fa-chevron-right"></i>
+                <span>{{ source_doc.template.name }}</span>
+                <i class="fas fa-chevron-right"></i>
+                <strong>{{ template.name }}</strong>
+            </div>
+            <div class="gf-search-wrap">
+                <i class="fas fa-search gf-search-icon"></i>
+                <input type="text" class="gf-search" id="fieldSearch"
+                       placeholder="Search fields..." autocomplete="off">
+                <span class="gf-search-clear" id="searchClear" onclick="clearSearch()">&#x00D7;</span>
+            </div>
+            <div class="gf-stats">
+                <span class="gf-pill" id="totalPill">{{ fields_data|length }} fields</span>
+                <span class="gf-pill prefilled-pill" id="prefilledPill">0 pre-filled</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Source banner -->
+    <div class="gf-source">
+        <i class="fas fa-file-word"></i>
+        <span>Carrying data from: <strong>{{ source_doc.file.name|slice:"17:" }}</strong></span>
+        <span style="margin-left:auto;font-size:11px;color:#9E8C7C;">
+            Fields matching the previous document are highlighted in green
+        </span>
+    </div>
+
+    <!-- Fields card -->
+    <div>
+        <form method="POST" id="mainForm">
+            {% csrf_token %}
+            <div class="gf-fields">
+                <div class="fields-grid" id="fieldsGrid">
+                    {% for field in fields_data %}
+                    <div class="field-group"
+                         id="field_{{ forloop.counter }}"
+                         data-field-name="{{ field.display_name|lower }}">
+                        <label>
+                            {{ field.display_name }}
+                            {% if field.prefilled_value %}
+                                <span class="prefilled-indicator">
+                                    <i class="fas fa-magic" style="font-size:8px;"></i> Pre-filled
+                                </span>
+                            {% endif %}
+                            {% if field.presets %}
+                                <span class="preset-badge">
+                                    <i class="fas fa-list" style="font-size:8px;"></i> {{ field.presets|length }} preset{{ field.presets|length|pluralize }}
+                                </span>
+                            {% endif %}
+                        </label>
+
+                        {% if field.presets %}
+                        {# ── Combobox (has presets) ── #}
+                        <div class="combobox-wrapper"
+                             data-field="{{ field.raw_name }}"
+                             data-presets="{{ field.presets|join:'|||' }}">
+                            <input
+                                type="text"
+                                name="{{ field.raw_name }}"
+                                class="field-input combobox-input {% if field.prefilled_value %}prefilled{% endif %}"
+                                id="{{ field.raw_name }}_input"
+                                value="{{ field.prefilled_value }}"
+                                placeholder="{{ field.display_name }}"
+                                autocomplete="off"
+                                required
+                            >
+                            <span class="combobox-arrow" title="Show preset values">
+                                <i class="fas fa-chevron-down"></i>
+                            </span>
+                        </div>
+                        {% else %}
+                        {# ── Plain text input ── #}
+                        <input
+                            type="text"
+                            name="{{ field.raw_name }}"
+                            class="field-input {% if field.prefilled_value %}prefilled{% endif %}"
+                            value="{{ field.prefilled_value }}"
+                            placeholder="{{ field.display_name }}"
+                            autocomplete="off"
+                            required
+                        >
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="no-results" id="noResults">
+                    <i class="fas fa-search"></i>
+                    No fields matching your search
+                </div>
+            </div>
+
+            <!-- Sticky submit bar -->
+            <div class="gf-submit-bar">
+                <div class="gf-submit-inner">
+                    <div class="gf-submit-info">
+                        Generating document for:
+                        <strong>{{ template.name }}</strong>
+                        &nbsp;·&nbsp; Group: <strong>{{ group.name }}</strong>
+                    </div>
+                    <button type="submit" class="generate-btn" id="submitBtn">
+                        <i class="fas fa-file-export"></i>
+                        Generate Document
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<script>
+(function () {
+    // Stats
+    var allFields = document.querySelectorAll('.field-group');
+    var prefilledCount = document.querySelectorAll('.field-input.prefilled').length;
+    document.getElementById('prefilledPill').textContent = prefilledCount + ' pre-filled';
+    document.getElementById('totalPill').textContent = allFields.length + ' fields';
+
+    // Search
+    var searchInput = document.getElementById('fieldSearch');
+    var searchClear = document.getElementById('searchClear');
+
+    searchInput.addEventListener('input', function () {
+        var q = this.value.trim().toLowerCase();
+        var visibleCount = 0;
+        searchClear.style.display = q ? 'block' : 'none';
+        allFields.forEach(function (fg) {
+            var name = fg.dataset.fieldName || '';
+            var match = !q || name.includes(q);
+            fg.classList.toggle('hidden-field', !match);
+            if (match) visibleCount++;
+        });
+        document.getElementById('noResults').style.display = visibleCount === 0 ? 'block' : 'none';
+        document.getElementById('totalPill').textContent = visibleCount + ' fields';
+    });
+
+    window.clearSearch = function () {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+        searchInput.focus();
+    };
+
+    // Combobox functions
+    function parsePresets(wrapper) {
+        var raw = wrapper.dataset.presets || '';
+        if (!raw) return [];
+        return raw.split('|||').map(function (p) { return p.trim(); }).filter(Boolean);
+    }
+
+    function removeDropdown(wrapper) {
+        var dropdown = wrapper.querySelector('.combobox-dropdown');
+        if (dropdown) {
+            dropdown.remove();
+        }
+    }
+
+    function createDropdown(wrapper, input, presets, filterValue) {
+        // Remove existing dropdown first
+        removeDropdown(wrapper);
+
+        if (!presets || presets.length === 0) return null;
+
+        var dropdown = document.createElement('div');
+        dropdown.className = 'combobox-dropdown';
+
+        var filteredPresets = presets;
+        var currentVal = (filterValue || input.value || '').toLowerCase();
+        
+        if (currentVal) {
+            filteredPresets = presets.filter(function(preset) {
+                return preset.toLowerCase().includes(currentVal);
+            });
+        }
+
+        if (filteredPresets.length === 0) {
+            var noResultItem = document.createElement('div');
+            noResultItem.className = 'combobox-dropdown-item';
+            noResultItem.textContent = 'No matching presets';
+            noResultItem.style.color = '#9E8C7C';
+            noResultItem.style.cursor = 'default';
+            noResultItem.style.fontStyle = 'italic';
+            dropdown.appendChild(noResultItem);
+        } else {
+            filteredPresets.forEach(function(preset) {
+                var item = document.createElement('div');
+                item.className = 'combobox-dropdown-item';
+                item.textContent = preset;
+                item.dataset.value = preset;
+                
+                // Highlight matching text
+                if (currentVal && preset.toLowerCase().includes(currentVal)) {
+                    var regex = new RegExp('(' + currentVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+                    item.innerHTML = preset.replace(regex, '<span style="background:rgba(126,107,86,0.2);font-weight:600;">$1</span>');
+                }
+                
+                item.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    input.value = this.dataset.value;
+                    // Hide dropdown immediately after selection
+                    removeDropdown(wrapper);
+                    input.focus();
+                    // Trigger input event
+                    var event = new Event('input', { bubbles: true });
+                    input.dispatchEvent(event);
+                });
+                dropdown.appendChild(item);
+            });
+        }
+
+        wrapper.appendChild(dropdown);
+        return dropdown;
+    }
+
+    // Initialize all comboboxes
+    document.querySelectorAll('.combobox-wrapper').forEach(function(wrapper) {
+        var input = wrapper.querySelector('.combobox-input');
+        var arrow = wrapper.querySelector('.combobox-arrow');
+        var presets = parsePresets(wrapper);
+        
+        if (!input || presets.length === 0) return;
+        
+        var currentDropdown = null;
+
+        function showDropdown() {
+            currentDropdown = createDropdown(wrapper, input, presets, input.value);
+        }
+
+        function hideDropdown() {
+            removeDropdown(wrapper);
+            currentDropdown = null;
+        }
+
+        // Arrow click - toggle dropdown
+        arrow.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (wrapper.querySelector('.combobox-dropdown')) {
+                hideDropdown();
+            } else {
+                showDropdown();
+            }
+        });
+
+        // Input click - show dropdown
+        input.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!wrapper.querySelector('.combobox-dropdown')) {
+                showDropdown();
+            }
+        });
+
+        // Input typing - filter dropdown
+        input.addEventListener('input', function() {
+            if (wrapper.querySelector('.combobox-dropdown')) {
+                // Update existing dropdown with filtered results
+                createDropdown(wrapper, input, presets, this.value);
+            } else if (this.value.length > 0) {
+                showDropdown();
+            }
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!wrapper.contains(e.target)) {
+                hideDropdown();
+            }
+        });
+
+        // Close on escape key
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                hideDropdown();
+            }
+            // Optional: Enter key to select first item
+            if (e.key === 'Enter' && wrapper.querySelector('.combobox-dropdown')) {
+                var firstItem = wrapper.querySelector('.combobox-dropdown-item');
+                if (firstItem && firstItem.dataset && firstItem.dataset.value) {
+                    e.preventDefault();
+                    input.value = firstItem.dataset.value;
+                    hideDropdown();
+                    var event = new Event('input', { bubbles: true });
+                    input.dispatchEvent(event);
+                }
+            }
+        });
+    });
+
+    // Form submission
+    var form = document.getElementById('mainForm');
+    var submitBtn = document.getElementById('submitBtn');
+    if (form) {
+        form.addEventListener('submit', function() {
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
+                submitBtn.disabled = true;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -59,6 +59,14 @@
                     <div class="stat-label">Merges This Month</div>
                 </div>
             </div>
+           
+            <div class="stat-card" data-animate>
+                <div class="stat-icon"><i class="fas fa-paper-plane"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" data-count="{{ emails_this_month|default:0 }}">{{ emails_this_month|default:"0" }}</div>
+                    <div class="stat-label">Emails This Month</div>
+                </div>
+            </div>
         </div>
 
         <!-- ══════════════════════════════════════════
@@ -413,6 +421,125 @@
                 <div class="empty-message">No field data available.</div>
                 {% endfor %}
             </div>
+        </div>
+
+
+        <!-- ══════════════════════════════════════════
+             EMAIL HISTORY OVERVIEW
+        ══════════════════════════════════════════ -->
+        <div class="analytics-section">
+            <div class="section-header-row">
+                <h2 class="section-title">
+                    <i class="fas fa-envelope-open-text"></i> Email History
+                </h2>
+                <div class="section-controls">
+                    <div class="email-stat-pills">
+                        <span class="email-pill success">
+                            <i class="fas fa-check-circle"></i>
+                            {{ email_success_count|default:0 }} Delivered
+                        </span>
+                        <span class="email-pill fail">
+                            <i class="fas fa-times-circle"></i>
+                            {{ email_fail_count|default:0 }} Failed
+                        </span>
+                    </div>
+                    <a href="{% url 'email_history' %}" class="view-all-link">
+                        View Full History <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="analytics-table" id="emailHistoryTable">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Recipient</th>
+                            <th>Subject</th>
+                            <th>Template</th>
+                            <th>Sent By</th>
+                            <th>Date &amp; Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for email in recent_emails %}
+                        <tr>
+                            <td>
+                                {% if email.success %}
+                                    <span class="email-status-badge delivered">
+                                        <i class="fas fa-check-circle"></i> Delivered
+                                    </span>
+                                {% else %}
+                                    <span class="email-status-badge failed">
+                                        <i class="fas fa-times-circle"></i> Failed
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="email-recipient">
+                                    <span class="recipient-addr">{{ email.to_email }}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="email-subject" title="{{ email.subject }}">{{ email.subject|truncatechars:40 }}</span>
+                            </td>
+                            <td>
+                                <span class="stat-badge">{{ email.merged_doc.template.name|truncatechars:25 }}</span>
+                            </td>
+                            <td>
+                                <div class="user-cell-sm">
+                                    {% if email.sent_by %}
+                                        <div class="user-avatar-sm">{{ email.sent_by.username|first|upper }}</div>
+                                        {{ email.sent_by.username }}
+                                    {% else %}
+                                        <span class="muted">—</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <div class="login-cell">
+                                    <span class="login-date">{{ email.sent_at|date:"M d, Y" }}</span>
+                                    <span class="login-time">{{ email.sent_at|date:"H:i" }}</span>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="empty-message">
+                                <i class="fas fa-inbox"></i> No emails have been sent yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Email success/fail donut chart -->
+            {% if total_emails_sent > 0 %}
+            <div class="email-chart-row">
+                <div class="email-donut-wrap">
+                    <canvas id="emailDonutChart"></canvas>
+                </div>
+                <div class="email-donut-legend">
+                    <div class="donut-legend-item">
+                        <span class="legend-dot delivered"></span>
+                        <span>Delivered: <strong>{{ email_success_count|default:0 }}</strong></span>
+                    </div>
+                    <div class="donut-legend-item">
+                        <span class="legend-dot failed"></span>
+                        <span>Failed: <strong>{{ email_fail_count|default:0 }}</strong></span>
+                    </div>
+                    <div class="donut-legend-item">
+                        <span class="legend-dot total"></span>
+                        <span>Total: <strong>{{ total_emails_sent|default:0 }}</strong></span>
+                    </div>
+                </div>
+            </div>
+            <div id="emailDonutData" style="display:none;"
+                 data-success="{{ email_success_count|default:0 }}"
+                 data-fail="{{ email_fail_count|default:0 }}">
+            </div>
+            {% endif %}
         </div>
 
     </div><!-- /overview-container -->

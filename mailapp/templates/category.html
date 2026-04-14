@@ -6,62 +6,7 @@
 {% block extra_css %}
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="{% static 'mailapp/css/category.css' %}">
-<style>
-    /* Override back button to match previous pages - Fixed position */
-    .back-arrow {
-        position: fixed;
-        top: 80px;
-        left: 30px;
-        width: 44px;
-        height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        border: 1px solid rgba(126, 107, 86, 0.15);
-        border-radius: 12px;
-        color: #7E6B56;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-        z-index: 1000;
-    }
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-3px);
-    }
-    
-    /* Adjust wrapper for fixed back button */
-    .multi-merge-wrapper {
-        max-width: 680px;
-        margin: 0 auto;
-        padding: 10px 20px 40px;
-        animation: fadeInUp 0.45s ease-out;
-    }
-    
-    /* Adjust header section to accommodate fixed back button - REDUCED from 60px to 20px */
-    .header-section {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        margin-bottom: 2rem;
-        margin-left: 20px;
-    }
-    
-    @media (max-width: 768px) {
-        .header-section {
-            margin-left: 0;
-        }
-        .back-arrow {
-            position: fixed;
-            top: 80px;
-            left: 15px;
-            width: 38px;
-            height: 38px;
-        }
-    }
-</style>
+
 {% endblock %}
 
 {% block content %}
@@ -111,58 +56,5 @@
 {% block extra_js %}
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-<script>
-    $(document).ready(function() {
-        // Initialize Select2
-        $('#categorySelect').select2({
-            placeholder: "Choose a category...",
-            allowClear: false,
-            width: '100%',
-            theme: 'default'
-        });
-
-        // Form submission with loading state
-        const form = document.getElementById('categoryForm');
-        const submitBtn = document.getElementById('submitBtn');
-        
-        if (form) {
-            form.addEventListener('submit', function(e) {
-                const categorySelect = document.getElementById('categorySelect');
-                if (!categorySelect.value) {
-                    e.preventDefault();
-                    // Highlight the select
-                    $('.select2-selection').css('border-color', '#c05a4a');
-                    setTimeout(() => {
-                        $('.select2-selection').css('border-color', '');
-                    }, 2000);
-                    return false;
-                }
-                
-                // Show loading state
-                submitBtn.classList.add('loading');
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Loading...';
-                submitBtn.disabled = true;
-            });
-        }
-        
-        // Clear border highlight on select change
-        $('#categorySelect').on('change', function() {
-            if (this.value) {
-                $('.select2-selection').css('border-color', '');
-            }
-        });
-    });
-
-    // Reset button when user navigates back (browser restores page from bfcache
-    // with the loading state still applied — this clears it)
-    window.addEventListener('pageshow', function(e) {
-        const btn = document.getElementById('submitBtn');
-        if (btn) {
-            btn.classList.remove('loading');
-            btn.disabled = false;
-            btn.innerHTML = 'Continue <i class="fas fa-arrow-right"></i>';
-        }
-    });
-</script>
+<script src="{% static 'mailapp/js/category.js' %}" defer></script>
 {% endblock %}

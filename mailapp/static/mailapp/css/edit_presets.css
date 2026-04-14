@@ -412,3 +412,119 @@
     .preset-item.updated {
         animation: updateFlash 0.5s ease;
     }
+
+    /* ===== EDIT PRESETS - OVERRIDES & ADDITIONAL STYLES ===== */
+
+/* Fixed Back navigation - matching previous pages */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid rgba(126, 107, 86, 0.15);
+    border-radius: 12px;
+    color: #7E6B56;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+    z-index: 1000;
+    margin-bottom: 0;
+}
+
+.back-arrow:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateX(-3px);
+}
+
+/* Adjust wrapper for fixed back button */
+.edit-presets-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 10px 20px 40px;
+    animation: fadeInUp 0.45s ease-out;
+}
+
+/* Add margin to container for back arrow */
+.edit-presets-container {
+    margin-left: 60px;
+    background: #FFFFFF;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(126, 107, 86, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+}
+
+@media (max-width: 768px) {
+    .edit-presets-container {
+        margin-left: 0;
+    }
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 15px;
+        width: 38px;
+        height: 38px;
+    }
+}
+
+/* Add missing animation */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Fix empty state link */
+.empty-state .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+}
+
+/* Ensure proper button display states */
+.action-btn {
+    transition: all 0.2s ease;
+}
+
+.action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Fix for edit mode styles that might conflict */
+.preset-item.edit-mode .preset-value {
+    display: none;
+}
+
+.preset-item.edit-mode .preset-edit-input {
+    display: block;
+}
+
+.preset-item.edit-mode .edit-btn {
+    display: none;
+}
+
+.preset-item.edit-mode .save-btn {
+    display: inline-flex;
+}
+
+.preset-item.edit-mode .cancel-btn {
+    display: inline-flex;
+}
+
+/* Ensure proper input display */
+.preset-edit-input {
+    display: none;
+}

@@ -5,44 +5,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/existing_templates.css' %}">
-<style>
-    /* Override back button to match previous pages */
-    .back-arrow {
-        position: fixed;
-        top: 80px;
-        left: 30px;
-        width: 44px;
-        height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        border: 1px solid rgba(126, 107, 86, 0.15);
-        border-radius: 12px;
-        color: #7E6B56;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-        z-index: 1000;
-    }
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-3px);
-    }
-    
-    /* Adjust header section to accommodate fixed back button */
-    .header-section {
-        margin-left: 60px;
-    }
-    
-    .templates-wrapper {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 10px 20px 40px;
-        animation: fadeInUp 0.45s ease-out;
-    }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -86,7 +48,7 @@
                     <label for="categoryFilter">
                         <i class="fas fa-tag"></i>
                     </label>
-                    <select id="categoryFilter" name="category" class="filter-select" onchange="this.form.submit()">
+                    <select id="categoryFilter" name="category" class="filter-select">
                         <option value="">All Categories</option>
                         {% for cat in categories %}
                             <option value="{{ cat.id }}"
@@ -104,7 +66,7 @@
                     <label for="sortBy">
                         <i class="fas fa-sort-amount-down"></i>
                     </label>
-                    <select id="sortBy" name="sort" class="filter-select" onchange="this.form.submit()">
+                    <select id="sortBy" name="sort" class="filter-select">
                         <option value="-id" {% if request.GET.sort == '-id' or not request.GET.sort %}selected{% endif %}>Newest</option>
                         <option value="id" {% if request.GET.sort == 'id' %}selected{% endif %}>Oldest</option>
                         <option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>A-Z</option>
@@ -197,7 +159,8 @@
                 <form method="POST"
                      action="{% url 'delete_template' t.id %}"
                      style="display:inline;"
-                     onsubmit="return confirm('Delete this template? This action cannot be undone.');">
+                     class="delete-template-form"
+                     data-template-name="{{ t.name|default:t.file.name }}">
                     {% csrf_token %}
                     <button type="submit" class="action-btn delete">
                         <i class="fas fa-trash"></i>
@@ -237,85 +200,6 @@
         </div>
     </div>
 </div>
-
-<!-- Scripts -->
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-
-    // 🔍 LIVE SEARCH
-    const searchInput = document.getElementById('liveSearch');
-    const cards = document.querySelectorAll('.template-card');
-    const noSearchResults = document.getElementById('noSearchResults');
-    const searchQuerySpan = document.getElementById('searchQuery');
-    const clearSearchBtn = document.getElementById('clearSearchBtn');
-    const initialEmptyState = document.getElementById('initialEmptyState');
-
-    function updateSearchResults() {
-        if (!searchInput) return;
-        
-        const query = searchInput.value.toLowerCase();
-        let visibleCount = 0;
-
-        cards.forEach(card => {
-            const nameElement = card.querySelector('.template-name');
-            if (nameElement && nameElement.dataset.name) {
-                const name = nameElement.dataset.name;
-                if (name.includes(query)) {
-                    card.style.display = '';
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none';
-                }
-            }
-        });
-
-        // Show/hide no results message
-        if (query.length > 0 && visibleCount === 0 && cards.length > 0) {
-            if (initialEmptyState) {
-                initialEmptyState.style.display = 'none';
-            }
-            noSearchResults.style.display = 'block';
-            searchQuerySpan.textContent = query;
-        } else {
-            noSearchResults.style.display = 'none';
-            
-            // If no templates at all (from Django empty state), keep it as is
-            if (cards.length === 0 && initialEmptyState) {
-                initialEmptyState.style.display = 'block';
-            }
-        }
-    }
-
-    if (searchInput) {
-        searchInput.addEventListener('keyup', updateSearchResults);
-    }
-
-    // Clear search button functionality
-    if (clearSearchBtn) {
-        clearSearchBtn.addEventListener('click', function() {
-            if (searchInput) {
-                searchInput.value = '';
-                updateSearchResults();
-                searchInput.focus();
-            }
-        });
-    }
-
-    // Auto-hide messages
-    const messages = document.querySelectorAll('.alert');
-    messages.forEach(message => {
-        setTimeout(() => {
-            message.style.opacity = '0';
-            message.style.transform = 'translateX(-10px)';
-            message.style.transition = 'all 0.3s ease';
-            setTimeout(() => {
-                if (message.parentNode) message.remove();
-            }, 300);
-        }, 4000);
-    });
-
-});
-</script>
 {% endblock %}
 
 {% block extra_js %}

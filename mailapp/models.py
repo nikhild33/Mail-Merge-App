@@ -3,6 +3,32 @@ from django.contrib.auth.models import User
 from template.models import TemplateField
 
 
+class UserProfile(models.Model):
+    """
+    Links a regular (non-staff) user to the admin who created them.
+    This allows each admin to see and manage only their own users.
+    """
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name='profile'
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_users'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['user__username']
+
+    def __str__(self):
+        return f"{self.user.username} (created by {self.created_by})"
+
+
 class FieldPreset(models.Model):
     """Predefined values for template fields"""
     template_field = models.ForeignKey(
@@ -24,10 +50,7 @@ class FieldPreset(models.Model):
 class EmailAccount(models.Model):
     """
     An SMTP sender account configured by the admin.
-    Users pick one of these when composing — the From display address
-    they type is injected as the From header, so recipients see any address.
-    Gmail SMTP does allow custom From headers when configured correctly,
-    or use a generic SMTP relay that supports it.
+    Shared across all admins intentionally.
     """
     PROVIDER_GMAIL  = 'gmail'
     PROVIDER_OUTLOOK = 'outlook'

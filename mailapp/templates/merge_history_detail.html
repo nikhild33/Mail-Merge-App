@@ -9,64 +9,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/merge_history_detail.css' %}">
-<style>
-    /* Override back button to match previous pages - Fixed position */
-    .back-arrow {
-        position: fixed;
-        top: 80px;
-        left: 30px;
-        width: 44px;
-        height: 44px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        border: 1px solid rgba(126, 107, 86, 0.15);
-        border-radius: 12px;
-        color: #7E6B56;
-        text-decoration: none;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-        z-index: 1000;
-        margin-bottom: 0;
-    }
-    .back-arrow:hover {
-        background: #7E6B56;
-        color: white;
-        transform: translateX(-3px);
-    }
-    
-    /* Adjust wrapper for fixed back button */
-    .detail-wrapper {
-        max-width: 1000px;
-        margin: 0 auto;
-        padding: 10px 20px 40px;
-        animation: fadeInUp 0.45s ease-out;
-    }
-    
-    /* Add margin to container for back arrow */
-    .detail-container {
-        margin-left: 60px;
-        background: #FFFFFF;
-        border-radius: 1.75rem;
-        border: 1px solid rgba(126, 107, 86, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-        overflow: hidden;
-    }
-    
-    @media (max-width: 768px) {
-        .detail-container {
-            margin-left: 0;
-        }
-        .back-arrow {
-            position: fixed;
-            top: 80px;
-            left: 15px;
-            width: 38px;
-            height: 38px;
-        }
-    }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -91,7 +33,7 @@
                             </h1>
                             <div class="file-name-display">
                                 <i class="fas fa-file"></i>
-                                <span>{{ doc.file.name|slice:"18:" }}</span>
+                                <span>{{ doc.file.name|slice:"17:" }}</span>
                             </div>
                         </div>
                     </div>
@@ -127,9 +69,9 @@
                             <th>ACTIONS</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="zipFilesTableBody">
                         {% for file in zip_files %}
-                            <tr>
+                            <tr class="zip-file-row" data-file-name="{{ file.name }}">
                                 <td>
                                     <div class="file-info">
                                         <div class="file-icon">
@@ -152,8 +94,7 @@
                                         <a href="{% url 'download_individual_file' doc.id file.index %}" class="action-icon download-icon" title="Download">
                                             <i class="fas fa-download"></i>
                                         </a>
-                                        <form method="POST" action="{% url 'delete_individual_file' doc.id file.index %}" class="delete-form"
-                                              onsubmit="return confirm('Delete {{ file.name }} permanently? This action cannot be undone.');">
+                                        <form method="POST" action="{% url 'delete_individual_file' doc.id file.index %}" class="delete-form" data-file-name="{{ file.name }}">
                                             {% csrf_token %}
                                             <button type="submit" class="action-icon delete-icon" title="Delete">
                                                 <i class="fas fa-trash"></i>
@@ -200,23 +141,6 @@
         {% endif %}
     </div>
 </div>
-
-<script>
-    // Auto-hide messages after 4 seconds
-    const messages = document.querySelectorAll('.alert');
-    messages.forEach(message => {
-        setTimeout(() => {
-            if (message.parentNode) {
-                message.style.opacity = '0';
-                message.style.transform = 'translateX(-10px)';
-                message.style.transition = 'all 0.3s ease';
-                setTimeout(() => {
-                    if (message.parentNode) message.remove();
-                }, 300);
-            }
-        }, 4000);
-    });
-</script>
 {% endblock %}
 
 {% block extra_js %}

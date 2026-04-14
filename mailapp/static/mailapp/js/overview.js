@@ -1,77 +1,84 @@
 /* ===================================================
-   OVERVIEW.JS — Admin Analytics
+   OVERVIEW.JS — Admin Analytics  |  Docu-Weave
+   Professional chart suite: gradient bars, doughnut,
+   smooth counters, intersection-driven animations.
    =================================================== */
 
 document.addEventListener('DOMContentLoaded', function () {
 
     /* ─────────────────────────────────────────────
+       DESIGN TOKENS
+    ───────────────────────────────────────────── */
+    const PALETTE = {
+        ink1:        '#4A3728',
+        ink2:        '#7E6B56',
+        ink3:        '#A08B73',
+        ink4:        '#C4AD96',
+        accent:      '#2C5F8A',
+        success:     '#2D7D5A',
+        danger:      '#C0392B',
+        text:        '#5C4A38',
+        textMuted:   '#9C8B7A',
+        gridLine:    'rgba(74,55,40,0.06)',
+    };
+
+    /* ─────────────────────────────────────────────
        HELPERS
     ───────────────────────────────────────────── */
-    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
-
-    // Parse a pipe-delimited string into a trimmed array, drop empty entries
+    function easeOut(t)  { return 1 - Math.pow(1 - t, 3); }
     function parseLabels(str) {
         return (str || '').split('|').map(s => s.trim()).filter(Boolean);
     }
-    // Parse a comma-delimited string into a number array, drop NaN
     function parseNums(str) {
         return (str || '').split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
     }
 
-    // Chart.js shared theme colours
-    const PRIMARY        = 'rgba(126,107,86,0.80)';
-    const PRIMARY_BORDER = 'rgba(126,107,86,1)';
-    const PRIMARY_HOVER  = 'rgba(95,79,62,0.90)';
-    const GRID_COLOR     = 'rgba(126,107,86,0.08)';
-    const TICK_COLOR     = '#9C8B7A';
+    /* ─────────────────────────────────────────────
+       GLOBAL CHART.JS DEFAULTS
+    ───────────────────────────────────────────── */
+    Chart.defaults.font.family = "'Segoe UI', Calibri, Arial, sans-serif";
+    Chart.defaults.color       = PALETTE.textMuted;
 
-    // Common Chart.js defaults
-    function baseBarOpts(horizontal) {
+    const TOOLTIP_STYLE = {
+        backgroundColor:  '#2C2010',
+        titleColor:       '#FDF8F2',
+        bodyColor:        '#C7BCAE',
+        borderColor:      'rgba(255,255,255,0.08)',
+        borderWidth:      1,
+        cornerRadius:     10,
+        padding:          12,
+        boxPadding:       4,
+        titleFont:        { size: 12, weight: '600' },
+        bodyFont:         { size: 12 },
+        displayColors:    false,
+    };
+
+    function horizontalBarOpts() {
         return {
-            indexAxis: horizontal ? 'y' : 'x',
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#2C2620',
-                    titleColor: '#FCFBF9',
-                    bodyColor:  '#C7BCAE',
-                    cornerRadius: 8,
-                    padding: 10,
-                }
+                tooltip: { ...TOOLTIP_STYLE }
             },
             scales: {
                 x: {
-                    grid:  { color: horizontal ? GRID_COLOR : 'transparent' },
+                    grid:  { color: PALETTE.gridLine, drawBorder: false },
                     ticks: {
-                        color: TICK_COLOR,
-                        font: { size: 11 },
-                        // integers only — no 0.5 steps
-                        stepSize: horizontal ? 1 : undefined,
+                        color: PALETTE.textMuted, font: { size: 11 },
                         precision: 0,
-                        callback: function(val) {
-                            return Number.isInteger(val) ? val : null;
-                        }
+                        callback: v => Number.isInteger(v) ? v : null,
                     },
-                    border:{ color: 'transparent' }
+                    border: { color: 'transparent' }
                 },
                 y: {
-                    grid:  { color: horizontal ? 'transparent' : GRID_COLOR },
-                    ticks: {
-                        color: TICK_COLOR,
-                        font: { size: 11 },
-                        // integers only — no 0.5 steps
-                        stepSize: horizontal ? undefined : 1,
-                        precision: 0,
-                        callback: function(val) {
-                            return Number.isInteger(val) ? val : null;
-                        }
-                    },
-                    border:{ color: 'transparent' }
+                    grid:  { display: false },
+                    ticks: { color: PALETTE.text, font: { size: 11, weight: '500' } },
+                    border: { color: 'transparent' }
                 }
             },
-            animation: { duration: 600, easing: 'easeOutQuart' }
+            animation: { duration: 700, easing: 'easeOutQuart' },
         };
     }
 
@@ -139,7 +146,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     }
-
     if (userSearchInput) userSearchInput.addEventListener('input', filterUsers);
     if (clearUserSearch) clearUserSearch.addEventListener('click', function () {
         userSearchInput.value = '';
@@ -155,14 +161,11 @@ document.addEventListener('DOMContentLoaded', function () {
             const tbody  = th.closest('table').querySelector('tbody');
             const col    = parseInt(th.getAttribute('data-col'), 10);
             const wasAsc = th.classList.contains('asc');
-
             document.querySelectorAll('#userTable th.sortable').forEach(h => h.classList.remove('asc', 'desc'));
             th.classList.add(wasAsc ? 'desc' : 'asc');
             const asc = !wasAsc;
-
             const rows = Array.from(tbody.querySelectorAll('tr.user-row'));
             rows.sort(function (a, b) {
-                // col 3 = last-login timestamp, col 4 = joined timestamp
                 if (col === 3) {
                     const ta = parseInt(a.getAttribute('data-last-login-ts') || '0', 10);
                     const tb = parseInt(b.getAttribute('data-last-login-ts') || '0', 10);
@@ -186,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ─────────────────────────────────────────────
-       5. USER BREAKDOWN — view toggle (table ↔ chart)
+       5. USER BREAKDOWN — view toggle + CLASSY CHART
     ───────────────────────────────────────────── */
     const userViewTable  = document.getElementById('userViewTable');
     const userViewChart  = document.getElementById('userViewChart');
@@ -194,46 +197,70 @@ document.addEventListener('DOMContentLoaded', function () {
     const userChartView  = document.getElementById('userChartView');
     const userChartTabs  = document.getElementById('userChartTabs');
     const userSearchBox  = document.getElementById('userSearchBox');
-
     let userChartInstance = null;
-    let userChartMode = 'merges'; // current sub-tab
+    let userChartMode     = 'merges';
 
     function buildUserChart(mode) {
-        const dataEl  = document.getElementById('userChartData');
+        const dataEl   = document.getElementById('userChartData');
         if (!dataEl) return;
         const labels   = parseLabels(dataEl.getAttribute('data-labels'));
         const merges   = parseNums(dataEl.getAttribute('data-merges'));
         const templates= parseNums(dataEl.getAttribute('data-templates'));
         const data     = mode === 'merges' ? merges : templates;
-        const label    = mode === 'merges' ? 'Merges' : 'Templates';
+        const labelStr = mode === 'merges' ? 'Merges' : 'Templates Assigned';
 
         if (userChartInstance) { userChartInstance.destroy(); userChartInstance = null; }
+        const canvas = document.getElementById('userChart');
+        if (!canvas) return;
 
-        const ctx = document.getElementById('userChart');
-        if (!ctx) return;
+        canvas.parentElement.style.height = Math.max(280, labels.length * 44) + 'px';
 
-        // Use horizontal bars when many users
-        const horizontal = labels.length > 6;
-        const opts = baseBarOpts(horizontal);
-        // Constrain height
-        ctx.parentElement.style.height = Math.max(260, labels.length * (horizontal ? 36 : 0)) + 'px';
-        if (!horizontal) ctx.parentElement.style.height = '300px';
+        const maxVal = Math.max(...data, 1);
+        const bgColors = data.map(v => {
+            const ratio = v / maxVal;
+            if (ratio >= 0.8) return 'rgba(74,55,40,0.90)';
+            if (ratio >= 0.5) return 'rgba(104,82,62,0.80)';
+            if (ratio >= 0.25) return 'rgba(126,107,86,0.70)';
+            return 'rgba(160,139,115,0.60)';
+        });
 
-        userChartInstance = new Chart(ctx, {
+        const opts = horizontalBarOpts();
+        opts.plugins.tooltip.callbacks = {
+            label: ctx => '  ' + labelStr + ': ' + ctx.parsed.x + ' '
+        };
+
+        userChartInstance = new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: labels,
+                labels,
                 datasets: [{
-                    label: label,
-                    data: data,
-                    backgroundColor: PRIMARY,
-                    borderColor: PRIMARY_BORDER,
-                    borderWidth: 1,
-                    borderRadius: 6,
-                    hoverBackgroundColor: PRIMARY_HOVER,
+                    label: labelStr,
+                    data,
+                    backgroundColor: bgColors,
+                    borderColor:     'transparent',
+                    borderRadius:    { topRight: 6, bottomRight: 6 },
+                    borderSkipped:   'left',
+                    barThickness:    22,
                 }]
             },
-            options: opts
+            options: opts,
+            plugins: [{
+                id: 'userBarLabels',
+                afterDatasetDraw(chart) {
+                    const { ctx: c } = chart;
+                    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                        const val = data[i];
+                        if (!val || bar.x - bar.base < 30) return;
+                        c.save();
+                        c.fillStyle    = '#FFFFFF';
+                        c.font         = 'bold 11px "Segoe UI", Calibri, Arial';
+                        c.textAlign    = 'right';
+                        c.textBaseline = 'middle';
+                        c.fillText(val, bar.x - 8, bar.y);
+                        c.restore();
+                    });
+                }
+            }]
         });
     }
 
@@ -246,7 +273,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (userChartTabs) userChartTabs.style.display = 'none';
             if (userSearchBox) userSearchBox.style.display = '';
         });
-
         userViewChart.addEventListener('click', function () {
             userViewChart.classList.add('active');
             userViewTable.classList.remove('active');
@@ -257,8 +283,6 @@ document.addEventListener('DOMContentLoaded', function () {
             buildUserChart(userChartMode);
         });
     }
-
-    // Chart sub-tabs (Merges / Templates)
     document.querySelectorAll('[data-user-chart]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             document.querySelectorAll('[data-user-chart]').forEach(b => b.classList.remove('active'));
@@ -269,13 +293,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ─────────────────────────────────────────────
-       6. TEMPLATE USAGE — view toggle (table ↔ chart)
+       6. TEMPLATE USAGE — view toggle + CLASSY CHART
     ───────────────────────────────────────────── */
     const tmplViewTable = document.getElementById('tmplViewTable');
     const tmplViewChart = document.getElementById('tmplViewChart');
     const tmplTableView = document.getElementById('tmplTableView');
     const tmplChartView = document.getElementById('tmplChartView');
-
     let tmplChartInstance = null;
 
     function buildTemplateChart() {
@@ -285,34 +308,57 @@ document.addEventListener('DOMContentLoaded', function () {
         const merges = parseNums(dataEl.getAttribute('data-merges'));
 
         if (tmplChartInstance) { tmplChartInstance.destroy(); tmplChartInstance = null; }
+        const canvas = document.getElementById('templateChart');
+        if (!canvas) return;
 
-        const ctx = document.getElementById('templateChart');
-        if (!ctx) return;
+        canvas.parentElement.style.height = Math.max(300, labels.length * 48) + 'px';
 
-        // Horizontal bar for readability with long template names
-        const opts = baseBarOpts(true);
-        ctx.parentElement.style.height = Math.max(260, labels.length * 38) + 'px';
+        const maxVal = Math.max(...merges, 1);
+        const bgColors = merges.map((v, i) => {
+            if (i === 0) return 'rgba(44,95,138,0.88)';
+            if (i === 1) return 'rgba(74,55,40,0.85)';
+            if (i === 2) return 'rgba(104,82,62,0.80)';
+            const ratio = v / maxVal;
+            return 'rgba(126,107,86,' + (0.45 + ratio * 0.35) + ')';
+        });
 
-        // Gradient fill — left to right
-        const gradient = ctx.getContext('2d').createLinearGradient(0, 0, ctx.offsetWidth || 400, 0);
-        gradient.addColorStop(0, 'rgba(126,107,86,0.55)');
-        gradient.addColorStop(1, 'rgba(126,107,86,0.90)');
+        const opts = horizontalBarOpts();
+        opts.plugins.tooltip.callbacks = {
+            label: ctx => '  Merges: ' + ctx.parsed.x + ' '
+        };
 
-        tmplChartInstance = new Chart(ctx, {
+        tmplChartInstance = new Chart(canvas, {
             type: 'bar',
             data: {
-                labels: labels,
+                labels,
                 datasets: [{
                     label: 'Merges',
                     data: merges,
-                    backgroundColor: gradient,
-                    borderColor: PRIMARY_BORDER,
-                    borderWidth: 1,
-                    borderRadius: 5,
-                    hoverBackgroundColor: PRIMARY_HOVER,
+                    backgroundColor: bgColors,
+                    borderColor:     'transparent',
+                    borderRadius:    { topRight: 7, bottomRight: 7 },
+                    borderSkipped:   'left',
+                    barThickness:    24,
                 }]
             },
-            options: opts
+            options: opts,
+            plugins: [{
+                id: 'tmplBarLabels',
+                afterDatasetDraw(chart) {
+                    const { ctx: c } = chart;
+                    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                        const val = merges[i];
+                        if (!val || bar.x - bar.base < 30) return;
+                        c.save();
+                        c.fillStyle    = '#FFFFFF';
+                        c.font         = 'bold 11px "Segoe UI", Calibri, Arial';
+                        c.textAlign    = 'right';
+                        c.textBaseline = 'middle';
+                        c.fillText(val, bar.x - 8, bar.y);
+                        c.restore();
+                    });
+                }
+            }]
         });
     }
 
@@ -323,7 +369,6 @@ document.addEventListener('DOMContentLoaded', function () {
             tmplTableView.style.display = '';
             tmplChartView.style.display = 'none';
         });
-
         tmplViewChart.addEventListener('click', function () {
             tmplViewChart.classList.add('active');
             tmplViewTable.classList.remove('active');
@@ -337,19 +382,14 @@ document.addEventListener('DOMContentLoaded', function () {
        7. TEMPLATE TABLE — show more / less
     ───────────────────────────────────────────── */
     const tmplToggleBtn   = document.getElementById('tmplToggleBtn');
-    const tmplToggleIcon  = document.getElementById('tmplToggleIcon');
     const tmplToggleLabel = document.getElementById('tmplToggleLabel');
     const extraRows       = document.querySelectorAll('.tmpl-row.tmpl-extra');
-
     if (tmplToggleBtn && extraRows.length) {
         let expanded = false;
         const hiddenCount = extraRows.length;
-
         tmplToggleBtn.addEventListener('click', function () {
             expanded = !expanded;
-            extraRows.forEach(row => {
-                row.classList.toggle('visible', expanded);
-            });
+            extraRows.forEach(row => row.classList.toggle('visible', expanded));
             tmplToggleBtn.classList.toggle('expanded', expanded);
             if (tmplToggleLabel) {
                 tmplToggleLabel.textContent = expanded
@@ -360,26 +400,98 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ─────────────────────────────────────────────
-       8. STAT CARD FADE-IN (Intersection Observer)
+       8. EMAIL DELIVERY — DOUGHNUT CHART
+    ───────────────────────────────────────────── */
+    function buildEmailDonut() {
+        const dataEl = document.getElementById('emailDonutData');
+        const canvas = document.getElementById('emailDonutChart');
+        if (!dataEl || !canvas) return;
+        const success = parseInt(dataEl.getAttribute('data-success'), 10) || 0;
+        const fail    = parseInt(dataEl.getAttribute('data-fail'), 10) || 0;
+        if (success + fail === 0) return;
+        const successRate = Math.round((success / (success + fail)) * 100);
+
+        new Chart(canvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['Delivered', 'Failed'],
+                datasets: [{
+                    data: [success, fail],
+                    backgroundColor: ['rgba(45,125,90,0.88)', 'rgba(192,57,43,0.82)'],
+                    borderColor:     ['rgba(45,125,90,1)',    'rgba(192,57,43,1)'],
+                    borderWidth: 2,
+                    hoverOffset: 6,
+                    borderRadius: 4,
+                }]
+            },
+            options: {
+                responsive:          true,
+                maintainAspectRatio: true,
+                cutout:              '70%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#2C2010',
+                        titleColor:      '#FDF8F2',
+                        bodyColor:       '#C7BCAE',
+                        cornerRadius:    10,
+                        padding:         12,
+                        displayColors:   true,
+                        boxPadding:      4,
+                        callbacks: {
+                            label: ctx => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct   = total ? Math.round((ctx.parsed / total) * 100) : 0;
+                                return '  ' + ctx.label + ': ' + ctx.parsed + ' (' + pct + '%)';
+                            }
+                        }
+                    }
+                },
+                animation: { animateRotate: true, duration: 900, easing: 'easeOutQuart' }
+            },
+            plugins: [{
+                id: 'centreText',
+                afterDraw(chart) {
+                    const { ctx: c, chartArea: { top, right, bottom, left } } = chart;
+                    const cx = (left + right) / 2;
+                    const cy = (top + bottom) / 2;
+                    c.save();
+                    c.textAlign    = 'center';
+                    c.textBaseline = 'middle';
+                    c.fillStyle    = '#4A3728';
+                    c.font         = 'bold 22px "Segoe UI", Calibri, Arial';
+                    c.fillText(successRate + '%', cx, cy - 10);
+                    c.font         = '12px "Segoe UI", Calibri, Arial';
+                    c.fillStyle    = '#9C8B7A';
+                    c.fillText('delivered', cx, cy + 12);
+                    c.restore();
+                }
+            }]
+        });
+    }
+    buildEmailDonut();
+
+    /* ─────────────────────────────────────────────
+       9. STAT CARD FADE-IN (Intersection Observer)
     ───────────────────────────────────────────── */
     if ('IntersectionObserver' in window) {
         const cards = document.querySelectorAll('.stat-card[data-animate]');
         const obs = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
+                    entry.target.style.opacity   = '1';
                     entry.target.style.transform = 'translateY(0)';
                     obs.unobserve(entry.target);
                 }
             });
         }, { threshold: 0.1 });
         cards.forEach(function (card) {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(10px)';
-            card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            card.style.opacity    = '0';
+            card.style.transform  = 'translateY(12px)';
+            card.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
             obs.observe(card);
         });
     }
 
-    console.log('Docu-Weave · Admin Overview initialised');
+    console.log('Docu-Weave · Admin Overview — Professional Charts Loaded');
 });

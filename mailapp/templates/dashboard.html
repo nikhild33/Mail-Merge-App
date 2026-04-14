@@ -90,14 +90,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-    // Add subtle hover effect on cards
-    document.querySelectorAll('.card').forEach(card => {
-        card.addEventListener('mouseenter', () => {
-            card.style.transition = 'all 0.25s ease';
-        });
-    });
-    
-    console.log('Docu-Weave Dashboard — Elegance activated');
-</script>
+<script src="{% static 'mailapp/js/dashboard.js' %}" defer></script>
 {% endblock %}

@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -8,7 +8,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 {% load static %}
 <link rel="stylesheet" href="{% static 'mailapp/css/login.css' %}">
+<script src="{% static 'mailapp/js/login.js' %}" defer></script>
 
+<style>
+.admin-link-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; color: #7E6B56; text-decoration: none;
+    font-weight: 600; transition: color 0.2s;
+}
+.admin-link-btn:hover { color: #3B2F24; text-decoration: underline; }
+</style>
 </head>
 
 <body>
@@ -17,9 +26,7 @@
 
     <!-- ===== LEFT PANEL ===== -->
     <div class="left-panel">
-        <img src="/static/mailapp/images/logo0.png" class="left-logo" alt="TH & Co Logo">
-        
-        
+        <img src="{% static 'mailapp/images/logo0.png' %}" class="left-logo" alt="TH & Co Logo">
     </div>
 
     <!-- ===== RIGHT PANEL ===== -->
@@ -28,7 +35,7 @@
 
             <!-- ROLE TOGGLE -->
             <div class="role-toggle">
-                <button type="button" class="role-btn" id="btnUser" onclick="setRole('user')">
+                <button type="button" class="role-btn" id="btnUser" onclick="window.setRole('user')">
                     <!-- person icon -->
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -36,7 +43,7 @@
                     </svg>
                     User
                 </button>
-                <button type="button" class="role-btn" id="btnAdmin" onclick="setRole('admin')">
+                <button type="button" class="role-btn" id="btnAdmin" onclick="window.setRole('admin')">
                     <!-- shield/admin icon -->
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -72,27 +79,48 @@
                 <button type="submit" class="submit-btn" id="submitBtn">Login</button>
             </form>
 
+            <!-- Admin links — shown only when Admin tab is selected -->
+            <div class="admin-links" id="adminLinks" style="display:none;margin-top:18px;text-align:center;">
+                <a href="/forgot-password/" class="admin-link-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    Forgot Password
+                </a>
+                <span style="color:#CBBAA8;margin:0 8px;">·</span>
+                <a href="/register-admin/" class="admin-link-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                        <line x1="12" y1="14" x2="12" y2="20"/>
+                        <line x1="9" y1="17" x2="15" y2="17"/>
+                    </svg>
+                    Create Admin Account
+                </a>
+            </div>
+
         </div>
     </div>
 
 </div>
 
 <script>
-function setRole(role) {
-    document.getElementById('roleInput').value = role;
+    window.selectedRole = "{{ selected_role|default:'user' }}";
 
-    document.getElementById('btnUser').classList.toggle('active-user', role === 'user');
-    document.getElementById('btnAdmin').classList.toggle('active-admin', role === 'admin');
-
-    document.getElementById('loginTitle').textContent =
-        role === 'admin' ? 'Admin Portal' : 'Welcome Back';
-}
-
-setRole("{{ selected_role|default:'user' }}");
-
-document.getElementById('loginForm').addEventListener('submit', function() {
-    document.getElementById('submitBtn').innerText = "Logging in...";
-});
+    // Show admin links only when Admin tab is active
+    document.addEventListener('DOMContentLoaded', function() {
+        var adminLinks = document.getElementById('adminLinks');
+        var originalSetRole = window.setRole;
+        window.setRole = function(role) {
+            if (originalSetRole) originalSetRole(role);
+            if (adminLinks) adminLinks.style.display = role === 'admin' ? 'block' : 'none';
+        };
+        // Apply on load
+        if (window.selectedRole === 'admin' && adminLinks) adminLinks.style.display = 'block';
+    });
 </script>
 
 </body>

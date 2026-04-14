@@ -8,7 +8,6 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/merge_history.css' %}">
 <style>
-    /* Override back button to match previous pages - Fixed position */
     .back-arrow {
         position: fixed;
         top: 80px;
@@ -32,8 +31,6 @@
         color: white;
         transform: translateX(-3px);
     }
-    
-    /* Adjust header top bar to accommodate fixed back button */
     .header-top-bar {
         display: flex;
         justify-content: flex-end;
@@ -41,16 +38,12 @@
         margin-bottom: 1.5rem;
         padding: 0;
     }
-    
-    /* Adjust wrapper for fixed back button */
     .history-wrapper {
         max-width: 1400px;
         margin: 0 auto;
         padding: 10px 20px 40px;
         animation: fadeInUp 0.45s ease-out;
     }
-    
-    /* Add margin to container for back arrow */
     .history-container {
         margin-left: 60px;
         background: #FFFFFF;
@@ -59,8 +52,6 @@
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
         overflow: hidden;
     }
-    
-    /* Live search results info */
     .live-search-info {
         font-size: 11px;
         color: var(--brown-text-light);
@@ -70,11 +61,7 @@
         gap: 8px;
         flex-wrap: wrap;
     }
-    
-    .live-search-info i {
-        font-size: 10px;
-    }
-    
+    .live-search-info i { font-size: 10px; }
     .filter-tag {
         display: inline-flex;
         align-items: center;
@@ -85,44 +72,171 @@
         font-size: 11px;
         color: var(--brown-primary);
     }
-    
-    /* Field value highlight */
     .highlight-match {
         background-color: rgba(126, 107, 86, 0.2);
         font-weight: 600;
         padding: 0 2px;
         border-radius: 3px;
     }
+
+    /* File info row - flex layout for same line */
+    .file-info-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .file-name-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
     
+    /* Next template badges - inline with file name */
+    .next-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .next-badge.success {
+        background: rgba(39,174,96,0.12);
+        color: #1e8449;
+    }
+    .next-badge.pending {
+        background: rgba(243,156,18,0.1);
+        color: #b7770d;
+    }
+    .next-badge i { font-size: 8px; }
+    
+    .group-badge-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        background: rgba(126,107,86,0.1);
+        color: #7E6B56;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .group-badge-row i { font-size: 9px; }
+
+    /* File details - keep template name below */
+    .file-template {
+        font-size: 11px;
+        color: var(--brown-text-light);
+        margin-top: 4px;
+    }
+
+    /* Next Template button - consistent with action buttons */
+    .next-template-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(126,107,86,0.08);
+        color: #7E6B56;
+        border: none;
+        border-radius: 0.6rem;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+    .next-template-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    .next-template-btn i { font-size: 11px; }
+
+    /* Consistent action button styling */
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 0.6rem;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+        text-decoration: none;
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+    .action-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    
+    a.action-btn {
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+    a.action-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    
+    .delete-btn {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+    }
+    .delete-btn:hover {
+        background: #c05a4a;
+        color: white;
+        transform: translateY(-1px);
+    }
+    
+    .chain-btn {
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+        border-radius: 0.6rem;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .chain-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
     @media (max-width: 768px) {
-        .history-container {
-            margin-left: 0;
-        }
-        .back-arrow {
-            position: fixed;
-            top: 80px;
-            left: 15px;
-            width: 38px;
-            height: 38px;
-        }
-        .header-top-bar {
-            justify-content: center;
-        }
+        .history-container { margin-left: 0; }
+        .back-arrow { position: fixed; top: 80px; left: 15px; width: 38px; height: 38px; }
+        .header-top-bar { justify-content: center; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="history-wrapper">
-    <!-- Header top bar with email history button - back arrow is fixed -->
     <div class="header-top-bar">
-        <!-- Back Arrow - fixed position -->
         <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates">
             <i class="fas fa-arrow-left"></i>
         </a>
-        
-        <!-- Email History Button - right side inline -->
-        <a href="{% url 'email_history' %}{% if template %}?template={{ template.id }}{% endif %}" 
+        {% if template_in_group %}
+        <a href="{% url 'group_history' %}?template={{ template.id }}"
+           class="email-history-btn" style="margin-right:8px;">
+            <i class="fas fa-layer-group"></i>
+            <span>Group History</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'email_history' %}{% if template %}?template={{ template.id }}{% endif %}"
            class="email-history-btn">
             <i class="fas fa-envelope"></i>
             <span>Email History</span>
@@ -135,9 +249,7 @@
             <div class="header-content">
                 <div class="header-left">
                     <div class="header-title">
-                        <div class="header-icon">
-                            <i class="fas fa-clock"></i> 
-                        </div>
+                        <div class="header-icon"><i class="fas fa-clock"></i></div>
                         <h1 class="page-title">Merge History</h1>
                     </div>
                     {% if template %}
@@ -159,94 +271,55 @@
                 <i class="fas fa-sliders-h"></i>
                 <span>Filter History</span>
             </div>
-            
             <div class="filters-body">
                 <div class="filter-row">
-                    <!-- File Name Search -->
                     <div class="filter-item">
-                        <label class="filter-label">
-                            <i class="fas fa-file-alt"></i>
-                            FILE NAME
-                        </label>
+                        <label class="filter-label"><i class="fas fa-file-alt"></i> FILE NAME</label>
                         <div class="search-wrapper">
                             <i class="fas fa-search search-icon"></i>
-                            <input 
-                                type="text" 
-                                id="fileNameSearch" 
-                                class="filter-input" 
-                                placeholder="Search by filename..."
-                                value="{{ file_search|default:'' }}"
-                            >
+                            <input type="text" id="fileNameSearch" name="file_search" class="filter-input"
+                                placeholder="Search by filename..." value="{{ file_search|default:'' }}">
                             <span class="filter-clear" id="clearFileName" title="Clear">×</span>
                         </div>
                     </div>
-
-                    <!-- Field Filter -->
                     <div class="filter-item">
-                        <label class="filter-label">
-                            <i class="fas fa-tag"></i>
-                            FIELD
-                        </label>
+                        <label class="filter-label"><i class="fas fa-tag"></i> FIELD</label>
                         <div class="search-wrapper">
                             <select name="search_field" class="filter-select" id="fieldSelect">
                                 <option value="">All Fields</option>
                                 {% for field in available_fields %}
-                                    <option value="{{ field }}" {% if search_field == field %}selected{% endif %}>
-                                        {{ field }}
-                                    </option>
+                                    <option value="{{ field }}" {% if search_field == field %}selected{% endif %}>{{ field }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
-
-                    <!-- Value Filter with Live Search -->
                     <div class="filter-item">
-                        <label class="filter-label">
-                            <i class="fas fa-font"></i>
-                            VALUE
-                        </label>
+                        <label class="filter-label"><i class="fas fa-font"></i> VALUE</label>
                         <div class="search-wrapper">
                             <i class="fas fa-search search-icon"></i>
-                            <input 
-                                type="text" 
-                                name="search_value" 
-                                class="filter-input" 
-                                placeholder="Enter value..."
-                                value="{{ search_value|default:'' }}"
-                                id="valueInput"
-                                autocomplete="off"
-                            >
+                            <input type="text" name="search_value" class="filter-input"
+                                placeholder="Enter value..." value="{{ search_value|default:'' }}"
+                                id="valueInput" autocomplete="off">
                             <span class="filter-clear" id="clearValue" title="Clear">×</span>
                         </div>
                         <div id="liveSearchInfo" class="live-search-info"></div>
                     </div>
-
-                    <!-- Search Button -->
                     <div class="filter-action">
                         <button type="button" class="search-btn" id="applyFilters">
-                            <i class="fas fa-search"></i>
-                            Search
+                            <i class="fas fa-search"></i> Search
                         </button>
                     </div>
                 </div>
             </div>
-
-            <!-- Active Filters Display -->
             {% if search_field and search_value or file_search %}
                 <div class="active-filters">
                     <i class="fas fa-filter"></i>
                     <span>Active filters:</span>
                     {% if file_search %}
-                        <span class="filter-tag">
-                            <i class="fas fa-file-alt"></i>
-                            File: "{{ file_search }}"
-                        </span>
+                        <span class="filter-tag"><i class="fas fa-file-alt"></i> File: "{{ file_search }}"</span>
                     {% endif %}
                     {% if search_field and search_value %}
-                        <span class="filter-tag">
-                            <i class="fas fa-tag"></i>
-                            {{ search_field }}: "{{ search_value }}"
-                        </span>
+                        <span class="filter-tag"><i class="fas fa-tag"></i> {{ search_field }}: "{{ search_value }}"</span>
                     {% endif %}
                     <a href="{% url 'merge_history' %}{% if template %}?template={{ template.id }}{% endif %}" class="clear-all-link">
                         <i class="fas fa-times"></i> Clear all
@@ -272,7 +345,9 @@
         <div class="table-container" id="tableContainer">
             {% if merged_docs %}
                 <div class="table-header" id="tableHeader">
-                    <span class="results-count" id="resultsCount">{{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found</span>
+                    <span class="results-count" id="resultsCount">
+                        {{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found
+                    </span>
                 </div>
                 <table class="history-table" id="historyTable">
                     <thead>
@@ -285,9 +360,14 @@
                     </thead>
                     <tbody id="tableBody">
                         {% for doc in merged_docs %}
-                            <tr class="file-row" 
+                            <tr class="file-row"
                                 data-doc-id="{{ doc.id }}"
-                                data-field-values='{{ doc.field_values_json|default:"[]" }}'>
+                                data-group-id="{{ doc.template_group_id }}"
+                                data-group-name="{{ doc.template_group_name }}"
+                                data-field-values='{{ doc.field_values_json|default:"[]" }}'
+                                data-filename="{{ doc.file.name|slice:'17:'|lower }}"
+                                data-template="{{ doc.template.name|lower }}">
+
                                 <!-- File Info -->
                                 <td>
                                     <div class="file-info">
@@ -295,15 +375,41 @@
                                             <i class="fas {% if doc.file.name|slice:'-4:' == '.zip' %}fa-file-archive{% else %}fa-file-word{% endif %}"></i>
                                         </div>
                                         <div class="file-details">
-                                            <div class="file-name" title="{{ doc.file.name|slice:'17:' }}">
-                                                {{ doc.file.name|slice:"17:" }}
+                                            <!-- File name and badges on the same line -->
+                                            <div class="file-info-row">
+                                                <span class="file-name" title="{{ doc.file.name|slice:'17:' }}">
+                                                    {{ doc.file.name|slice:"17:" }}
+                                                </span>
+                                                
+                                                <!-- Group badge inline -->
+                                                {% if doc.template_group %}
+                                                    <span class="group-badge-row">
+                                                        <i class="fas fa-link"></i>
+                                                        {{ doc.template_group_name }}
+                                                    </span>
+                                                {% endif %}
+                                                
+                                                <!-- Next template status badge inline -->
+                                                {% if doc.has_generated_next %}
+                                                    <span class="next-badge success">
+                                                        <i class="fas fa-check-circle"></i>
+                                                        Next template generated
+                                                    </span>
+                                                {% elif doc.has_next_template %}
+                                                    <span class="next-badge pending">
+                                                        <i class="fas fa-arrow-right"></i>
+                                                        Next template pending
+                                                    </span>
+                                                {% endif %}
                                             </div>
+                                            
+                                            <!-- Template name below -->
                                             <div class="file-template">
                                                 <i class="fas fa-level-down-alt"></i> {{ doc.template.name }}
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                 </div>
 
                                 <!-- Date & Time -->
                                 <td>
@@ -311,7 +417,7 @@
                                         <div>{{ doc.created_at|localtime|date:"M d, Y" }}</div>
                                         <div class="time">{{ doc.created_at|localtime|date:"h:i A" }}</div>
                                     </div>
-                                </div>
+                                 </div>
 
                                 <!-- Merged By (admin only) -->
                                 {% if request.user.is_staff %}
@@ -322,32 +428,52 @@
                                             {{ doc.created_by.username|default:"—" }}
                                         </span>
                                     </div>
-                                </div>
+                                 </div>
                                 {% endif %}
 
                                 <!-- Actions -->
                                 <td>
                                     <div class="actions">
                                         {% if doc.file.name|slice:"-4:" != '.zip' %}
-                                            <a href="{% url 'merge_history_detail' doc.id %}" class="action-btn view-btn" title="View Details">
+                                            <a href="{% url 'merge_history_detail' doc.id %}" class="action-btn" title="View Details">
                                                 <i class="fas fa-eye"></i>
                                             </a>
-                                            <button
-                                                class="action-btn preview-btn"
-                                                title="Preview Document"
+                                            <button class="action-btn preview-btn" title="Preview Document"
                                                 data-preview-url="{% url 'preview_merged_document' doc.id %}"
                                                 data-preview-name="{{ doc.file.name|slice:'17:' }}">
                                                 <i class="fas fa-file-word"></i>
                                             </button>
                                         {% endif %}
-                                        <a href="{% url 'download_merged_document' doc.id %}" class="action-btn download-btn" title="Download">
+                                        <button class="action-btn download-btn" title="Download"
+                                            onclick="openDownloadModal({{ doc.id }}, '{{ doc.file.name|slice:'-4:' }}')">
                                             <i class="fas fa-download"></i>
-                                        </a>
+                                        </button>
                                         {% if doc.file.name|slice:"-4:" != '.zip' %}
-                                            <a href="{% url 'send_document_email' doc.id %}" class="action-btn send-btn" title="Send Email">
+                                            <a href="{% url 'send_document_email' doc.id %}" class="action-btn" title="Send Email">
                                                 <i class="fas fa-paper-plane"></i>
                                             </a>
                                         {% endif %}
+
+                                        {% if doc.template_group %}
+                                            <a href="{% url 'doc_chain_history' doc.id %}"
+                                               class="action-btn chain-btn" title="View chain history for this document">
+                                                <i class="fas fa-link"></i>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if doc.has_next_template and doc.file.name|slice:"-4:" != '.zip' %}
+                                            {% if doc.has_generated_next %}
+                                                <span class="next-template-btn" style="opacity:0.45;cursor:not-allowed;pointer-events:none;" title="Next template already generated">
+                                                    <i class="fas fa-check"></i> Done
+                                                </span>
+                                            {% else %}
+                                                <a href="{% url 'group_next_template' doc.template_group_id doc.id %}"
+                                                   class="next-template-btn" title="Generate next template in group: {{ doc.template_group_name }}">
+                                                    <i class="fas fa-arrow-right"></i> Next
+                                                </a>
+                                            {% endif %}
+                                        {% endif %}
+        
                                         <form method="POST" action="{% url 'delete_merged_document' doc.id %}" class="delete-form"
                                               onsubmit="return confirm('Delete this document permanently? This action cannot be undone.');">
                                             {% csrf_token %}
@@ -356,7 +482,7 @@
                                             </button>
                                         </form>
                                     </div>
-                                </div>
+                                 </div>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -365,15 +491,12 @@
                 <div id="initialEmptyState" class="empty-state">
                     <i class="fas fa-inbox empty-icon"></i>
                     <h2 class="empty-title">
-                        {% if search_field and search_value or file_search %}
-                            No Matching Documents
-                        {% else %}
-                            No Documents Yet
-                        {% endif %}
+                        {% if search_field and search_value or file_search %}No Matching Documents
+                        {% else %}No Documents Yet{% endif %}
                     </h2>
                     <p class="empty-text">
                         {% if search_field and search_value or file_search %}
-                            No documents found matching your filters. Try adjusting your search criteria.
+                            No documents found matching your filters.
                         {% elif template %}
                             This template hasn't been used to generate any documents yet.
                         {% else %}
@@ -381,21 +504,56 @@
                         {% endif %}
                     </p>
                     <a href="javascript:history.back()" class="btn-back-bottom">
-                        <i class="fas fa-arrow-left"></i>
-                        Go Back
+                        <i class="fas fa-arrow-left"></i> Go Back
                     </a>
                 </div>
             {% endif %}
         </div>
-        
-        <!-- No Results Message for Live Search -->
-        <div id="noResultsMessage" class="empty-state" style="display: none;">
+
+        <!-- No Results for Live Search -->
+        <div id="noResultsMessage" class="empty-state" style="display:none;">
             <i class="fas fa-search"></i>
             <h2 class="empty-title">No Matching Documents</h2>
             <p class="empty-text" id="noResultsText">No documents found matching your search criteria.</p>
         </div>
     </div>
 </div>
+
+<!-- Download Format Modal -->
+<div id="downloadModal" style="display:none;position:fixed;inset:0;z-index:2000;
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(3px);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:20px;padding:36px 32px 28px;width:340px;
+        max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);text-align:center;animation:modalPop 0.2s ease-out;">
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(126,107,86,0.1);
+            display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <i class="fas fa-download" style="font-size:20px;color:#7E6B56;"></i>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;color:#3B2F24;font-weight:600;">Download As</h3>
+        <p style="margin:0 0 24px;font-size:13px;color:#9E8C7C;">Choose the format you want to download</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-bottom:20px;">
+            <button id="dlDocxBtn" onclick="triggerDownload('docx')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-word" style="font-size:22px;color:#2B579A;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">Word (.docx)</span>
+            </button>
+            <button id="dlPdfBtn" onclick="triggerDownload('pdf')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-pdf" style="font-size:22px;color:#C0392B;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">PDF (.pdf)</span>
+            </button>
+        </div>
+        <button onclick="closeDownloadModal()" style="background:none;border:none;color:#9E8C7C;
+            cursor:pointer;font-size:13px;padding:4px 12px;border-radius:8px;">Cancel</button>
+    </div>
+</div>
+
+<style>
+@keyframes modalPop { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+#dlDocxBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+#dlPdfBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+</style>
 
 <!-- Preview Modal -->
 <div id="previewModal" class="preview-modal-overlay">
@@ -420,278 +578,143 @@
 </div>
 
 <script>
-    // DOM Elements
     const applyFiltersBtn = document.getElementById('applyFilters');
-    const fileNameSearch = document.getElementById('fileNameSearch');
-    const fieldSelect = document.getElementById('fieldSelect');
-    const valueInput = document.getElementById('valueInput');
-    const clearFileName = document.getElementById('clearFileName');
-    const clearValue = document.getElementById('clearValue');
-    const liveSearchInfo = document.getElementById('liveSearchInfo');
-    const noResultsMessage = document.getElementById('noResultsMessage');
-    const tableContainer = document.getElementById('tableContainer');
-    const resultsCountSpan = document.getElementById('resultsCount');
-    const tableBody = document.getElementById('tableBody');
-    
+    const fileNameSearch  = document.getElementById('fileNameSearch');
+    const fieldSelect     = document.getElementById('fieldSelect');
+    const valueInput      = document.getElementById('valueInput');
+    const clearFileName   = document.getElementById('clearFileName');
+    const clearValue      = document.getElementById('clearValue');
+    const liveSearchInfo  = document.getElementById('liveSearchInfo');
+    const noResultsMessage= document.getElementById('noResultsMessage');
+    const resultsCountSpan= document.getElementById('resultsCount');
+    const tableBody       = document.getElementById('tableBody');
     let liveSearchTimeout = null;
-    
-    // Parse field values from data attribute
+
     function getFieldValuesFromRow(row) {
-        const fieldValuesAttr = row.getAttribute('data-field-values');
-        if (fieldValuesAttr && fieldValuesAttr !== '[]') {
-            try {
-                return JSON.parse(fieldValuesAttr);
-            } catch(e) {
-                return [];
-            }
-        }
-        return [];
+        try { return JSON.parse(row.getAttribute('data-field-values') || '[]'); }
+        catch(e) { return []; }
     }
-    
-    // Get all field values as a single searchable string
+
     function getSearchableFieldText(row) {
-        const fieldValues = getFieldValuesFromRow(row);
-        let text = '';
-        fieldValues.forEach(field => {
-            if (field.value) {
-                text += ' ' + field.value.toLowerCase();
-            }
-        });
-        return text;
+        return getFieldValuesFromRow(row).map(f => f.value || '').join(' ').toLowerCase();
     }
-    
-    // Perform live search on value input - searching through field values
+
     function performLiveSearch() {
         if (!tableBody) return;
-        
         const searchValue = valueInput.value.trim().toLowerCase();
         const rows = document.querySelectorAll('#tableBody .file-row');
-        const selectedField = fieldSelect.value;
-        
-        if (rows.length === 0) {
-            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
-            return;
-        }
-        
-        // If search is empty, show all rows
         if (!searchValue) {
-            rows.forEach(row => {
-                row.style.display = '';
-            });
+            rows.forEach(r => r.style.display = '');
             if (liveSearchInfo) liveSearchInfo.innerHTML = '';
             if (noResultsMessage) noResultsMessage.style.display = 'none';
-            if (resultsCountSpan) {
-                resultsCountSpan.textContent = `${rows.length} file${rows.length !== 1 ? 's' : ''} found`;
-            }
+            if (resultsCountSpan) resultsCountSpan.textContent = `${rows.length} file${rows.length!==1?'s':''} found`;
             return;
         }
-        
+        const selectedField = fieldSelect.value;
         let matchCount = 0;
-        
         rows.forEach(row => {
             let matches = false;
-            
-            if (selectedField && selectedField !== '') {
-                // Search in specific field only
-                const fieldValues = getFieldValuesFromRow(row);
-                for (let i = 0; i < fieldValues.length; i++) {
-                    const field = fieldValues[i];
-                    if (field.name && field.name.toLowerCase() === selectedField.toLowerCase()) {
-                        if (field.value && field.value.toLowerCase().includes(searchValue)) {
-                            matches = true;
-                            break;
-                        }
-                    }
-                }
+            if (selectedField) {
+                const fv = getFieldValuesFromRow(row);
+                matches = fv.some(f => f.name && f.name.toLowerCase()===selectedField.toLowerCase() && f.value && f.value.toLowerCase().includes(searchValue));
             } else {
-                // Search in all field values
-                const fieldText = getSearchableFieldText(row);
-                matches = fieldText.includes(searchValue);
+                matches = getSearchableFieldText(row).includes(searchValue);
             }
-            
-            if (matches) {
-                row.style.display = '';
-                matchCount++;
-            } else {
-                row.style.display = 'none';
-            }
+            row.style.display = matches ? '' : 'none';
+            if (matches) matchCount++;
         });
-        
-        // Update live search info
         if (liveSearchInfo) {
-            if (matchCount === 0) {
-                liveSearchInfo.innerHTML = `<i class="fas fa-info-circle"></i> No matches found for "${escapeHtml(searchValue)}" in field values`;
-                liveSearchInfo.style.color = '#c05a4a';
-            } else {
-                liveSearchInfo.innerHTML = `<i class="fas fa-check-circle"></i> Found ${matchCount} match${matchCount !== 1 ? 'es' : ''} for "${escapeHtml(searchValue)}" in field values`;
-                liveSearchInfo.style.color = '#7E6B56';
-            }
+            liveSearchInfo.innerHTML = matchCount===0
+                ? `<i class="fas fa-info-circle"></i> No matches for "${escapeHtml(searchValue)}"`
+                : `<i class="fas fa-check-circle"></i> ${matchCount} match${matchCount!==1?'es':''} for "${escapeHtml(searchValue)}"`;
+            liveSearchInfo.style.color = matchCount===0 ? '#c05a4a' : '#7E6B56';
         }
-        
-        // Update results count
-        if (resultsCountSpan) {
-            resultsCountSpan.textContent = `${matchCount} file${matchCount !== 1 ? 's' : ''} found`;
-        }
-        
-        // Show/hide no results message
-        if (matchCount === 0) {
-            if (noResultsMessage) {
-                noResultsMessage.style.display = 'block';
-                const noResultsText = document.getElementById('noResultsText');
-                if (noResultsText) {
-                    noResultsText.textContent = `No documents found with field values matching "${escapeHtml(searchValue)}"`;
-                }
-            }
-        } else {
-            if (noResultsMessage) noResultsMessage.style.display = 'none';
+        if (resultsCountSpan) resultsCountSpan.textContent = `${matchCount} file${matchCount!==1?'s':''} found`;
+        if (noResultsMessage) {
+            noResultsMessage.style.display = matchCount===0 ? 'block' : 'none';
+            const t = document.getElementById('noResultsText');
+            if (t) t.textContent = `No documents found with field values matching "${escapeHtml(searchValue)}"`;
         }
     }
-    
+
     function escapeHtml(str) {
-        if (!str) return '';
-        return str.replace(/[&<>]/g, function(m) {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            return m;
-        });
+        return (str||'').replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]||m));
     }
-    
-    // Apply filters (search button) - server side
+
     function applyFilters() {
         const params = new URLSearchParams(window.location.search);
-        
-        if (fileNameSearch.value) {
-            params.set('file_search', fileNameSearch.value);
-        } else {
-            params.delete('file_search');
-        }
-        
-        if (fieldSelect.value) {
-            params.set('search_field', fieldSelect.value);
-        } else {
-            params.delete('search_field');
-        }
-        
-        if (valueInput.value) {
-            params.set('search_value', valueInput.value);
-        } else {
-            params.delete('search_value');
-        }
-        
+        fileNameSearch.value ? params.set('file_search', fileNameSearch.value) : params.delete('file_search');
+        fieldSelect.value ? params.set('search_field', fieldSelect.value) : params.delete('search_field');
+        valueInput.value ? params.set('search_value', valueInput.value) : params.delete('search_value');
         window.location.search = params.toString();
     }
-    
-    // Live search on value input (with debounce)
-    if (valueInput) {
-        valueInput.addEventListener('input', function(e) {
-            if (liveSearchTimeout) clearTimeout(liveSearchTimeout);
-            liveSearchTimeout = setTimeout(() => {
-                performLiveSearch();
-            }, 300);
-        });
-    }
-    
-    // When field selection changes, re-run live search
-    if (fieldSelect) {
-        fieldSelect.addEventListener('change', function() {
-            if (valueInput.value.trim()) {
-                performLiveSearch();
-            }
-        });
-    }
-    
-    // Apply filters button
-    if (applyFiltersBtn) {
-        applyFiltersBtn.addEventListener('click', applyFilters);
-    }
-    
-    // Enter key in search fields
-    if (fileNameSearch) {
-        fileNameSearch.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') applyFilters();
-        });
-    }
-    
-    if (valueInput) {
-        valueInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                applyFilters();
-            }
-        });
-    }
-    
-    // Clear buttons
-    if (clearFileName) {
-        clearFileName.addEventListener('click', function() {
-            fileNameSearch.value = '';
-            applyFilters();
-        });
-    }
-    
-    if (clearValue) {
-        clearValue.addEventListener('click', function() {
-            valueInput.value = '';
-            performLiveSearch(); // Reset live search
-            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
-        });
-    }
-    
-    // Preview modal functionality
-    const modal = document.getElementById('previewModal');
-    const previewFrame = document.getElementById('previewFrame');
+
+    // Field value live search (inline only — not handled by external JS)
+    if (valueInput) valueInput.addEventListener('input', () => {
+        clearTimeout(liveSearchTimeout);
+        liveSearchTimeout = setTimeout(performLiveSearch, 300);
+    });
+    if (fieldSelect) fieldSelect.addEventListener('change', () => { if (valueInput.value.trim()) performLiveSearch(); });
+    // Apply button — server-side reload
+    if (applyFiltersBtn) applyFiltersBtn.addEventListener('click', applyFilters);
+    // Value field: Enter key triggers server search
+    if (valueInput) valueInput.addEventListener('keypress', e => { if (e.key==='Enter') { e.preventDefault(); applyFilters(); } });
+    // Clear value: reset live search
+    if (clearValue) clearValue.addEventListener('click', () => { valueInput.value=''; performLiveSearch(); if (liveSearchInfo) liveSearchInfo.innerHTML=''; });
+    // NOTE: fileNameSearch listeners are handled by merge_history.js (external)
+    // to avoid conflicts. It uses data-filename attribute for client-side filter.
+
+    // Preview modal
+    const previewModal   = document.getElementById('previewModal');
+    const previewFrame   = document.getElementById('previewFrame');
     const previewLoading = document.getElementById('previewLoading');
-    const modalTitle = document.getElementById('previewModalTitle');
-    
+    const modalTitle     = document.getElementById('previewModalTitle');
+
     function openPreview(url, name) {
-        modal.classList.add('active');
+        previewModal.classList.add('active');
         modalTitle.textContent = name || 'Document Preview';
         previewLoading.style.display = 'flex';
-        previewFrame.style.display = 'none';
-        
-        previewFrame.onload = function() {
-            previewLoading.style.display = 'none';
-            previewFrame.style.display = 'block';
-        };
-        
+        previewFrame.style.display   = 'none';
+        previewFrame.onload = () => { previewLoading.style.display='none'; previewFrame.style.display='block'; };
         previewFrame.src = url;
     }
-    
     function closePreview() {
-        modal.classList.remove('active');
+        previewModal.classList.remove('active');
         previewFrame.src = '';
         previewLoading.style.display = 'flex';
-        previewFrame.style.display = 'none';
+        previewFrame.style.display   = 'none';
     }
-    
     document.querySelectorAll('.preview-btn').forEach(btn => {
         btn.addEventListener('click', function() {
-            const url = this.getAttribute('data-preview-url');
-            const name = this.getAttribute('data-preview-name');
-            openPreview(url, name);
+            openPreview(this.getAttribute('data-preview-url'), this.getAttribute('data-preview-name'));
         });
     });
-    
-    if (modal) {
-        modal.addEventListener('click', function(e) {
-            if (e.target === modal) {
-                closePreview();
-            }
-        });
+    if (previewModal) previewModal.addEventListener('click', e => { if (e.target===previewModal) closePreview(); });
+
+    // Download format modal
+    let _downloadDocId = null;
+    function openDownloadModal(docId, fileExt) {
+        _downloadDocId = docId;
+        document.getElementById('dlPdfBtn').style.display = fileExt==='.zip' ? 'none' : 'flex';
+        document.getElementById('downloadModal').style.display = 'flex';
     }
-    
+    function closeDownloadModal() {
+        document.getElementById('downloadModal').style.display = 'none';
+        _downloadDocId = null;
+    }
+    function triggerDownload(format) {
+        if (!_downloadDocId) return;
+        window.location.href = `/history/download/${_downloadDocId}/?format=${format}`;
+        closeDownloadModal();
+    }
+    document.getElementById('downloadModal').addEventListener('click', e => { if (e.target===document.getElementById('downloadModal')) closeDownloadModal(); });
+
     // Auto-hide messages
-    const messages = document.querySelectorAll('.alert');
-    messages.forEach(message => {
+    document.querySelectorAll('.alert').forEach(msg => {
         setTimeout(() => {
-            if (message.parentNode) {
-                message.style.opacity = '0';
-                message.style.transform = 'translateX(-10px)';
-                message.style.transition = 'all 0.3s ease';
-                setTimeout(() => {
-                    if (message.parentNode) message.remove();
-                }, 300);
+            if (msg.parentNode) {
+                msg.style.opacity='0'; msg.style.transform='translateX(-10px)'; msg.style.transition='all 0.3s ease';
+                setTimeout(() => { if (msg.parentNode) msg.remove(); }, 300);
             }
         }, 4000);
     });

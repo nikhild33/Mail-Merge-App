@@ -21,6 +21,13 @@ urlpatterns = [
     path('history/preview/<int:doc_id>/', views.preview_merged_document, name='preview_merged_document'),
 
     path('users/', views.manage_users, name='manage_users'),
+    
+
+    # Public pages (no login required)
+    path('register-admin/', views.public_admin_create, name='public_admin_create'),
+    path('forgot-password/', views.forgot_password, name='forgot_password'),
+    path('reset-password/', views.reset_password_otp, name='reset_password_otp'),
+    
 
     path('history/send/<int:doc_id>/', views.send_document_email, name='send_document_email'),
     path('email-history/', views.email_history, name='email_history'),

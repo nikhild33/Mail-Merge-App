@@ -1,0 +1,505 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Document Chain · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<style>
+.chain-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 10px 20px 60px 80px;
+    animation: fadeInUp 0.4s ease-out;
+}
+@keyframes fadeInUp {
+    from { opacity:0; transform:translateY(16px); }
+    to   { opacity:1; transform:translateY(0); }
+}
+.back-arrow {
+    position: fixed; top: 80px; left: 30px;
+    width: 44px; height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: white; border: 1px solid rgba(126,107,86,0.15);
+    border-radius: 12px; color: #7E6B56; text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); transition: all 0.2s; z-index: 1000;
+}
+.back-arrow:hover { background: #7E6B56; color: white; transform: translateX(-3px); }
+
+/* Header */
+.chain-header {
+    background: white;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(126,107,86,0.08);
+    padding: 1.4rem 1.8rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+}
+.chain-header h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #2C2620;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.25rem;
+}
+.chain-header h2 i { color: #7E6B56; }
+.chain-header p {
+    font-size: 0.8rem;
+    color: #9C8B7A;
+    margin: 0;
+}
+.chain-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+}
+.progress-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(126,107,86,0.2);
+}
+.progress-dot.done  { background: #7E6B56; }
+.progress-dot.pending { background: rgba(243,156,18,0.4); border: 1px solid rgba(243,156,18,0.6); }
+.progress-label { font-size: 0.72rem; color: #9C8B7A; margin-left: 0.3rem; }
+
+/* Chain timeline */
+.chain-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+.chain-step {
+    display: flex;
+    gap: 1.2rem;
+    position: relative;
+}
+.chain-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 21px;
+    top: 52px;
+    width: 2px;
+    height: calc(100% - 20px);
+    background: rgba(126,107,86,0.15);
+}
+.chain-step.pending-step:not(:last-child)::after {
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(126,107,86,0.15) 0px,
+        rgba(126,107,86,0.15) 4px,
+        transparent 4px,
+        transparent 8px
+    );
+}
+
+/* Step indicator - Unique Design */
+.step-indicator {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(126,107,86,0.1);
+    border: 2px solid rgba(126,107,86,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #7E6B56;
+    margin-top: 4px;
+    position: relative;
+    z-index: 1;
+    transition: all 0.2s ease;
+}
+.step-indicator.source { 
+    background: #7E6B56; 
+    color: white; 
+    border-color: #7E6B56;
+    box-shadow: 0 0 0 4px rgba(126,107,86,0.15);
+}
+.step-indicator.completed {
+    background: #7E6B56;
+    color: white;
+    border-color: #7E6B56;
+}
+.step-indicator.pending-indicator {
+    background: rgba(243,156,18,0.08);
+    border-color: rgba(243,156,18,0.4);
+    color: #b7770d;
+    border-style: dashed;
+}
+.step-number {
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+.step-indicator.source .step-number,
+.step-indicator.completed .step-number {
+    color: white;
+}
+
+/* Step card */
+.step-card {
+    flex: 1;
+    background: white;
+    border-radius: 1rem;
+    border: 1px solid rgba(126,107,86,0.1);
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 1.2rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    transition: all 0.2s ease;
+}
+.step-card:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+}
+.step-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.step-template-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #2C2620;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.step-template-name i { color: #7E6B56; font-size: 0.85rem; }
+.step-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+    color: #9C8B7A;
+    flex-wrap: wrap;
+}
+.step-meta i { font-size: 0.7rem; }
+.step-filename {
+    font-size: 0.8rem;
+    color: #5F5344;
+    background: rgba(126,107,86,0.06);
+    border-radius: 6px;
+    padding: 0.3rem 0.6rem;
+    margin-bottom: 0.75rem;
+    word-break: break-all;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Field values grid */
+.fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+.field-item {
+    background: #FAF8F5;
+    border-radius: 8px;
+    padding: 0.4rem 0.7rem;
+}
+.field-name {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #9C8B7A;
+    margin-bottom: 2px;
+}
+.field-value {
+    font-size: 0.82rem;
+    color: #2C2620;
+    word-break: break-word;
+}
+
+/* Actions - Consistent button styling */
+.step-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.step-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1rem;
+    border-radius: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: rgba(126,107,86,0.08);
+    color: #7E6B56;
+}
+.step-btn:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateY(-1px);
+}
+.step-btn i {
+    font-size: 0.7rem;
+}
+/* Danger button - for Delete */
+.step-btn-danger { 
+    background: rgba(192,90,74,0.08); 
+    color: #c05a4a; 
+}
+.step-btn-danger:hover { 
+    background: #c05a4a; 
+    color: white; 
+    transform: translateY(-1px);
+}
+/* Next Template button - distinct primary style */
+.step-btn-next {
+    background: #7E6B56;
+    color: white;
+    font-weight: 600;
+    padding: 0.45rem 1.2rem;
+}
+.step-btn-next:hover {
+    background: #6A5844;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(126,107,86,0.3);
+}
+.next-divider { 
+    width: 1px; 
+    height: 24px; 
+    background: rgba(126,107,86,0.15); 
+    margin: 0 0.2rem; 
+}
+.already-generated-note { 
+    font-size: 0.7rem; 
+    color: #9C8B7A; 
+    display: flex; 
+    align-items: center; 
+    gap: 0.3rem; 
+}
+.already-generated-note i { 
+    color: #6BA87E; 
+}
+
+/* Source badge */
+.source-badge {
+    font-size: 0.65rem;
+    background: rgba(126,107,86,0.12);
+    color: #7E6B56;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-weight: 600;
+}
+
+/* Pending step */
+.pending-step .step-card {
+    border-style: dashed;
+    border-color: rgba(243,156,18,0.3);
+    background: #FEFDF9;
+    opacity: 0.85;
+}
+.pending-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #b7770d;
+    background: rgba(243,156,18,0.1);
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+}
+.pending-hint { 
+    font-size: 0.78rem; 
+    color: #9C8B7A; 
+    margin-top: 0.4rem; 
+    display: flex; 
+    align-items: center; 
+    gap: 0.4rem; 
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .chain-wrapper {
+        padding: 10px 16px 40px 60px;
+    }
+    .back-arrow {
+        top: 80px;
+        left: 15px;
+        width: 38px;
+        height: 38px;
+    }
+    .step-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .fields-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chain-wrapper">
+
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <!-- Header -->
+    <div class="chain-header">
+        <h2>
+            <i class="fas fa-link"></i>
+            Document Chain
+            {% if group %} — {{ group.name }}{% endif %}
+        </h2>
+        <p>
+            All connected documents in this chain ·
+            {{ chain|length }} of {{ total_steps }} step{{ total_steps|pluralize }} completed
+        </p>
+        {% if total_steps > 1 %}
+        <div class="chain-progress">
+            {% for t in ordered_templates %}
+                {% with step_num=forloop.counter %}
+                {% if step_num <= chain|length %}
+                    <div class="progress-dot done" title="Step {{ step_num }}: {{ t.name }}"></div>
+                {% else %}
+                    <div class="progress-dot pending" title="Step {{ step_num }}: {{ t.name }} — pending"></div>
+                {% endif %}
+                {% endwith %}
+            {% endfor %}
+            <span class="progress-label">{{ chain|length }}/{{ total_steps }} complete</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Timeline -->
+    <div class="chain-timeline">
+
+        <!-- ── Completed steps ── -->
+        {% for doc in chain %}
+        <div class="chain-step">
+
+            <div class="step-indicator {% if forloop.first %}source{% else %}completed{% endif %}">
+                <span class="step-number">{{ forloop.counter }}</span>
+            </div>
+
+            <div class="step-card">
+                <div class="step-card-header">
+                    <div class="step-template-name">
+                        <i class="fas fa-file-word"></i>
+                        {{ doc.template.name }}
+                        {% if forloop.first %}
+                            <span class="source-badge">
+                                <i class="fas fa-star" style="font-size: 8px;"></i> Source
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div class="step-meta">
+                        <span><i class="fas fa-calendar-alt"></i> {{ doc.created_at|date:"M d, Y" }}</span>
+                        <span><i class="fas fa-clock"></i> {{ doc.created_at|date:"h:i A" }}</span>
+                        {% if request.user.is_staff and doc.created_by %}
+                            <span><i class="fas fa-user"></i> {{ doc.created_by.username }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if doc.file %}
+                <div class="step-filename">
+                    <i class="fas fa-file-alt" style="color:#7E6B56;"></i>
+                    {{ doc.file.name|slice:"17:" }}
+                </div>
+                {% endif %}
+
+                {% if doc.field_values %}
+                <div class="fields-grid">
+                    {% for field in doc.field_values %}
+                    <div class="field-item">
+                        <div class="field-name">{{ field.name|title }}</div>
+                        <div class="field-value">{{ field.value|default:"—" }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="step-actions">
+                    {% if doc.file %}
+                        <a href="{% url 'merge_history_detail' doc.id %}" class="step-btn" title="View Details">
+                            <i class="fas fa-eye"></i> View
+                        </a>
+                        <a href="{% url 'download_merged_document' doc.id %}" class="step-btn" title="Download">
+                            <i class="fas fa-download"></i> Download
+                        </a>
+                        <a href="{% url 'send_document_email' doc.id %}" class="step-btn" title="Send Email">
+                            <i class="fas fa-paper-plane"></i> Email
+                        </a>
+                        <form method="POST" action="{% url 'delete_merged_document' doc.id %}"
+                              onsubmit="return confirm('Delete this document? This cannot be undone.');" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="step-btn step-btn-danger" title="Delete">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+
+                        {% if doc.has_next_template %}
+                            <div class="next-divider"></div>
+                            {% if doc.has_generated_next %}
+                                <span class="already-generated-note">
+                                    <i class="fas fa-check-circle"></i> Next step already generated
+                                </span>
+                            {% else %}
+                                <a href="{% url 'group_next_template' doc.template_group_id doc.id %}"
+                                   class="step-btn step-btn-next" title="Generate next template in chain">
+                                    <i class="fas fa-arrow-right"></i> Next Template
+                                </a>
+                            {% endif %}
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- ── Pending steps (not yet generated) ── -->
+        {% if group %}
+            {% for t in ordered_templates %}
+                {% with step_num=forloop.counter %}
+                {% if step_num > chain|length %}
+                <div class="chain-step pending-step">
+                    <div class="step-indicator pending-indicator">
+                        <span class="step-number">{{ step_num }}</span>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-card-header">
+                            <div class="step-template-name">
+                                <i class="fas fa-file-word" style="color:#b7770d;"></i>
+                                {{ t.name }}
+                            </div>
+                            <span class="pending-badge">
+                                <i class="fas fa-hourglass-half"></i> Pending
+                            </span>
+                        </div>
+                        <p class="pending-hint">
+                            <i class="fas fa-info-circle"></i>
+                            Complete Step {{ step_num|add:"-1" }} first, then click
+                            <strong>Next Template</strong> to generate this step.
+                        </p>
+                    </div>
+                </div>
+                {% endif %}
+                {% endwith %}
+            {% endfor %}
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

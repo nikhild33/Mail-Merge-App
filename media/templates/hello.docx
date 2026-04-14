@@ -1,9 +1,0 @@
-Dear {{ name }},
-
-We are pleased to offer you the position at our company starting from {{ joining_date }}.
-Your starting salary will be {{ salary }} per annum.
-
-Please confirm by replying to this email: {{ email }}.
-
-Best regards,
-HR Department

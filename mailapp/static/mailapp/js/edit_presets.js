@@ -1,67 +1,113 @@
 // edit_presets.js - Edit presets functionality
 
-// ===== EDIT PRESET FUNCTIONS =====
+// ===== GLOBAL VARIABLES =====
+let activeEditId = null;
+
+// ===== CORE PRESET FUNCTIONS =====
 
 function editPreset(presetId) {
-    document.getElementById(`value-${presetId}`).classList.add('editing');
-    document.getElementById(`edit-input-${presetId}`).classList.add('active');
-    document.getElementById(`edit-btn-${presetId}`).style.display = 'none';
-    document.getElementById(`save-btn-${presetId}`).classList.add('active');
-    document.getElementById(`cancel-btn-${presetId}`).classList.add('active');
-    document.getElementById(`edit-input-${presetId}`).focus();
+    // Close any other open edit mode
+    if (activeEditId && activeEditId !== presetId) {
+        cancelEdit(activeEditId);
+    }
+    
+    const presetItem = document.getElementById(`preset-${presetId}`);
+    const editInput = document.getElementById(`edit-input-${presetId}`);
+    
+    presetItem.classList.add('edit-mode');
+    editInput.focus();
+    editInput.select();
+    activeEditId = presetId;
+    
+    // Handle Enter key to save
+    const handleEnter = function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            savePreset(presetId);
+            editInput.removeEventListener('keypress', handleEnter);
+        }
+    };
+    editInput.addEventListener('keypress', handleEnter);
 }
 
 function cancelEdit(presetId) {
-    document.getElementById(`value-${presetId}`).classList.remove('editing');
-    document.getElementById(`edit-input-${presetId}`).classList.remove('active');
-    document.getElementById(`edit-btn-${presetId}`).style.display = 'flex';
-    document.getElementById(`save-btn-${presetId}`).classList.remove('active');
-    document.getElementById(`cancel-btn-${presetId}`).classList.remove('active');
+    const presetItem = document.getElementById(`preset-${presetId}`);
+    const editInput = document.getElementById(`edit-input-${presetId}`);
+    const originalValueSpan = document.getElementById(`value-${presetId}`);
     
-    const originalValue = document.getElementById(`value-${presetId}`).textContent;
-    document.getElementById(`edit-input-${presetId}`).value = originalValue;
+    // Reset input value to original
+    editInput.value = originalValueSpan.textContent;
+    
+    // Remove edit mode
+    presetItem.classList.remove('edit-mode');
+    
+    if (activeEditId === presetId) {
+        activeEditId = null;
+    }
 }
 
 function savePreset(presetId) {
-    const newValue = document.getElementById(`edit-input-${presetId}`).value.trim();
+    const editInput = document.getElementById(`edit-input-${presetId}`);
+    const newValue = editInput.value.trim();
+    const originalValueSpan = document.getElementById(`value-${presetId}`);
+    const originalValue = originalValueSpan.textContent;
     
-    if (!newValue) {
-        alert('Please enter a value');
+    if (newValue === '') {
+        showTemporaryMessage('Preset value cannot be empty.', 'error');
         return;
     }
     
-    // Show loading state
+    if (newValue === originalValue) {
+        cancelEdit(presetId);
+        return;
+    }
+    
+    // Show loading state on save button
     const saveBtn = document.getElementById(`save-btn-${presetId}`);
     const originalHtml = saveBtn.innerHTML;
-    saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    saveBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i>';
     saveBtn.disabled = true;
     
-    // Get CSRF token from the page
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    // Get CSRF token from cookie
+    const csrfToken = getCookie('csrftoken');
     
+    // Send AJAX request to update preset
     fetch(`/preset/update/${presetId}/`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'X-CSRFToken': csrfToken
         },
-        body: `preset_value=${encodeURIComponent(newValue)}`
+        body: `value=${encodeURIComponent(newValue)}`
     })
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            document.getElementById(`value-${presetId}`).textContent = newValue;
+            // Update the displayed value
+            originalValueSpan.textContent = newValue;
+            editInput.value = newValue;
+            
+            // Add animation flash
+            const presetItem = document.getElementById(`preset-${presetId}`);
+            presetItem.classList.add('updated');
+            setTimeout(() => {
+                presetItem.classList.remove('updated');
+            }, 500);
+            
+            // Exit edit mode
             cancelEdit(presetId);
             
             // Show success message
-            showNotification('Preset updated successfully', 'success');
+            showTemporaryMessage('Preset updated successfully!', 'success');
         } else {
-            alert('Error updating preset: ' + (data.error || 'Unknown error'));
+            showTemporaryMessage(data.error || 'Failed to update preset.', 'error');
+            cancelEdit(presetId);
         }
     })
     .catch(error => {
-        alert('Error updating preset');
-        console.error(error);
+        console.error('Error:', error);
+        showTemporaryMessage('An error occurred. Please try again.', 'error');
+        cancelEdit(presetId);
     })
     .finally(() => {
         saveBtn.innerHTML = originalHtml;
@@ -69,136 +115,138 @@ function savePreset(presetId) {
     });
 }
 
-// ===== NOTIFICATION FUNCTION =====
+// ===== HELPER FUNCTIONS =====
 
-function showNotification(message, type = 'success') {
-    // Remove existing notification
-    const existingNotification = document.querySelector('.notification');
-    if (existingNotification) existingNotification.remove();
+function showTemporaryMessage(message, type) {
+    // Check if there's already a message container
+    let messagesContainer = document.querySelector('.messages-container');
+    if (!messagesContainer) {
+        const presetsList = document.querySelector('.presets-list');
+        if (presetsList && presetsList.parentNode) {
+            messagesContainer = document.createElement('div');
+            messagesContainer.className = 'messages-container';
+            presetsList.parentNode.insertBefore(messagesContainer, presetsList);
+        } else {
+            // Fallback: create container at the top of edit-presets-container
+            const container = document.querySelector('.edit-presets-container');
+            if (container) {
+                messagesContainer = document.createElement('div');
+                messagesContainer.className = 'messages-container';
+                const headerSection = container.querySelector('.header-section');
+                if (headerSection) {
+                    headerSection.insertAdjacentElement('afterend', messagesContainer);
+                } else {
+                    container.insertBefore(messagesContainer, container.firstChild);
+                }
+            }
+        }
+    }
     
-    // Create notification
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
-        <span>${message}</span>
+    if (!messagesContainer) return;
+    
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'success' ? 'success' : 'error'}`;
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+    alertDiv.innerHTML = `
+        <i class="fas ${icon}"></i>
+        ${message}
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
     `;
     
-    document.body.appendChild(notification);
+    messagesContainer.appendChild(alertDiv);
     
-    // Auto remove after 3 seconds
+    // Auto-remove after 3 seconds
     setTimeout(() => {
-        notification.style.animation = 'fadeOut 0.3s ease forwards';
-        setTimeout(() => notification.remove(), 300);
+        if (alertDiv.parentNode) {
+            alertDiv.style.opacity = '0';
+            alertDiv.style.transform = 'translateX(-10px)';
+            alertDiv.style.transition = 'all 0.3s ease';
+            setTimeout(() => {
+                if (alertDiv.parentNode) alertDiv.remove();
+            }, 300);
+        }
     }, 3000);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
 }
 
 // ===== INITIALIZATION =====
 
 document.addEventListener('DOMContentLoaded', function() {
-    
-    // Auto-dismiss messages
+    // Auto-hide messages after 4 seconds
     const messages = document.querySelectorAll('.alert');
     messages.forEach(message => {
         setTimeout(() => {
-            if (message) {
-                message.style.transition = 'opacity 0.3s ease';
+            if (message && message.parentNode) {
                 message.style.opacity = '0';
+                message.style.transform = 'translateX(-10px)';
+                message.style.transition = 'all 0.3s ease';
                 setTimeout(() => {
-                    if (message.parentNode) {
-                        message.remove();
-                    }
+                    if (message.parentNode) message.remove();
                 }, 300);
             }
-        }, 5000);
+        }, 4000);
     });
     
-    // Add keypress handler for Enter key in edit inputs
-    const editInputs = document.querySelectorAll('.preset-edit-input');
-    editInputs.forEach(input => {
-        input.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const presetId = this.id.replace('edit-input-', '');
-                savePreset(presetId);
-            }
+    // Handle Escape key to cancel edit
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && activeEditId) {
+            cancelEdit(activeEditId);
+        }
+    });
+    
+    // Add keypress handler for Enter key in edit inputs (for any dynamically added inputs)
+    const setupInputHandlers = function() {
+        const editInputs = document.querySelectorAll('.preset-edit-input');
+        editInputs.forEach(input => {
+            // Remove existing listeners to avoid duplicates
+            if (input.hasAttribute('data-listener-set')) return;
+            input.setAttribute('data-listener-set', 'true');
+            
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const presetId = this.id.replace('edit-input-', '');
+                    savePreset(presetId);
+                }
+            });
+            
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    const presetId = this.id.replace('edit-input-', '');
+                    cancelEdit(presetId);
+                }
+            });
         });
-        
-        input.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                const presetId = this.id.replace('edit-input-', '');
-                cancelEdit(presetId);
+    };
+    
+    setupInputHandlers();
+    
+    // Also watch for dynamically added presets (if any)
+    const observer = new MutationObserver(function(mutations) {
+        mutations.forEach(function(mutation) {
+            if (mutation.addedNodes.length) {
+                setupInputHandlers();
             }
         });
     });
     
-    // Add styles for notifications
-    const style = document.createElement('style');
-    style.textContent = `
-        .notification {
-            position: fixed;
-            top: 100px;
-            right: 30px;
-            padding: 14px 22px;
-            border-radius: 12px;
-            background: white;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            z-index: 10000;
-            animation: slideInRight 0.3s ease;
-            border-left: 4px solid;
-        }
-        
-        .notification-success {
-            border-left-color: #10b981;
-        }
-        
-        .notification-success i {
-            color: #10b981;
-        }
-        
-        .notification-error {
-            border-left-color: #ef4444;
-        }
-        
-        .notification-error i {
-            color: #ef4444;
-        }
-        
-        .notification i {
-            font-size: 20px;
-        }
-        
-        .notification span {
-            color: #1e293b;
-            font-size: 14px;
-            font-weight: 500;
-        }
-        
-        @keyframes slideInRight {
-            from {
-                opacity: 0;
-                transform: translateX(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-        
-        @keyframes fadeOut {
-            from {
-                opacity: 1;
-                transform: translateX(0);
-            }
-            to {
-                opacity: 0;
-                transform: translateX(30px);
-            }
-        }
-    `;
-    document.head.appendChild(style);
+    const presetsList = document.querySelector('.presets-list');
+    if (presetsList) {
+        observer.observe(presetsList, { childList: true, subtree: true });
+    }
 });

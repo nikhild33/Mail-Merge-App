@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const nameElement = card.querySelector('.field-title h3');
         if (nameElement) {
             // Store both original and formatted for search
-            const originalName = nameElement.getAttribute('data-original') || nameElement.textContent;
+            const originalName = card.getAttribute('data-field-original') || nameElement.getAttribute('data-original') || nameElement.textContent;
             card.dataset.fieldNameOriginal = originalName.toLowerCase();
             card.dataset.fieldName = nameElement.textContent.toLowerCase();
         }
@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const filterInput = document.getElementById('fieldSearch');
     const fieldsList = document.getElementById('fieldsList');
     const searchResult = document.getElementById('searchResult');
+    const searchBtn = document.getElementById('searchBtn');
     
     let noResultsMessage = null;
     
@@ -72,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 noResultsMessage.className = 'no-results';
                 noResultsMessage.innerHTML = `
                     <i class="fas fa-search"></i>
-                    <p>No field named "${filterInput.value}"</p>
+                    <p>No field named "${escapeHtml(filterInput.value)}"</p>
                 `;
                 fieldsList.appendChild(noResultsMessage);
             }
@@ -83,10 +84,49 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
         
-        // Clear search result area
+        // Update search result info
         if (searchResult) {
-            searchResult.innerHTML = '';
+            if (filterText !== '' && visibleCount > 0) {
+                searchResult.innerHTML = `<i class="fas fa-check-circle"></i> Found ${visibleCount} field${visibleCount !== 1 ? 's' : ''} matching "${escapeHtml(filterText)}".`;
+                searchResult.style.color = '#7E6B56';
+            } else if (filterText === '') {
+                searchResult.innerHTML = '';
+            }
         }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // Search button click
+    if (searchBtn) {
+        searchBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            filterFields();
+            
+            // Highlight matched fields
+            const filterText = filterInput.value.trim().toLowerCase();
+            if (filterText !== '') {
+                fieldCards.forEach(card => {
+                    const fieldNameOriginal = card.dataset.fieldNameOriginal || '';
+                    const fieldNameFormatted = card.dataset.fieldName || '';
+                    
+                    if (fieldNameOriginal.includes(filterText) || fieldNameFormatted.includes(filterText)) {
+                        card.classList.add('highlight');
+                        setTimeout(() => {
+                            card.classList.remove('highlight');
+                        }, 1000);
+                    }
+                });
+            }
+        });
     }
     
     // Filter on input (as user types)
@@ -98,6 +138,18 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.key === 'Escape') {
                 this.value = '';
                 filterFields();
+            }
+        });
+        
+        // Enter key triggers search
+        filterInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (searchBtn) {
+                    searchBtn.click();
+                } else {
+                    filterFields();
+                }
             }
         });
     }
@@ -118,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 5000);
     });
     
-    // ===== FORM VALIDATION =====
+    // ===== ADD PRESET FORM VALIDATION =====
     const addForms = document.querySelectorAll('.add-preset-form');
     addForms.forEach(form => {
         form.addEventListener('submit', function(e) {
@@ -127,61 +179,42 @@ document.addEventListener('DOMContentLoaded', function() {
                 e.preventDefault();
                 input.classList.add('error');
                 
-                const errorMsg = document.createElement('div');
-                errorMsg.className = 'error-message';
-                errorMsg.textContent = 'Please enter a preset value';
-                
+                // Remove existing error message
                 const existingError = this.querySelector('.error-message');
                 if (existingError) existingError.remove();
                 
+                // Add error message
+                const errorMsg = document.createElement('div');
+                errorMsg.className = 'error-message';
+                errorMsg.textContent = 'Please enter a preset value';
                 this.appendChild(errorMsg);
                 
-                input.addEventListener('input', function() {
-                    this.classList.remove('error');
-                    const error = this.closest('form')?.querySelector('.error-message');
+                // Remove error on input
+                const removeError = function() {
+                    input.classList.remove('error');
+                    const error = input.closest('form')?.querySelector('.error-message');
                     if (error) error.remove();
-                }, { once: true });
+                    input.removeEventListener('input', removeError);
+                };
+                input.addEventListener('input', removeError);
+            } else if (input && input.value.trim()) {
+                // Add loading state to button
+                const submitBtn = this.querySelector('.btn-add');
+                if (submitBtn) {
+                    submitBtn.classList.add('loading');
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Adding...';
+                    submitBtn.disabled = true;
+                }
             }
         });
     });
     
-    // Add styles
-    const style = document.createElement('style');
-    style.textContent = `
-        .form-input.error {
-            border-color: #dc2626 !important;
-            background-color: #fef2f2 !important;
-        }
-        .error-message {
-            color: #dc2626;
-            font-size: 12px;
-            margin-top: 5px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .error-message::before {
-            content: '⚠️';
-            font-size: 12px;
-        }
-        .no-results {
-            text-align: center;
-            padding: 40px 20px;
-            color: #8A9AA8;
-            background: #f9fafc;
-            border-radius: 16px;
-            border: 2px dashed #B0C0CC;
-            margin: 20px 0;
-        }
-        .no-results i {
-            font-size: 40px;
-            opacity: 0.5;
-            margin-bottom: 10px;
-        }
-        .no-results p {
-            color: #6b7a88;
-            font-size: 15px;
-        }
-    `;
-    document.head.appendChild(style);
+    // ===== CLEAR SEARCH ON INPUT CLEAR =====
+    if (filterInput) {
+        filterInput.addEventListener('input', function() {
+            if (this.value === '') {
+                filterFields();
+            }
+        });
+    }
 });

@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Admin Accounts · Docu-Weave{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
+<style>
+.admins-wrapper{max-width:900px;margin:0 auto;padding:10px 20px 60px;animation:fadeInUp 0.45s ease-out}
+.section-card{background:#fff;border-radius:1.5rem;border:1px solid rgba(126,107,86,0.09);box-shadow:0 4px 20px rgba(0,0,0,0.03);overflow:hidden}
+.section-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 28px;border-bottom:1px solid rgba(126,107,86,0.08);background:rgba(126,107,86,0.03)}
+.section-header-left{display:flex;align-items:center;gap:12px}
+.section-icon{width:40px;height:40px;border-radius:11px;background:rgba(126,107,86,0.1);display:flex;align-items:center;justify-content:center;color:#7E6B56;font-size:16px}
+.section-title{font-size:15px;font-weight:700;color:#3B2F24}
+.section-sub{font-size:12px;color:#9E8C7C;margin-top:2px}
+.btn-primary{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#7E6B56,#9E8C7C);color:white;border:none;border-radius:11px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 14px rgba(126,107,86,0.25);text-decoration:none}
+.btn-primary:hover{transform:translateY(-1px);color:white}
+.btn-danger{display:inline-flex;align-items:center;gap:6px;background:none;border:1.5px solid rgba(192,58,43,0.25);color:#c0392b;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s}
+.btn-danger:hover{background:#c0392b;color:white;border-color:#c0392b}
+.btn-reset{display:inline-flex;align-items:center;gap:6px;background:none;border:1.5px solid rgba(126,107,86,0.3);color:#7E6B56;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;text-decoration:none}
+.btn-reset:hover{background:#7E6B56;color:white}
+.admin-table{width:100%;border-collapse:collapse}
+.admin-table th{font-size:10px;font-weight:700;color:#9E8C7C;text-transform:uppercase;letter-spacing:0.6px;padding:10px 20px;text-align:left;border-bottom:1px solid rgba(126,107,86,0.1)}
+.admin-table td{padding:15px 20px;border-bottom:1px solid rgba(126,107,86,0.06);font-size:13px;color:#3B2F24;vertical-align:middle}
+.admin-table tr:last-child td{border-bottom:none}
+.admin-table tr:hover td{background:rgba(126,107,86,0.02)}
+.admin-avatar{width:36px;height:36px;border-radius:10px;background:rgba(126,107,86,0.12);display:inline-flex;align-items:center;justify-content:center;color:#7E6B56;font-size:14px;font-weight:700;margin-right:10px;vertical-align:middle}
+.you-badge{display:inline-flex;align-items:center;background:rgba(126,107,86,0.1);color:#7E6B56;border-radius:20px;padding:2px 10px;font-size:10px;font-weight:600;margin-left:8px}
+.actions-cell{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.empty-state{text-align:center;padding:50px 20px;color:#9E8C7C}
+.empty-state i{font-size:40px;margin-bottom:14px;display:block;opacity:0.35}
+.messages-container{margin-bottom:16px}
+.alert{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:500;margin-bottom:10px}
+.alert-success{background:rgba(39,174,96,0.1);color:#1e8449;border:1px solid rgba(39,174,96,0.2)}
+.alert-error{background:rgba(192,58,43,0.08);color:#c0392b;border:1px solid rgba(192,58,43,0.2)}
+.alert-close{margin-left:auto;background:none;border:none;cursor:pointer;font-size:16px;opacity:0.5}
+</style>
+{% endblock %}
+{% block content %}
+<div class="admins-wrapper">
+    <a href="{% url 'dashboard' %}" class="back-arrow" title="Back"><i class="fas fa-arrow-left"></i></a>
+    <div class="page-header">
+        <div class="page-header-icon"><i class="bi bi-shield-lock"></i></div>
+        <div>
+            <h1 class="page-heading">Admin Accounts</h1>
+            <p class="page-subheading">View and manage all admin accounts</p>
+        </div>
+    </div>
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.remove()">&#x00D7;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="section-card">
+        <div class="section-header">
+            <div class="section-header-left">
+                <div class="section-icon"><i class="fas fa-users-cog"></i></div>
+                <div>
+                    <div class="section-title">All Admins</div>
+                    <div class="section-sub">{{ admins|length }} admin{{ admins|length|pluralize }} registered</div>
+                </div>
+            </div>
+            <a href="{% url 'admin_create' %}" class="btn-primary">
+                <i class="fas fa-user-plus"></i> Add Admin
+            </a>
+        </div>
+        {% if admins %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Admin</th>
+                    <th>Last Login</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for admin in admins %}
+                <tr>
+                    <td>
+                        <span class="admin-avatar">{{ admin.username|first|upper }}</span>
+                        {{ admin.username }}
+                        {% if admin == request.user %}<span class="you-badge">You</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if admin.last_login %}
+                            {{ admin.last_login|date:"M d, Y" }}
+                            <span style="color:#9E8C7C;font-size:11px;"> {{ admin.last_login|date:"h:i A" }}</span>
+                        {% else %}
+                            <span style="color:#CBBAA8;font-size:12px;">Never logged in</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="actions-cell">
+                            <a href="{% url 'admin_reset_password' admin.id %}" class="btn-reset">
+                                <i class="fas fa-key"></i> Reset Password
+                            </a>
+                            {% if admin != request.user %}
+                            <form method="POST" onsubmit="return confirm('Delete admin {{ admin.username }}? This cannot be undone.');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_admin">
+                                <input type="hidden" name="admin_id" value="{{ admin.id }}">
+                                <button type="submit" class="btn-danger">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="font-size:11px;color:#CBBAA8;"><i class="fas fa-info-circle"></i> Cannot delete yourself</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-user-shield"></i>
+            No admin accounts found.
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.querySelectorAll('.alert').forEach(function(msg){
+    setTimeout(function(){msg.style.opacity='0';msg.style.transition='opacity 0.3s';setTimeout(function(){msg.remove()},300)},4000);
+});
+</script>
+{% endblock %}
