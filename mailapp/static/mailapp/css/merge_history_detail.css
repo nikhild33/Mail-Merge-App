@@ -479,3 +479,327 @@
         flex-wrap: wrap;
     }
 }
+
+/* ===== INLINE FIELD EDITOR ADDITIONS ===== */
+
+/* Fields header hint */
+.fields-hint {
+    margin-left: auto;
+    font-size: 0.7rem;
+    color: #CBBAA8;
+    font-style: italic;
+    font-weight: 400;
+}
+
+/* Field row layout — now 3-column */
+.field-row {
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    align-items: center;
+    padding: 0.9rem 1.2rem;
+    border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+    transition: background 0.18s ease;
+    gap: 0.75rem;
+}
+
+.field-row:hover {
+    background: rgba(126, 107, 86, 0.025);
+}
+
+.field-row:last-child {
+    border-bottom: none;
+}
+
+.field-row.editing {
+    background: rgba(126, 107, 86, 0.035);
+}
+
+.field-row.changed {
+    background: rgba(126, 107, 86, 0.04);
+}
+
+/* Value area */
+.field-value-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.field-display-val {
+    flex: 1;
+    font-size: 0.85rem;
+    color: #2C2620;
+    word-break: break-word;
+    line-height: 1.5;
+    cursor: default;
+}
+
+.field-display-val:hover {
+    color: #7E6B56;
+}
+
+/* Inline input */
+.field-edit-input {
+    flex: 1;
+    border: 1.5px solid rgba(126, 107, 86, 0.35);
+    border-radius: 0.55rem;
+    padding: 0.42rem 0.75rem;
+    font-size: 0.85rem;
+    color: #2C2620;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    font-family: inherit;
+    width: 100%;
+}
+
+.field-edit-input:focus {
+    border-color: #7E6B56;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.12);
+}
+
+/* Changed indicator dot */
+.field-changed-dot {
+    font-size: 0.55rem;
+    color: #7E6B56;
+    flex-shrink: 0;
+}
+
+/* Per-row action buttons */
+.field-row-actions {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+}
+
+.fld-edit-btn,
+.fld-ok-btn,
+.fld-cancel-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    transition: all 0.18s ease;
+    background: transparent;
+}
+
+.fld-edit-btn {
+    color: #CBBAA8;
+}
+
+.fld-edit-btn:hover {
+    background: rgba(126, 107, 86, 0.1);
+    color: #7E6B56;
+}
+
+.fld-ok-btn {
+    background: rgba(126, 107, 86, 0.1);
+    color: #7E6B56;
+}
+
+.fld-ok-btn:hover {
+    background: #7E6B56;
+    color: #fff;
+}
+
+.fld-cancel-btn {
+    background: rgba(192, 90, 74, 0.07);
+    color: #c05a4a;
+}
+
+.fld-cancel-btn:hover {
+    background: #c05a4a;
+    color: #fff;
+}
+
+/* ── Edit actions bar ─────────────────────────────────────────────── */
+.edit-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1.5rem 0.7rem 1.2rem;
+    background: rgba(126, 107, 86, 0.03);
+    border-bottom: 1px solid rgba(126, 107, 86, 0.08);
+    flex-wrap: wrap;
+    transition: background 0.25s ease;
+}
+
+.edit-actions-bar.has-changes {
+    background: rgba(126, 107, 86, 0.07);
+    border-bottom-color: rgba(126, 107, 86, 0.15);
+}
+
+.edit-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.75rem;
+    color: #9C8B7A;
+}
+
+.edit-bar-left i {
+    font-size: 0.7rem;
+}
+
+.edit-actions-bar.has-changes .edit-bar-left {
+    color: #7E6B56;
+    font-weight: 500;
+}
+
+.edit-bar-right {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-save-all,
+.btn-discard {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 1rem;
+    border: none;
+    border-radius: 2rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: inherit;
+}
+
+.btn-save-all {
+    background: #7E6B56;
+    color: #fff;
+}
+
+.btn-save-all:hover:not(:disabled) {
+    background: #6A5844;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(126, 107, 86, 0.25);
+}
+
+.btn-save-all:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-discard {
+    background: rgba(126, 107, 86, 0.08);
+    color: #7E6B56;
+}
+
+.btn-discard:hover:not(:disabled) {
+    background: rgba(192, 90, 74, 0.1);
+    color: #c05a4a;
+}
+
+.btn-discard:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ── Saving overlay ───────────────────────────────────────────────── */
+.saving-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(252, 251, 249, 0.8);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9000;
+}
+
+.saving-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.9rem;
+    color: #7E6B56;
+    font-weight: 500;
+}
+
+.saving-spinner i {
+    font-size: 2rem;
+    color: #7E6B56;
+}
+
+/* ── Toast notification ───────────────────────────────────────────── */
+.field-edit-toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1.25rem;
+    border-radius: 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+    max-width: 360px;
+}
+
+.field-edit-toast.toast-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast-success {
+    background: #fff;
+    color: #3A5A3D;
+    border-left: 3.5px solid #5A8A5E;
+}
+
+.toast-error {
+    background: #fff;
+    color: #8B2E22;
+    border-left: 3.5px solid #c05a4a;
+}
+
+.toast-info {
+    background: #fff;
+    color: #7E6B56;
+    border-left: 3.5px solid #CBBAA8;
+}
+
+/* ── Responsive adjustments ───────────────────────────────────────── */
+@media (max-width: 600px) {
+    .field-row {
+        grid-template-columns: 140px 1fr auto;
+    }
+
+    .edit-actions-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.6rem;
+    }
+
+    .edit-bar-right {
+        width: 100%;
+    }
+
+    .btn-save-all,
+    .btn-discard {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .field-edit-toast {
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+    }
+}

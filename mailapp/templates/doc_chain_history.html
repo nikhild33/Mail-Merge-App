@@ -272,6 +272,22 @@
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(126,107,86,0.3);
 }
+/* Blocked state — user lacks permission for next template */
+.step-btn-blocked {
+    background: rgba(192, 90, 74, 0.1);
+    color: #c05a4a;
+    cursor: not-allowed;
+    pointer-events: none;
+    font-weight: 600;
+    padding: 0.45rem 1.2rem;
+    opacity: 0.85;
+}
+.step-btn-blocked:hover {
+    background: rgba(192, 90, 74, 0.1);
+    color: #c05a4a;
+    transform: none;
+    box-shadow: none;
+}
 .next-divider { 
     width: 1px; 
     height: 24px; 
@@ -436,9 +452,10 @@
                         <a href="{% url 'merge_history_detail' doc.id %}" class="step-btn" title="View Details">
                             <i class="fas fa-eye"></i> View
                         </a>
-                        <a href="{% url 'download_merged_document' doc.id %}" class="step-btn" title="Download">
+                        <button onclick="openDownloadModal({{ doc.id }}, '{{ doc.file.name|slice:'-4:' }}')"
+                                class="step-btn" title="Download">
                             <i class="fas fa-download"></i> Download
-                        </a>
+                        </button>
                         <a href="{% url 'send_document_email' doc.id %}" class="step-btn" title="Send Email">
                             <i class="fas fa-paper-plane"></i> Email
                         </a>
@@ -455,6 +472,11 @@
                             {% if doc.has_generated_next %}
                                 <span class="already-generated-note">
                                     <i class="fas fa-check-circle"></i> Next step already generated
+                                </span>
+                            {% elif doc.next_template_blocked %}
+                                <span class="step-btn step-btn-next step-btn-blocked"
+                                      title="You don't have permission to access the next template. Contact your admin.">
+                                    <i class="fas fa-lock"></i> Next Template
                                 </span>
                             {% else %}
                                 <a href="{% url 'group_next_template' doc.template_group_id doc.id %}"
@@ -502,4 +524,70 @@
 
     </div>
 </div>
+
+<!-- ── Download Format Modal ── -->
+<div id="downloadModal" style="display:none;position:fixed;inset:0;z-index:2000;
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(3px);
+    align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:20px;padding:36px 32px 28px;width:340px;
+        max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);text-align:center;
+        animation:modalPop 0.2s ease-out;">
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(126,107,86,0.1);
+            display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <i class="fas fa-download" style="font-size:20px;color:#7E6B56;"></i>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;color:#3B2F24;font-weight:600;">Download As</h3>
+        <p style="margin:0 0 24px;font-size:13px;color:#9E8C7C;">Choose the format you want to download</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-bottom:20px;">
+            <button id="dlDocxBtn" onclick="triggerDownload('docx')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-word" style="font-size:22px;color:#2B579A;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">Word (.docx)</span>
+            </button>
+            <button id="dlPdfBtn" onclick="triggerDownload('pdf')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-pdf" style="font-size:22px;color:#C0392B;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">PDF (.pdf)</span>
+            </button>
+        </div>
+        <button onclick="closeDownloadModal()" style="background:none;border:none;color:#9E8C7C;
+            cursor:pointer;font-size:13px;padding:4px 12px;border-radius:8px;">Cancel</button>
+    </div>
+</div>
+
+<style>
+@keyframes modalPop { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+#dlDocxBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+#dlPdfBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+</style>
+
+<script>
+var _dlDocId = null;
+
+function openDownloadModal(docId, fileExt) {
+    _dlDocId = docId;
+    // Hide PDF for ZIP files
+    document.getElementById('dlPdfBtn').style.display =
+        (fileExt === '.zip') ? 'none' : 'flex';
+    document.getElementById('downloadModal').style.display = 'flex';
+}
+
+function closeDownloadModal() {
+    document.getElementById('downloadModal').style.display = 'none';
+    _dlDocId = null;
+}
+
+function triggerDownload(format) {
+    if (!_dlDocId) return;
+    window.location.href = '/history/download/' + _dlDocId + '/?format=' + format;
+    closeDownloadModal();
+}
+
+document.getElementById('downloadModal').addEventListener('click', function(e) {
+    if (e.target === this) closeDownloadModal();
+});
+</script>
+
 {% endblock %}

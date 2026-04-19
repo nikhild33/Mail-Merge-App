@@ -159,6 +159,33 @@
     }
     .next-template-btn i { font-size: 11px; }
 
+    /* Done state — already generated */
+    .next-template-done {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    /* Blocked state — not assigned to user */
+    .next-template-blocked {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+        cursor: not-allowed;
+        position: relative;
+    }
+    .next-template-blocked:hover {
+        background: rgba(192, 90, 74, 0.15);
+        color: #c05a4a;
+        transform: none;
+    }
+
+    /* Blocked badge */
+    .next-badge.blocked {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+        border: 1px solid rgba(192, 90, 74, 0.2);
+    }
+
     /* Consistent action button styling */
     .action-btn {
         width: 32px;
@@ -229,13 +256,7 @@
         <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates">
             <i class="fas fa-arrow-left"></i>
         </a>
-        {% if template_in_group %}
-        <a href="{% url 'group_history' %}?template={{ template.id }}"
-           class="email-history-btn" style="margin-right:8px;">
-            <i class="fas fa-layer-group"></i>
-            <span>Group History</span>
-        </a>
-        {% endif %}
+        
         <a href="{% url 'email_history' %}{% if template %}?template={{ template.id }}{% endif %}"
            class="email-history-btn">
             <i class="fas fa-envelope"></i>
@@ -396,10 +417,17 @@
                                                         Next template generated
                                                     </span>
                                                 {% elif doc.has_next_template %}
-                                                    <span class="next-badge pending">
-                                                        <i class="fas fa-arrow-right"></i>
-                                                        Next template pending
-                                                    </span>
+                                                    {% if doc.next_template_blocked %}
+                                                        <span class="next-badge blocked" title="You don't have permission to access the next template">
+                                                            <i class="fas fa-lock"></i>
+                                                            Next template locked
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="next-badge pending">
+                                                            <i class="fas fa-arrow-right"></i>
+                                                            Next template pending
+                                                        </span>
+                                                    {% endif %}
                                                 {% endif %}
                                             </div>
                                             
@@ -463,8 +491,13 @@
 
                                         {% if doc.has_next_template and doc.file.name|slice:"-4:" != '.zip' %}
                                             {% if doc.has_generated_next %}
-                                                <span class="next-template-btn" style="opacity:0.45;cursor:not-allowed;pointer-events:none;" title="Next template already generated">
+                                                <span class="next-template-btn next-template-done" title="Next template already generated">
                                                     <i class="fas fa-check"></i> Done
+                                                </span>
+                                            {% elif doc.next_template_blocked %}
+                                                <span class="next-template-btn next-template-blocked"
+                                                      title="You don't have permission to access the next template. Contact your admin.">
+                                                    <i class="fas fa-lock"></i> Next
                                                 </span>
                                             {% else %}
                                                 <a href="{% url 'group_next_template' doc.template_group_id doc.id %}"

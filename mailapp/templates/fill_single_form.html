@@ -6,6 +6,70 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/fill_single.css' %}">
+<style>
+/* ── Template Preview Panel ── */
+.preview-toggle-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 2rem;
+    background: rgba(126,107,86,0.04);
+    border-bottom: 1px solid rgba(126,107,86,0.08);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+}
+.preview-toggle-bar:hover { background: rgba(126,107,86,0.08); }
+
+.preview-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #7E6B56;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.preview-toggle-label i { font-size: 0.9rem; }
+
+.preview-toggle-hint {
+    font-size: 0.75rem;
+    color: #CBBAA8;
+}
+
+.preview-toggle-arrow {
+    color: #7E6B56;
+    font-size: 0.75rem;
+    transition: transform 0.25s;
+}
+.preview-toggle-arrow.open { transform: rotate(180deg); }
+
+.preview-panel {
+    display: none;
+    border-bottom: 1px solid rgba(126,107,86,0.08);
+    background: #f0ede8;
+}
+.preview-panel.open { display: block; }
+
+.preview-iframe {
+    width: 100%;
+    height: 100px; /* dynamic height */
+    border: none;
+    display: block;
+    overflow: hidden;
+}
+
+.preview-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 80px;
+    font-size: 0.8rem;
+    color: #9C8B7A;
+}
+</style>
 {% endblock %}
 
 {% block content %}
@@ -15,6 +79,9 @@
     </a>
 
     <div class="details-container">
+
+        
+
         <div class="header-section">
             <h2 class="page-title">
                 <i class="fas fa-file-alt"></i>
@@ -136,10 +203,75 @@
                 </div>
             {% endif %}
         </div>
+
+        <!-- ── Template Preview Panel ── -->
+        <div class="preview-toggle-bar" id="previewToggleBar" onclick="togglePreview()">
+            <span class="preview-toggle-label">
+                <i class="fas fa-eye"></i>
+                Preview Template
+            </span>
+            <b class="preview-toggle-hint">Click to see how the template looks</b>
+            <i class="fas fa-chevron-down preview-toggle-arrow" id="previewArrow"></i>
+        </div>
+        <div class="preview-panel" id="previewPanel">
+            <div class="preview-loading" id="previewLoading">
+                <i class="fas fa-spinner fa-pulse"></i>
+                <span>Loading preview...</span>
+            </div>
+            <iframe
+                class="preview-iframe"
+                id="previewIframe"
+                src=""
+                style="display:none;"
+                onload="onIframeLoad()"
+            ></iframe>
+        </div>
+        <!-- ── End Preview Panel ── -->
+
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'mailapp/js/fill_single.js' %}"></script>
+<script>
+var _previewLoaded = false;
+var _previewOpen   = false;
+
+function togglePreview() {
+    var panel  = document.getElementById('previewPanel');
+    var arrow  = document.getElementById('previewArrow');
+    var iframe = document.getElementById('previewIframe');
+
+    _previewOpen = !_previewOpen;
+    panel.classList.toggle('open', _previewOpen);
+    arrow.classList.toggle('open', _previewOpen);
+
+    if (_previewOpen && !_previewLoaded) {
+        _previewLoaded = true;
+        iframe.src = "{% url 'preview_template' template.id %}";
+    }
+}
+
+function onIframeLoad() {
+    var iframe = document.getElementById('previewIframe');
+
+    document.getElementById('previewLoading').style.display = 'none';
+    iframe.style.display = 'block';
+
+    // Auto resize iframe to full content height
+    try {
+        var doc = iframe.contentWindow.document;
+        iframe.style.height = doc.body.scrollHeight + 'px';
+
+        // Handle delayed content (fonts/images)
+        setTimeout(function() {
+            iframe.style.height = doc.body.scrollHeight + 'px';
+        }, 300);
+
+    } catch (e) {
+        console.warn("Preview resize failed:", e);
+    }
+}
+</script>
 {% endblock %}

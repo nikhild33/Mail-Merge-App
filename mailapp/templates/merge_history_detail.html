@@ -57,6 +57,24 @@
             </div>
         {% endif %}
 
+        <!-- Edit Actions Bar (single doc only) -->
+        {% if not is_zip %}
+        <div class="edit-actions-bar" id="editActionsBar">
+            <div class="edit-bar-left">
+                <i class="fas fa-pencil-alt"></i>
+                <span id="editBarMsg">Click any field value to edit it</span>
+            </div>
+            <div class="edit-bar-right">
+                <button class="btn-save-all" id="saveAllBtn" disabled>
+                    <i class="fas fa-save"></i> Save &amp; Regenerate Document
+                </button>
+                <button class="btn-discard" id="discardBtn" disabled>
+                    <i class="fas fa-undo"></i> Discard
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Content -->
         {% if is_zip %}
             <!-- ZIP File List -->
@@ -113,20 +131,38 @@
                 <div class="fields-header">
                     <i class="fas fa-info-circle"></i>
                     <span>Document Fields</span>
+                    <span class="fields-hint">Click a value to edit</span>
                 </div>
-                <div class="fields-list">
+                <div class="fields-list" id="fieldsList" data-doc-id="{{ doc.id }}" data-update-url="{% url 'update_merged_field' doc.id %}">
+                    <input type="hidden" id="csrfToken" value="{{ csrf_token }}">
                     {% for field in doc.fields.all %}
-                        <div class="field-row">
+                        <div class="field-row" data-field-name="{{ field.name }}">
                             <div class="field-label">
                                 <i class="fas fa-tag"></i>
                                 {{ field.name }}
                             </div>
-                            <div class="field-value">
-                                {% if field.value %}
-                                    {{ field.value }}
-                                {% else %}
-                                    <span class="empty-value">—</span>
-                                {% endif %}
+                            <div class="field-value-wrap">
+                                <span class="field-display-val">{% if field.value %}{{ field.value }}{% else %}<span class="empty-value">—</span>{% endif %}</span>
+                                <input
+                                    class="field-edit-input"
+                                    type="text"
+                                    value="{{ field.value }}"
+                                    data-original="{{ field.value }}"
+                                    style="display:none"
+                                    aria-label="Edit {{ field.name }}"
+                                >
+                                <span class="field-changed-dot" title="Changed" style="display:none">●</span>
+                            </div>
+                            <div class="field-row-actions">
+                                <button class="fld-edit-btn" title="Edit field">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+                                <button class="fld-ok-btn" title="Confirm" style="display:none">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button class="fld-cancel-btn" title="Cancel edit" style="display:none">
+                                    <i class="fas fa-times"></i>
+                                </button>
                             </div>
                         </div>
                     {% empty %}
@@ -136,6 +172,14 @@
                             </div>
                         </div>
                     {% endfor %}
+                </div>
+            </div>
+
+            <!-- Saving overlay -->
+            <div class="saving-overlay" id="savingOverlay" style="display:none">
+                <div class="saving-spinner">
+                    <i class="fas fa-circle-notch fa-spin"></i>
+                    <span>Saving &amp; regenerating document…</span>
                 </div>
             </div>
         {% endif %}

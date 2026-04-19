@@ -186,6 +186,30 @@
         margin-top: 5px;
     }
 
+    /* Scrollable step-order listbox */
+    #groupOrderSelect {
+        padding: 4px 0;
+        height: auto;
+        overflow-y: auto;
+    }
+
+    #groupOrderSelect option {
+        padding: 6px 14px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    #groupOrderSelect option:checked {
+        background: rgba(126,107,86,0.12);
+        color: #7E6B56;
+        font-weight: 600;
+    }
+
+    #groupOrderSelect option:disabled {
+        color: #CBBAA8;
+        font-style: italic;
+    }
+
     /* Select2 customization for group name */
     .group-select2-container {
         width: 100% !important;
@@ -351,10 +375,17 @@
                         <!-- Step Order -->
                         <div class="group-option" style="max-width:160px;">
                             <label><i class="fas fa-sort-numeric-up"></i> Step Order</label>
-                            <select name="group_order" class="group-select" id="groupOrderSelect">
+                            <select name="group_order" class="group-select" id="groupOrderSelect" size="5" style="height:auto;overflow-y:auto;border-radius:10px;padding:4px 0;">
                                 <option value="1">Step 1 (First)</option>
                                 <option value="2">Step 2</option>
-                                <option value="3">Step 3 (Last)</option>
+                                <option value="3">Step 3</option>
+                                <option value="4">Step 4</option>
+                                <option value="5">Step 5</option>
+                                <option value="6">Step 6</option>
+                                <option value="7">Step 7</option>
+                                <option value="8">Step 8</option>
+                                <option value="9">Step 9</option>
+                                <option value="10">Step 10 (Last)</option>
                             </select>
                             <p class="group-order-hint" id="stepHint">Position in the group sequence</p>
                         </div>
@@ -484,11 +515,12 @@
                 $orderSelect.val(firstAvailable.val());
             }
 
+            var allSteps = Array.from({length: 10}, (_, i) => i + 1);
             if (isFull) {
-                $hint.html('<span style="color:#c05a4a;"><i class="fas fa-exclamation-circle"></i> This group is full — all 3 steps are taken.</span>');
+                $hint.html('<span style="color:#c05a4a;"><i class="fas fa-exclamation-circle"></i> This group is full — all 10 steps are taken.</span>');
                 $orderSelect.prop('disabled', true);
             } else if (taken.length > 0) {
-                var freeSteps = [1,2,3].filter(s => taken.indexOf(s) === -1);
+                var freeSteps = allSteps.filter(s => taken.indexOf(s) === -1);
                 $hint.html('<i class="fas fa-info-circle"></i> Available steps: ' + freeSteps.join(', '));
                 $orderSelect.prop('disabled', false);
             } else {

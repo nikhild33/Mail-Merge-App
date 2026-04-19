@@ -225,6 +225,17 @@ def merge_history(request):
             # Check if there is a next template in the group
             next_t = membership.group.next_template(doc.template)
             doc.has_next_template = next_t is not None
+            # For regular users: check if they have access to the next template
+            if next_t and not request.user.is_staff:
+                doc.next_template_blocked = not (
+                    next_t.assigned_to_all
+                    or TemplateAssignment.objects.filter(
+                        template=next_t,
+                        user=request.user
+                    ).exists()
+                )
+            else:
+                doc.next_template_blocked = False
             # Check if this doc already has a next-template doc generated from it
             doc.has_generated_next = doc.next_docs.exists()
         else:
@@ -232,6 +243,7 @@ def merge_history(request):
             doc.template_group_id   = ''
             doc.template_group_name = ''
             doc.has_next_template   = False
+            doc.next_template_blocked = False
             doc.has_generated_next  = False
 
     # Show Group History button only when viewing a specific template that's in a group
@@ -290,6 +302,70 @@ def merge_history_detail(request, doc_id):
         'zip_files': zip_files,
         'filter_template_id': filter_template_id,
     })
+
+
+@login_required
+def update_merged_field(request, doc_id):
+    """
+    AJAX endpoint — update one or more field values for a merged document.
+    Re-generates the saved .docx file so the stored file reflects the new values.
+    Returns JSON: {success, updated_fields: [{name, value}], error}
+    """
+    from django.core.files.base import ContentFile
+    from mailapp.utils import merge_docx
+
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    # Scope check — admin sees own-template docs; user sees own docs
+    if request.user.is_staff:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
+    else:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
+
+    try:
+        payload = json.loads(request.body)
+        edits = payload.get('fields', {})  # {field_name: new_value, ...}
+    except (json.JSONDecodeError, AttributeError):
+        return JsonResponse({'success': False, 'error': 'Invalid JSON payload'}, status=400)
+
+    if not edits:
+        return JsonResponse({'success': False, 'error': 'No fields provided'}, status=400)
+
+    # 1. Update DB field values
+    updated = []
+    for name, new_value in edits.items():
+        try:
+            mf = merged_doc.fields.get(name=name)
+            mf.value = new_value
+            mf.save(update_fields=['value'])
+            updated.append({'name': name, 'value': new_value})
+        except MergedField.DoesNotExist:
+            pass  # silently skip fields that don't exist
+
+    # 2. Re-generate the .docx file with all current field values
+    try:
+        all_field_values = {f.name: f.value for f in merged_doc.fields.all()}
+        template_path = merged_doc.template.file.path
+
+        output_path = tempfile.mktemp(prefix='merged_edit_', suffix='.docx')
+        merge_docx(template_path, all_field_values, output_path)
+
+        # Keep the same filename, just overwrite content
+        existing_filename = os.path.basename(merged_doc.file.name)
+        with open(output_path, 'rb') as f:
+            merged_doc.file.save(existing_filename, ContentFile(f.read()), save=True)
+
+        # Update summary
+        preview_vals = list(all_field_values.values())[:3]
+        merged_doc.summary = ' | '.join(preview_vals)
+        merged_doc.save(update_fields=['summary', 'file'])
+
+        os.remove(output_path)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': f'File regeneration failed: {str(e)}'}, status=500)
+
+    return JsonResponse({'success': True, 'updated_fields': updated})
 
 
 
@@ -672,6 +748,115 @@ def preview_merged_document(request, doc_id):
         return HttpResponse("Preview timed out", status=500)
     except Exception as e:
         return HttpResponse(f"Preview error: {str(e)}", status=500)
+
+
+@login_required
+def preview_template(request, template_id):
+    """
+    Convert a template .docx to styled HTML using LibreOffice headless
+    and return it so the browser can render it inside an <iframe>.
+    Same approach as preview_merged_document but for the source template file.
+    """
+    import subprocess
+
+    # Permission check — staff sees their own templates, users see assigned ones
+    if request.user.is_staff:
+        template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    else:
+        from template.models import TemplateAssignment
+        assigned_ids = list(TemplateAssignment.objects.filter(
+            user=request.user
+        ).values_list('template_id', flat=True))
+        template = get_object_or_404(TemplateFile, id=template_id)
+        if not template.assigned_to_all and template_id not in assigned_ids:
+            return HttpResponse("Access denied", status=403)
+
+    if not template.file:
+        return HttpResponse("Template file not found", status=404)
+
+    file_path = template.file.path
+
+    if not os.path.exists(file_path):
+        return HttpResponse("Template file not found on server", status=404)
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            result = subprocess.run(
+                [
+                    'libreoffice', '--headless',
+                    '--convert-to', 'html',
+                    '--outdir', tmp_dir,
+                    file_path
+                ],
+                capture_output=True,
+                timeout=30
+            )
+
+            if result.returncode != 0:
+                return HttpResponse(
+                    "<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
+                    "Preview unavailable — LibreOffice conversion failed.</p>",
+                    status=200
+                )
+
+            base_name = os.path.splitext(os.path.basename(file_path))[0]
+            html_path = os.path.join(tmp_dir, f"{base_name}.html")
+
+            if not os.path.exists(html_path):
+                return HttpResponse(
+                    "<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
+                    "Preview unavailable — HTML file not generated.</p>",
+                    status=200
+                )
+
+            with open(html_path, 'r', encoding='utf-8', errors='replace') as f:
+                raw_html = f.read()
+
+        # Inject page styling identical to merged document preview
+        page_style = """
+        <style>
+            body {
+                font-family: 'Calibri', 'Liberation Serif', serif;
+                background: #f0ede8;
+                margin: 0;
+                padding: 24px 16px;
+            }
+            .docx-page {
+                background: white;
+                max-width: 820px;
+                margin: 0 auto;
+                padding: 72px 80px;
+                box-shadow: 0 2px 20px rgba(0,0,0,0.12);
+                min-height: 400px;
+                box-sizing: border-box;
+            }
+            table { border-collapse: collapse; width: 100%; }
+            td, th { padding: 4px 8px; }
+            p { margin: 0 0 6px 0; }
+        </style>
+        """
+
+        import re as _re
+        styled_html = raw_html.replace('</head>', page_style + '</head>')
+        styled_html = _re.sub(r'(<body[^>]*>)', r'\1<div class="docx-page">', styled_html)
+        styled_html = styled_html.replace('</body>', '</div></body>')
+
+        response = HttpResponse(styled_html, content_type='text/html; charset=utf-8')
+        response['X-Frame-Options'] = 'SAMEORIGIN'
+        return response
+
+    except subprocess.TimeoutExpired:
+        return HttpResponse(
+            "<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
+            "Preview timed out. The template may be too large.</p>",
+            status=200
+        )
+    except Exception as e:
+        return HttpResponse(
+            f"<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
+            f"Preview error: {str(e)}</p>",
+            status=200
+        )
 
 
 
@@ -1061,11 +1246,9 @@ def send_document_email(request, doc_id):
 
         try:
             _send_via_account(account, from_email, to_email, subject, body, merged_doc.file.path)
-            messages.success(request, f'Email sent to {to_email} successfully.')
         except Exception as exc:
             success   = False
             error_msg = str(exc)
-            messages.error(request, f'Failed to send email: {error_msg}')
 
         EmailLog.objects.create(
             merged_doc=merged_doc,
@@ -1079,9 +1262,21 @@ def send_document_email(request, doc_id):
             error_message=error_msg,
         )
 
-        if success:
-            return redirect(f"{reverse('merge_history')}?template={merged_doc.template.id}")
+        # AJAX — return JSON so the frontend can show a success popup then redirect
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        if is_ajax:
+            if success:
+                redirect_url = reverse('email_history') + f'?template={merged_doc.template.id}'
+                return JsonResponse({'success': True, 'redirect_url': redirect_url, 'to_email': to_email})
+            else:
+                return JsonResponse({'success': False, 'error': error_msg})
 
+        # Non-AJAX fallback (plain POST)
+        if success:
+            messages.success(request, f'Email sent to {to_email} successfully.')
+            return redirect(reverse('email_history') + f'?template={merged_doc.template.id}')
+
+        messages.error(request, f'Failed to send email: {error_msg}')
         ctx['account_id'] = str(account.id)
         return render(request, 'send_email.html', ctx)
 

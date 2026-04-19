@@ -1,29 +1,21 @@
-from django.shortcuts import render
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, authenticate, logout
-from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, FileResponse
+from django.http import  FileResponse
 from .forms import TemplateUploadForm
 from .models import TemplateFile, TemplateField, MergedDocument, MergedField, Category, TemplateAssignment, TemplateGroup, TemplateGroupMember
-from mailapp.models import FieldPreset
 from mailapp.utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
 from django.contrib import messages
-from django.http import JsonResponse
 from django.utils import timezone
 from django.urls import reverse
 from django.db.models import Count
-from django.utils.text import slugify
 from django.core.files import File
-from django.core.files.storage import default_storage
-import datetime
 import tempfile
-import os
 import json
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.views.decorators.cache import never_cache
 from mailapp.views import admin_required
+
 
 # Shows the dynamic form for filling template fields (GET request)
 # Regenerates fields from placeholders and sends them to the UI
@@ -136,9 +128,9 @@ def upload_template(request):
                     order=index
                 )
 
-            # -------------------------------------------------------
+           
             # CONNECTED TEMPLATE GROUP HANDLING
-            # -------------------------------------------------------
+   
             group_name = request.POST.get('group_name', '').strip()
             group_order = request.POST.get('group_order', '1').strip()
 
@@ -148,7 +140,7 @@ def upload_template(request):
                 except ValueError:
                     group_order_int = 1
 
-                MAX_GROUP_STEPS = 3
+                MAX_GROUP_STEPS = 10
 
                 # Get or create the group
                 group, created = TemplateGroup.objects.get_or_create(
@@ -201,11 +193,11 @@ def upload_template(request):
     ).prefetch_related('members__template').order_by('name')
 
     # Annotate each group with its taken step numbers and whether it is full
-    MAX_GROUP_STEPS = 3
+    MAX_GROUP_STEPS = 10
     for g in existing_groups:
         g.taken_steps = list(g.members.values_list('order', flat=True))
         g.is_full = len(g.taken_steps) >= MAX_GROUP_STEPS
-        g.available_steps = [s for s in [1, 2, 3] if s not in g.taken_steps]
+        g.available_steps = [s for s in range(1, MAX_GROUP_STEPS + 1) if s not in g.taken_steps]
 
     return render(request, "upload_template.html", {
         "form": form,
@@ -255,7 +247,6 @@ def existing_template(request):
 
 @login_required
 def fill_fields(request, template_id):
-    """Main view - delegates to helpers"""
     if request.user.is_staff:
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     else:
@@ -273,9 +264,8 @@ def fill_fields(request, template_id):
     return handle_field_form(request, template)
 
 
-# =======================================================================
+
 # CONNECTED TEMPLATES — GROUP MERGE FLOW
-# =======================================================================
 
 @login_required
 def group_next_template(request, group_id, source_doc_id):
@@ -295,6 +285,23 @@ def group_next_template(request, group_id, source_doc_id):
     if not next_template:
         messages.error(request, "No next template found in this group.")
         return redirect('merge_history')
+
+    # ── Access check: regular users must have the next template assigned ──
+    if not request.user.is_staff:
+        has_access = (
+            next_template.assigned_to_all
+            or TemplateAssignment.objects.filter(
+                template=next_template,
+                user=request.user
+            ).exists()
+        )
+        if not has_access:
+            messages.error(
+                request,
+                f"You don't have access to the next step template "
+                f"'{next_template.name}'. Please contact your admin."
+            )
+            return redirect('merge_history')
 
     # Get field values from the source merged document
     source_fields = {
@@ -318,7 +325,7 @@ def group_next_template(request, group_id, source_doc_id):
             template=next_template,
             created_by=request.user,
             group=group,
-            source_doc=source_doc,  # Links back to the source — enables has_generated_next
+            source_doc=source_doc,  
             row_count=1,
             summary=summary,
         )
@@ -370,161 +377,6 @@ def group_next_template(request, group_id, source_doc_id):
     })
 
 
-@login_required
-def group_bulk_next(request, group_id):
-    """
-    Called from merge_history when user ticks multiple docs and clicks
-    'Use for Next Template'. Generates next-template documents for all
-    selected source docs in one go.
-
-    POST body: selected_doc_ids (list of MergedDocument IDs)
-    """
-    if request.method != "POST":
-        return redirect('merge_history')
-
-    group = get_object_or_404(TemplateGroup, id=group_id)
-    selected_ids = request.POST.getlist('selected_doc_ids')
-
-    if not selected_ids:
-        messages.warning(request, "No documents selected.")
-        return redirect('merge_history')
-
-    source_docs = MergedDocument.objects.filter(id__in=selected_ids).select_related('template')
-
-    # All source docs should belong to the same template — use the first
-    first_doc = source_docs.first()
-    if not first_doc:
-        messages.error(request, "Selected documents not found.")
-        return redirect('merge_history')
-
-    next_template = group.next_template(first_doc.template)
-    if not next_template:
-        messages.error(request, "No next template found in this group.")
-        return redirect('merge_history')
-
-    placeholders = extract_placeholders(next_template.file.path)
-
-    # Collect all field data from selected docs — pass as prefill to fill form
-    prefill_list = []
-    for doc in source_docs:
-        doc_fields = {f.name: f.value for f in doc.fields.all()}
-        prefill_list.append({
-            'doc_id': doc.id,
-            'doc_name': os.path.basename(doc.file.name) if doc.file else f"Doc {doc.id}",
-            'fields': doc_fields,
-        })
-
-    fields_with_presets = {
-        field.name: field
-        for field in next_template.fields.prefetch_related('presets').all()
-    }
-
-    fields_data = []
-    for placeholder in placeholders:
-        display_name = placeholder.replace("_", " ").title()
-        matching_field = fields_with_presets.get(placeholder)
-        preset_values = []
-        if matching_field and matching_field.presets.exists():
-            preset_values = list(matching_field.presets.values_list('value', flat=True))
-
-        fields_data.append({
-            'raw_name': placeholder,
-            'display_name': display_name,
-            'presets': preset_values,
-        })
-
-    # Build prefill_json: {str(doc_id): {field_name: value}}
-    # JS uses this to pre-populate inputs on the bulk fill form
-    prefill_json = json.dumps({
-        str(p["doc_id"]): p["fields"]
-        for p in prefill_list
-    })
-
-    return render(request, "group_bulk_fill_form.html", {
-        "group": group,
-        "next_template": next_template,
-        "prefill_list": prefill_list,
-        "fields_data": fields_data,
-        "selected_ids_json": json.dumps([int(i) for i in selected_ids]),
-        "prefill_json": prefill_json,
-    })
-
-
-@login_required
-def group_bulk_generate(request, group_id):
-    """
-    POST handler — generates next-template docs for each selected person.
-    Each person gets their own filled form submitted individually.
-    """
-    if request.method != "POST":
-        return redirect('merge_history')
-
-    group = get_object_or_404(TemplateGroup, id=group_id)
-    selected_ids_json = request.POST.get('selected_ids_json', '[]')
-    try:
-        selected_ids = json.loads(selected_ids_json)
-    except Exception:
-        selected_ids = []
-
-    source_docs = MergedDocument.objects.filter(id__in=selected_ids).select_related('template')
-    first_doc = source_docs.first()
-    if not first_doc:
-        messages.error(request, "Source documents not found.")
-        return redirect('merge_history')
-
-    next_template = group.next_template(first_doc.template)
-    if not next_template:
-        messages.error(request, "No next template found in this group.")
-        return redirect('merge_history')
-
-    placeholders = extract_placeholders(next_template.file.path)
-    generated_count = 0
-
-    for doc in source_docs:
-        # Build field values: start with source doc's fields, override with form input
-        source_fields = {f.name: f.value for f in doc.fields.all()}
-        field_values = {}
-        for placeholder in placeholders:
-            # Form submits per-doc fields as: field_{doc_id}_{placeholder}
-            form_key = f"field_{doc.id}_{placeholder}"
-            if form_key in request.POST:
-                field_values[placeholder] = request.POST.get(form_key, "")
-            else:
-                field_values[placeholder] = source_fields.get(placeholder, "")
-
-        output_path = tempfile.mktemp(prefix="merged_group_bulk_", suffix=".docx")
-        merge_docx(next_template.file.path, field_values, output_path)
-
-        output_filename = get_next_output_filename(next_template)
-        summary = " | ".join(list(field_values.values())[:3])
-
-        merged_doc = MergedDocument.objects.create(
-            template=next_template,
-            created_by=request.user,
-            group=group,
-            source_doc=source_doc,  # Links back to the source — enables has_generated_next
-            row_count=1,
-            summary=summary,
-        )
-
-        for name, value in field_values.items():
-            MergedField.objects.create(
-                merged_doc=merged_doc,
-                name=name,
-                value=value
-            )
-
-        with open(output_path, "rb") as f:
-            merged_doc.file.save(output_filename, ContentFile(f.read()), save=True)
-
-        generated_count += 1
-
-    messages.success(
-        request,
-        f"{generated_count} document{'s' if generated_count != 1 else ''} generated "
-        f"under group '{group.name}'!"
-    )
-    return redirect(f"{reverse('merge_history')}?group={group_id}")
 
 
 @login_required
@@ -668,127 +520,6 @@ def multi_merge_load(request):
 
 
 
-# =======================================================================
-# GROUP HISTORY — shows all merges grouped by TemplateGroup
-# =======================================================================
-
-@login_required
-def group_history(request):
-    """
-    Group history page — similar to email history.
-    Filterable by group (dropdown). When arriving from merge history
-    with ?template=<id>, auto-filters to the group that template belongs to.
-    Each group shows 6 docs per step by default; JS handles show more/less.
-    """
-    from django.db.models import Q
-
-    # --- Resolve accessible groups for this user ---
-    if request.user.is_staff:
-        all_groups = TemplateGroup.objects.filter(
-            created_by=request.user
-        ).prefetch_related('members__template').order_by('name')
-    else:
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
-        accessible_ids = list(assigned_ids) + list(
-            TemplateFile.objects.filter(assigned_to_all=True).values_list('id', flat=True)
-        )
-        group_ids = TemplateGroupMember.objects.filter(
-            template_id__in=accessible_ids
-        ).values_list('group_id', flat=True).distinct()
-        all_groups = TemplateGroup.objects.filter(
-            id__in=group_ids
-        ).prefetch_related('members__template').order_by('name')
-
-    # --- Filter by template param (coming from merge history) ---
-    # Find which group the template belongs to and pre-select it
-    template_id = request.GET.get('template')
-    preselected_group_id = None
-    if template_id:
-        membership = TemplateGroupMember.objects.filter(
-            template_id=template_id
-        ).select_related('group').first()
-        if membership:
-            preselected_group_id = str(membership.group.id)
-
-    # --- Filter by selected group dropdown ---
-    selected_group_id = request.GET.get('group') or preselected_group_id
-    selected_group = None
-
-    if selected_group_id:
-        groups = all_groups.filter(id=selected_group_id)
-        try:
-            selected_group = all_groups.get(id=selected_group_id)
-        except Exception:
-            pass
-    else:
-        groups = all_groups
-
-    # --- Build group_data with steps and docs ---
-    group_data = []
-    for group in groups:
-        steps = []
-        for member in group.members.order_by('order'):
-            if request.user.is_staff:
-                docs = MergedDocument.objects.filter(
-                    template=member.template,
-                    template__user=request.user,
-                    group=group,
-                ).select_related('created_by').prefetch_related('next_docs').order_by('-created_at')
-            else:
-                docs = MergedDocument.objects.filter(
-                    template=member.template,
-                    created_by=request.user,
-                    group=group,
-                ).select_related('created_by').prefetch_related('next_docs').order_by('-created_at')
-
-            doc_list = list(docs)
-            steps.append({
-                'order': member.order,
-                'template': member.template,
-                'docs': doc_list,
-                'doc_count': len(doc_list),
-            })
-
-        # For Step 1, also query source docs (group=None) to show which have
-        # had next templates generated from them
-        step1_member = group.members.order_by('order').first()
-        step1_source_docs = []
-        if step1_member:
-            if request.user.is_staff:
-                step1_source_docs = list(MergedDocument.objects.filter(
-                    template=step1_member.template,
-                    template__user=request.user,
-                    group__isnull=True,
-                ).select_related('created_by').prefetch_related('next_docs').order_by('-created_at'))
-            else:
-                step1_source_docs = list(MergedDocument.objects.filter(
-                    template=step1_member.template,
-                    created_by=request.user,
-                    group__isnull=True,
-                ).select_related('created_by').prefetch_related('next_docs').order_by('-created_at'))
-
-            # Attach has_generated_next flag
-            for d in step1_source_docs:
-                d.has_generated_next = d.next_docs.exists()
-
-        group_data.append({
-            'group': group,
-            'steps': steps,
-            'total_docs': sum(s['doc_count'] for s in steps),
-            'step1_source_docs': step1_source_docs,
-            'step1_template': step1_member.template if step1_member else None,
-        })
-
-    return render(request, 'group_history.html', {
-        'group_data': group_data,
-        'all_groups': all_groups,
-        'selected_group': selected_group,
-        'selected_group_id': selected_group_id or '',
-        'template_id': template_id or '',
-    })
-
 
 @login_required
 def doc_chain_history(request, source_doc_id):
@@ -863,12 +594,24 @@ def doc_chain_history(request, source_doc_id):
         # Is there a next template in the group sequence?
         if group:
             next_t = group.next_template(doc.template)
-            doc.next_template_obj = next_t          # None for the last step
-            doc.has_next_template  = next_t is not None
-            doc.template_group_id  = group.id
+            doc.has_next_template = next_t is not None
+            doc.next_template_obj = next_t
+            doc.template_group_id = group.id
+            # For regular users: check if they have access to the next template
+            if next_t and not request.user.is_staff:
+                doc.next_template_blocked = not (
+                    next_t.assigned_to_all
+                    or TemplateAssignment.objects.filter(
+                        template=next_t,
+                        user=request.user
+                    ).exists()
+                )
+            else:
+                doc.next_template_blocked = False
         else:
             doc.next_template_obj = None
             doc.has_next_template  = False
+            doc.next_template_blocked = False
             doc.template_group_id  = ''
 
     return render(request, 'doc_chain_history.html', {
@@ -933,9 +676,6 @@ def overview(request):
     )
 
     all_public_count = TemplateFile.objects.filter(assigned_to_all=True).count()
-
-    from django.db.models import IntegerField, Value
-    from django.db.models.functions import Coalesce
 
     assigned_counts = (
         TemplateAssignment.objects

@@ -1,334 +1,221 @@
-// fill_details.js - Complete functionality with working dropdown
-
 document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('detailsForm');
-    const submitBtn = document.getElementById('submitBtn');
-    
-    // ===== COMBOBOX FUNCTIONALITY =====
+
+    // ===== COMBOBOX DROPDOWN FUNCTIONALITY =====
     const comboboxWrappers = document.querySelectorAll('.combobox-wrapper');
-    
-    console.log('Found combobox wrappers:', comboboxWrappers.length); // Debug
-    
+    const dropdownMenus = document.querySelectorAll('.preset-menu');
+    const dropdownItems = document.querySelectorAll('.preset-item');
+
     comboboxWrappers.forEach(wrapper => {
         const input = wrapper.querySelector('.combobox-input');
         const arrow = wrapper.querySelector('.combobox-arrow');
-        
-        // Get presets from data-presets attribute
-        const presetsString = input ? input.dataset.presets : '';
-        console.log('Presets string:', presetsString); // Debug
-        
-        // Parse presets - handle both string and array
-        let presets = [];
-        if (presetsString) {
-            if (presetsString.includes(',')) {
-                presets = presetsString.split(',').map(p => p.trim());
-            } else {
-                presets = [presetsString];
-            }
-        }
-        
-        console.log('Parsed presets:', presets); // Debug
-        
-        if (input && arrow && presets.length > 0) {
-            console.log('Setting up combobox for:', input.id);
-            
-            // Click on arrow to show dropdown
+        const fieldName = wrapper.dataset.field;
+        const dropdown = document.getElementById(`dropdown-${fieldName}`);
+
+        if (arrow && dropdown) {
             arrow.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-                console.log('Arrow clicked, showing dropdown with presets:', presets);
-                showDropdown(input, presets);
-            });
-            
-            // Click on input to show dropdown
-            input.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                console.log('Input clicked, showing dropdown with presets:', presets);
-                showDropdown(input, presets);
-            });
-            
-            // Input event for filtering
-            input.addEventListener('input', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                console.log('Input event, filtering dropdown');
-                filterDropdown(input, presets);
-                this.classList.remove('error');
-            });
-            
-            // Focus event
-            input.addEventListener('focus', function() {
-                console.log('Input focused');
-            });
-            
-            // Keydown for keyboard navigation
-            input.addEventListener('keydown', function(e) {
-                handleKeyboard(e, input, presets);
-            });
-            
-            // Blur event
-            input.addEventListener('blur', function() {
-                // Delay to allow click on dropdown
-                setTimeout(() => {
-                    const dropdown = document.querySelector('.combobox-dropdown');
-                    if (dropdown) {
-                        const active = document.activeElement;
-                        if (!dropdown.contains(active)) {
-                            dropdown.remove();
-                        }
+
+                dropdownMenus.forEach(menu => {
+                    if (menu.id !== `dropdown-${fieldName}`) {
+                        menu.classList.remove('show');
                     }
-                }, 200);
+                });
+
+                dropdown.classList.toggle('show');
             });
-        } else {
-            console.log('Skipping combobox - missing elements or presets:', 
-                {hasInput: !!input, hasArrow: !!arrow, presetsCount: presets.length});
+
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.combobox-wrapper')) {
+                    dropdown.classList.remove('show');
+                }
+            });
         }
     });
-    
-    // ===== DROPDOWN FUNCTIONS =====
-    
-    function showDropdown(input, presets) {
-        console.log('showDropdown called with presets:', presets);
-        
-        // Remove existing dropdown
-        const existingDropdown = document.querySelector('.combobox-dropdown');
-        if (existingDropdown) existingDropdown.remove();
-        
-        if (!presets || presets.length === 0) {
-            console.log('No presets to show');
-            return;
-        }
-        
-        // Create dropdown
-        const dropdown = document.createElement('div');
-        dropdown.className = 'combobox-dropdown';
-        
-        // Position dropdown
-        const rect = input.getBoundingClientRect();
-        dropdown.style.top = (rect.bottom + window.scrollY + 5) + 'px';
-        dropdown.style.left = (rect.left + window.scrollX) + 'px';
-        dropdown.style.width = rect.width + 'px';
-        
-        console.log('Dropdown position:', {top: dropdown.style.top, left: dropdown.style.left, width: dropdown.style.width});
-        
-        // Add items
-        presets.forEach(preset => {
-            if (preset && preset.trim()) {
-                const item = document.createElement('div');
-                item.className = 'combobox-dropdown-item';
-                item.textContent = preset.trim();
-                item.dataset.value = preset.trim();
-                
-                item.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    console.log('Item clicked:', this.dataset.value);
-                    input.value = this.dataset.value;
-                    dropdown.remove();
-                    input.focus();
-                    // Trigger validation
-                    validateInput(input);
-                });
-                
-                dropdown.appendChild(item);
+
+    dropdownItems.forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const value = this.dataset.value;
+            const dropdown = this.closest('.preset-menu');
+
+            if (dropdown) {
+                const fieldName = dropdown.dataset.field;
+                const input = document.getElementById(`${fieldName}_input`);
+
+                if (input) {
+                    input.value = value;
+                    dropdown.classList.remove('show');
+                    validateField(input);
+                    input.dispatchEvent(new Event('input'));
+                }
             }
         });
-        
-        // Close on click outside
-        setTimeout(() => {
-            document.addEventListener('click', function closeDropdown(e) {
-                if (!dropdown.contains(e.target) && e.target !== input && e.target !== arrow) {
-                    console.log('Click outside, closing dropdown');
-                    dropdown.remove();
-                    document.removeEventListener('click', closeDropdown);
-                }
-            });
-        }, 100);
-        
-        document.body.appendChild(dropdown);
-        console.log('Dropdown appended to body');
-    }
-    
-    function filterDropdown(input, presets) {
-        const searchTerm = input.value.toLowerCase();
-        const dropdown = document.querySelector('.combobox-dropdown');
-        
-        if (dropdown) {
-            const items = dropdown.querySelectorAll('.combobox-dropdown-item');
-            items.forEach(item => {
-                const value = item.dataset.value.toLowerCase();
-                if (value.includes(searchTerm) || searchTerm === '') {
-                    item.style.display = 'block';
-                } else {
-                    item.style.display = 'none';
-                }
-            });
-        } else {
-            // If no dropdown, show one
-            if (input.value.length > 0) {
-                showDropdown(input, presets);
-            }
-        }
-    }
-    
-    function handleKeyboard(e, input, presets) {
-        const dropdown = document.querySelector('.combobox-dropdown');
-        
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            if (!dropdown) {
-                showDropdown(input, presets);
-            } else {
-                // Focus first item
-                const firstItem = dropdown.querySelector('.combobox-dropdown-item');
-                if (firstItem) firstItem.focus();
-            }
-        }
-        
-        if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            // Handle up arrow if needed
-        }
-        
+    });
+
+    document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
-            const dropdown = document.querySelector('.combobox-dropdown');
-            if (dropdown) dropdown.remove();
+            dropdownMenus.forEach(menu => menu.classList.remove('show'));
         }
-        
-        if (e.key === 'Enter') {
-            const dropdown = document.querySelector('.combobox-dropdown');
-            if (dropdown && dropdown.style.display !== 'none') {
-                e.preventDefault();
-                // Select first visible item
-                const visibleItem = dropdown.querySelector('.combobox-dropdown-item[style*="display: block"], .combobox-dropdown-item:not([style*="display: none"])');
-                if (visibleItem) {
-                    input.value = visibleItem.dataset.value;
-                    dropdown.remove();
-                }
+    });
+
+    // ===== FIELD VALIDATION =====
+
+    function validateField(field) {
+        removeErrorMessage(field);
+
+        if (!field.value.trim()) {
+            field.classList.add('error');
+            showErrorMessage(field, field.title || 'This field is required');
+            return false;
+        }
+
+        if (field.type === 'email') {
+            const emailPattern = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
+            if (!emailPattern.test(field.value)) {
+                field.classList.add('error');
+                showErrorMessage(field, 'Please enter a valid email address');
+                return false;
             }
         }
-        
-        if (e.key === 'Tab' && input.value.length > 0) {
-            // Auto-complete on Tab
-            const match = presets.find(preset => 
-                preset.toLowerCase().startsWith(input.value.toLowerCase())
-            );
-            if (match && match !== input.value) {
-                e.preventDefault();
-                input.value = match;
+
+        if (field.type === 'tel') {
+            const phonePattern = /^[0-9]{10}$/;
+            if (!phonePattern.test(field.value)) {
+                field.classList.add('error');
+                showErrorMessage(field, 'Please enter a valid 10-digit phone number');
+                return false;
             }
         }
-    }
-    
-    // ===== FORM VALIDATION FUNCTIONS =====
-    
-    function validateInput(input) {
-        const isValid = input.checkValidity();
-        const value = input.value.trim();
-        
-        if (input.hasAttribute('required') && !value) {
-            input.classList.add('error');
-            showErrorMessage(input, 'This field is required');
-            return false;
-        } else if (input.type === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-            input.classList.add('error');
-            showErrorMessage(input, 'Please enter a valid email address');
-            return false;
-        } else if (input.type === 'tel' && value && !/^\d{10}$/.test(value)) {
-            input.classList.add('error');
-            showErrorMessage(input, 'Please enter a valid 10-digit phone number');
-            return false;
-        } else if (input.type === 'url' && value && !/^https?:\/\/.+/.test(value)) {
-            input.classList.add('error');
-            showErrorMessage(input, 'Please enter a valid URL (http:// or https://)');
-            return false;
-        } else if (input.type === 'number' && value && isNaN(value)) {
-            input.classList.add('error');
-            showErrorMessage(input, 'Please enter a valid number');
-            return false;
-        } else if (input.pattern && value && !new RegExp(input.pattern).test(value)) {
-            input.classList.add('error');
-            showErrorMessage(input, input.title || 'Invalid format');
-            return false;
-        } else {
-            input.classList.remove('error');
-            removeErrorMessage(input);
-            return true;
+
+        if (field.type === 'url') {
+            const urlPattern = /^https?:\/\/.+/i;
+            if (!urlPattern.test(field.value)) {
+                field.classList.add('error');
+                showErrorMessage(field, 'Please enter a valid URL (http:// or https://)');
+                return false;
+            }
         }
+
+        if (field.type === 'number' && field.value) {
+            if (isNaN(field.value)) {
+                field.classList.add('error');
+                showErrorMessage(field, 'Please enter a valid number');
+                return false;
+            }
+        }
+
+        field.classList.remove('error');
+        return true;
     }
-    
-    function showErrorMessage(input, message) {
-        removeErrorMessage(input);
+
+    function showErrorMessage(field, message) {
+        removeErrorMessage(field);
         const errorSpan = document.createElement('span');
         errorSpan.className = 'error-message';
         errorSpan.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
-        input.parentElement.appendChild(errorSpan);
+        field.parentElement.appendChild(errorSpan);
     }
-    
-    function removeErrorMessage(input) {
-        const parent = input.parentElement;
+
+    function removeErrorMessage(field) {
+        const parent = field.parentElement;
         const existingError = parent.querySelector('.error-message');
         if (existingError) existingError.remove();
     }
-    
-    // Real-time validation for all inputs
-    if (form) {
-        const allInputs = form.querySelectorAll('input:not([type="hidden"])');
-        allInputs.forEach(input => {
-            input.addEventListener('blur', () => validateInput(input));
-            input.addEventListener('input', () => {
-                if (input.classList.contains('error')) {
-                    validateInput(input);
-                }
-            });
+
+    // Attach validation and input helpers to visible inputs only (skip hidden)
+    const allInputs = document.querySelectorAll('input:not([type="hidden"])');
+    allInputs.forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.classList.contains('error')) validateField(this);
         });
-        
-        // Form submission validation
-        form.addEventListener('submit', function(e) {
-            let isValid = true;
-            const requiredInputs = form.querySelectorAll('input[required]');
-            
-            requiredInputs.forEach(input => {
-                if (!validateInput(input)) {
-                    isValid = false;
-                }
+
+        input.addEventListener('blur', function() {
+            validateField(this);
+        });
+
+        if (input.type === 'tel') {
+            input.addEventListener('keypress', function(e) {
+                if (!/^\d$/.test(e.key)) e.preventDefault();
             });
-            
-            if (!isValid) {
+
+            input.addEventListener('paste', function(e) {
                 e.preventDefault();
-                // Scroll to first error
-                const firstError = form.querySelector('.error');
-                if (firstError) {
-                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                return false;
-            }
-            
-            // Show loading state
-            if (submitBtn) {
-                submitBtn.classList.add('loading');
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
-                submitBtn.disabled = true;
-            }
-        });
-    }
-    
-    // ===== CLOSE DROPDOWNS ON CLICK OUTSIDE =====
-    document.addEventListener('click', function(e) {
-        const dropdown = document.querySelector('.combobox-dropdown');
-        if (dropdown) {
-            if (!dropdown.contains(e.target) && !e.target.classList.contains('combobox-arrow') && !e.target.classList.contains('combobox-input')) {
-                dropdown.remove();
-            }
+                const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                const digits = pasted.replace(/\D/g, '').slice(0, 10);
+                this.value = digits;
+                validateField(this);
+            });
         }
     });
-    
-    // Auto-focus first input on page load
+
+    // ===== FORM SUBMISSION =====
+    const form = document.getElementById('detailsForm');
+    const submitBtn = document.getElementById('submitBtn');
+
     if (form) {
-        const firstInput = form.querySelector('input:not([type="hidden"])');
-        if (firstInput) {
-            firstInput.focus();
-        }
+        form.addEventListener('submit', function(e) {
+            // Validate only visible required inputs (skip hidden inputs)
+            const requiredInputs = this.querySelectorAll('input[required]:not([type="hidden"])');
+            let isValid = true;
+            let firstInvalid = null;
+
+            requiredInputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                    if (!firstInvalid) firstInvalid = input;
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalid.focus();
+                }
+
+                const errorSummary = document.createElement('div');
+                errorSummary.className = 'error-summary';
+                errorSummary.innerHTML = `<i class="fas fa-exclamation-circle"></i> Please fill all fields correctly`;
+
+                const existingSummary = document.querySelector('.error-summary');
+                if (existingSummary) existingSummary.remove();
+
+                form.prepend(errorSummary);
+
+                setTimeout(() => {
+                    if (errorSummary && errorSummary.parentNode) errorSummary.remove();
+                }, 3000);
+
+                return false;
+            }
+
+            // Show loading state visually — button is NOT disabled before submit
+            // so its name="generate" value is still included in POST data.
+            // The <input type="hidden" name="generate"> in the HTML is also a safety net.
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
+                // Use pointer-events:none instead of disabled to keep button out of POST
+                submitBtn.style.pointerEvents = 'none';
+                submitBtn.style.opacity = '0.7';
+            }
+
+            return true;
+        });
     }
+
+    // Focus first visible input on load
+    const firstInput = document.querySelector('input:not([type="hidden"])');
+    if (firstInput) firstInput.focus();
+
+    // Reset button if user navigates back (bfcache)
+    window.addEventListener('pageshow', function() {
+        if (submitBtn) {
+            submitBtn.innerHTML = '<i class="fas fa-file-export"></i> <span>Generate Document</span> <i class="fas fa-arrow-right"></i>';
+            submitBtn.style.pointerEvents = '';
+            submitBtn.style.opacity = '';
+        }
+    });
 });
