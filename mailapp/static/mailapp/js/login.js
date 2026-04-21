@@ -1,61 +1,87 @@
-// login.js - Separate JavaScript file for TH & Co Login page
+// login.js - Login page functionality
 
-// Function to switch between User and Admin roles
+// ── Role switcher ──────────────────────────────────────────────────────
 function setRole(role) {
-    // Get the hidden role input field
     const roleInput = document.getElementById('roleInput');
-    if (roleInput) {
-        roleInput.value = role;
-    }
+    if (roleInput) roleInput.value = role;
 
-    // Get both toggle buttons
-    const btnUser = document.getElementById('btnUser');
+    const btnUser  = document.getElementById('btnUser');
     const btnAdmin = document.getElementById('btnAdmin');
 
-    // Apply active classes to buttons based on selected role
-    if (btnUser) {
-        if (role === 'user') {
-            btnUser.classList.add('active-user');
-        } else {
-            btnUser.classList.remove('active-user');
-        }
-    }
+    if (btnUser)  btnUser.classList.toggle('active-user',  role === 'user');
+    if (btnAdmin) btnAdmin.classList.toggle('active-admin', role === 'admin');
 
-    if (btnAdmin) {
-        if (role === 'admin') {
-            btnAdmin.classList.add('active-admin');
-        } else {
-            btnAdmin.classList.remove('active-admin');
-        }
-    }
-
-    // Update the login title based on role
     const loginTitle = document.getElementById('loginTitle');
-    if (loginTitle) {
-        loginTitle.textContent = role === 'admin' ? 'Admin Portal' : 'Welcome Back';
-    }
+    if (loginTitle) loginTitle.textContent = role === 'admin' ? 'Admin Portal' : 'Welcome Back';
 }
 
-// Initialize the page when DOM is fully loaded
-document.addEventListener('DOMContentLoaded', function() {
-    // Get the selected role from Django (passed via window object)
-    let selectedRole = window.selectedRole || 'user';
-    
-    // Set the initial role
-    setRole(selectedRole);
+window.setRole = setRole;
 
-    // Add form submission handler to show loading state
-    const loginForm = document.getElementById('loginForm');
-    if (loginForm) {
-        loginForm.addEventListener('submit', function() {
-            const submitBtn = document.getElementById('submitBtn');
-            if (submitBtn) {
-                submitBtn.innerText = "Logging in...";
-                submitBtn.disabled = true;
-            }
+// ── Init ───────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Restore selected role (from server after failed login)
+    setRole(window.selectedRole || 'user');
+
+    // ── Password eye toggle ─────────────────────────────────────────
+    const eyeToggle = document.getElementById('eyeToggle');
+    const eyeOpen   = document.getElementById('eyeOpen');
+    const eyeClosed = document.getElementById('eyeClosed');
+
+    // Django renders the password field as id_password
+    const pwdInput  = document.getElementById('id_password');
+
+    if (eyeToggle && pwdInput) {
+        eyeToggle.addEventListener('click', function () {
+            const isHidden = pwdInput.type === 'password';
+            pwdInput.type = isHidden ? 'text' : 'password';
+
+            // Swap icons
+            if (eyeOpen)   eyeOpen.style.display   = isHidden ? 'none'  : 'block';
+            if (eyeClosed) eyeClosed.style.display  = isHidden ? 'block' : 'none';
+
+            // Keep focus on password field
+            pwdInput.focus();
         });
     }
-});
 
-// Make setRole available globally for onclick handlers
-window.setRole = setRole;
+    // ── Submit button loading state ─────────────────────────────────
+    // Only disable the button AFTER form submission starts so the button
+    // value is included in POST (disabled buttons are excluded from POST data).
+    // Also: don't disable if there are already errors on the page —
+    // that means we just came back from a failed login and the user is retrying.
+    const loginForm = document.getElementById('loginForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const hasErrors = document.getElementById('errorBox') !== null;
+
+    if (loginForm && submitBtn && !hasErrors) {
+        loginForm.addEventListener('submit', function () {
+            // Use pointer-events instead of disabled so the button value
+            // is still submitted but appears non-interactive
+            submitBtn.textContent = 'Logging in…';
+            submitBtn.style.pointerEvents = 'none';
+            submitBtn.style.opacity = '0.75';
+        });
+    }
+
+    // ── Auto-focus username field ───────────────────────────────────
+    const usernameInput = document.getElementById('id_username');
+    if (usernameInput && !usernameInput.value) {
+        usernameInput.focus();
+    } else if (usernameInput && usernameInput.value) {
+        // Username already filled (e.g. after failed login) — focus password
+        const pwdField = document.getElementById('id_password');
+        if (pwdField) pwdField.focus();
+    }
+
+    // ── Error box fade-out after 4 seconds ─────────────────────────
+    const errorBox = document.getElementById('errorBox');
+    if (errorBox) {
+        setTimeout(() => {
+            errorBox.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            errorBox.style.opacity = '0';
+            errorBox.style.transform = 'translateY(-6px)';
+            setTimeout(() => errorBox.remove(), 600);
+        }, 4000);
+    }
+});

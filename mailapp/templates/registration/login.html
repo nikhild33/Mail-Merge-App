@@ -36,7 +36,6 @@
             <!-- ROLE TOGGLE -->
             <div class="role-toggle">
                 <button type="button" class="role-btn" id="btnUser" onclick="window.setRole('user')">
-                    <!-- person icon -->
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                         <circle cx="12" cy="7" r="4"/>
@@ -44,7 +43,6 @@
                     User
                 </button>
                 <button type="button" class="role-btn" id="btnAdmin" onclick="window.setRole('admin')">
-                    <!-- shield/admin icon -->
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                         <circle cx="12" cy="7" r="4"/>
@@ -57,12 +55,41 @@
             <h2 class="login-title" id="loginTitle">Welcome Back</h2>
             <p class="login-subtitle">Please enter your credentials</p>
 
-            {% if error %}
-                <div class="error-box">{{ error }}</div>
+            <!-- ERROR MESSAGES -->
+            {% if form.errors %}
+                <div class="error-box" id="errorBox">
+                    <div class="error-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="error-text">
+                        {% for error in form.non_field_errors %}
+                            {{ error }}
+                        {% empty %}
+                            Invalid username or password. Please try again.
+                        {% endfor %}
+                    </div>
+                </div>
             {% endif %}
 
-            <!-- FORM — all backend tags preserved exactly -->
-            <form method="POST" id="loginForm">
+            {% if error %}
+                <div class="error-box" id="errorBox">
+                    <div class="error-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="12" y1="8" x2="12" y2="12"/>
+                            <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                    </div>
+                    <div class="error-text">{{ error }}</div>
+                </div>
+            {% endif %}
+
+            <!-- FORM -->
+            <form method="POST" id="loginForm" {% if form.errors %}class="form-shake"{% endif %}>
                 {% csrf_token %}
                 <input type="hidden" name="role" id="roleInput" value="user">
 
@@ -73,7 +100,22 @@
 
                 <div class="field-group">
                     <label>Password</label>
-                    {{ form.password }}
+                    <div class="password-wrap">
+                        {{ form.password }}
+                        <button type="button" class="eye-toggle" id="eyeToggle" tabindex="-1" aria-label="Toggle password visibility">
+                            <!-- Eye open -->
+                            <svg class="eye-icon" id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <!-- Eye closed -->
+                            <svg class="eye-icon" id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                <line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="submit-btn" id="submitBtn">Login</button>
@@ -110,7 +152,6 @@
 <script>
     window.selectedRole = "{{ selected_role|default:'user' }}";
 
-    // Show admin links only when Admin tab is active
     document.addEventListener('DOMContentLoaded', function() {
         var adminLinks = document.getElementById('adminLinks');
         var originalSetRole = window.setRole;
@@ -118,7 +159,6 @@
             if (originalSetRole) originalSetRole(role);
             if (adminLinks) adminLinks.style.display = role === 'admin' ? 'block' : 'none';
         };
-        // Apply on load
         if (window.selectedRole === 'admin' && adminLinks) adminLinks.style.display = 'block';
     });
 </script>

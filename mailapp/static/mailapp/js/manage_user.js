@@ -131,29 +131,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // ===== DELETE CONFIRMATION FOR REVOKE FORMS =====
-    const revokeForms = document.querySelectorAll('.revoke-form');
-    revokeForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            const username = this.getAttribute('data-username') || 'this user';
-            const confirmMessage = `Revoke template access from ${username}?`;
-            if (!confirm(confirmMessage)) {
-                e.preventDefault();
-            }
-        });
-    });
-    
-    // ===== DELETE CONFIRMATION FOR DELETE USER FORMS =====
-    const deleteUserForms = document.querySelectorAll('.delete-user-form');
-    deleteUserForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            const username = this.getAttribute('data-username') || 'this user';
-            const confirmMessage = `Delete user ${username}? This action cannot be undone.`;
-            if (!confirm(confirmMessage)) {
-                e.preventDefault();
-            }
-        });
-    });
+    // Revoke and delete user confirmations now handled globally by base.js (data-confirm attribute)
     
     // ===== CREATE USER FORM VALIDATION =====
     const createUserForm = document.getElementById('createUserForm');
@@ -185,35 +163,103 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // ===== ASSIGN TEMPLATE FORM VALIDATION =====
-    const assignTemplateForm = document.getElementById('assignTemplateForm');
-    if (assignTemplateForm) {
-        assignTemplateForm.addEventListener('submit', function(e) {
-            const userSelect = this.querySelector('select[name="user_id"]');
-            const templateSelect = this.querySelector('select[name="template_id"]');
-            
-            if (userSelect && !userSelect.value) {
-                e.preventDefault();
-                userSelect.classList.add('error');
-                userSelect.focus();
-                return false;
+    // ===== MULTI-SELECT PICKER — ASSIGN TEMPLATE =====
+    (function() {
+        const form = document.getElementById('assignTemplateForm');
+        if (!form) return;
+
+        const submitBtn  = document.getElementById('assignSubmitBtn');
+        const summaryTxt = document.getElementById('assignSummaryText');
+        const userCountEl = document.getElementById('userCount');
+        const tmplCountEl = document.getElementById('templateCount');
+
+        // Wire each picker block
+        function initPicker(listId, searchId, checkClass, countEl) {
+            const list   = document.getElementById(listId);
+            const search = document.getElementById(searchId);
+            if (!list || !search) return;
+
+            const items = list.querySelectorAll('.picker-item');
+
+            // Click row to toggle checkbox
+            items.forEach(item => {
+                item.addEventListener('click', function() {
+                    const cb = this.querySelector('.picker-checkbox');
+                    if (!cb) return;
+                    cb.checked = !cb.checked;
+                    this.classList.toggle('picker-selected', cb.checked);
+                    updateCounts();
+                });
+            });
+
+            // Search filtering
+            search.addEventListener('input', function() {
+                const q = this.value.toLowerCase().trim();
+                items.forEach(item => {
+                    const name = (item.dataset.name || '').toLowerCase();
+                    item.classList.toggle('picker-hidden', q.length > 0 && !name.includes(q));
+                });
+            });
+
+            // Select-all / clear buttons scoped to this picker block
+            list.closest('.picker-block').querySelectorAll('.picker-select-all, .picker-clear').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const isSelectAll = this.classList.contains('picker-select-all');
+                    items.forEach(item => {
+                        if (item.classList.contains('picker-hidden')) return;
+                        const cb = item.querySelector('.picker-checkbox');
+                        if (!cb) return;
+                        cb.checked = isSelectAll;
+                        item.classList.toggle('picker-selected', isSelectAll);
+                    });
+                    updateCounts();
+                });
+            });
+        }
+
+        function updateCounts() {
+            const userChecked  = form.querySelectorAll('.user-checkbox:checked').length;
+            const tmplChecked  = form.querySelectorAll('.template-checkbox:checked').length;
+
+            if (userCountEl)  userCountEl.textContent  = userChecked  + ' selected';
+            if (tmplCountEl)  tmplCountEl.textContent  = tmplChecked  + ' selected';
+
+            const ready = userChecked > 0 && tmplChecked > 0;
+            if (submitBtn) submitBtn.disabled = !ready;
+
+            if (summaryTxt) {
+                if (ready) {
+                    const combos = userChecked * tmplChecked;
+                    summaryTxt.innerHTML =
+                        `Assign <strong>${tmplChecked} template${tmplChecked > 1 ? 's' : ''}</strong>` +
+                        ` to <strong>${userChecked} user${userChecked > 1 ? 's' : ''}</strong>` +
+                        ` &mdash; <strong>${combos}</strong> assignment${combos > 1 ? 's' : ''} total`;
+                } else {
+                    summaryTxt.innerHTML = 'Select users and templates above to assign';
+                }
             }
-            if (templateSelect && !templateSelect.value) {
+        }
+
+        initPicker('userList',     'userSearch',     'user-checkbox',     userCountEl);
+        initPicker('templateList', 'templateSearch', 'template-checkbox', tmplCountEl);
+        updateCounts();
+
+        // Submit: show loading
+        form.addEventListener('submit', function(e) {
+            const userChecked  = form.querySelectorAll('.user-checkbox:checked').length;
+            const tmplChecked  = form.querySelectorAll('.template-checkbox:checked').length;
+            if (!userChecked || !tmplChecked) {
                 e.preventDefault();
-                templateSelect.classList.add('error');
-                templateSelect.focus();
-                return false;
+                return;
             }
-            
-            // Show loading state
-            const submitBtn = this.querySelector('.btn-submit');
             if (submitBtn) {
-                submitBtn.classList.add('loading');
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Assigning...';
-                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Assigning…';
+                submitBtn.style.pointerEvents = 'none';
+                submitBtn.style.opacity = '0.7';
             }
         });
-    }
+    })();
     
     // Remove error styling on input
     const errorInputs = document.querySelectorAll('.form-group input, .form-group select');

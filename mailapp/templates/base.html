@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
     <!-- Base Styles -->
-    
     <link rel="stylesheet" href="{% static 'mailapp/css/base.css' %}">
     
     <!-- Additional page-specific CSS block -->
@@ -101,5 +100,113 @@
 
     <!-- Additional JS block for child templates -->
     {% block extra_js %}{% endblock %}
+
+    <!-- ── Global Custom Confirm Modal ── -->
+    <div class="dw-confirm-overlay" id="dwConfirmOverlay">
+        <div class="dw-confirm-modal">
+            <div class="dw-confirm-icon-wrap" id="dwConfirmIconWrap">
+                <i class="fas fa-trash-alt" id="dwConfirmIcon"></i>
+            </div>
+            <div class="dw-confirm-title" id="dwConfirmTitle">Are you sure?</div>
+            <p class="dw-confirm-msg" id="dwConfirmMsg"></p>
+            <div class="dw-confirm-actions">
+                <button class="dw-btn-cancel" id="dwCancelBtn">Cancel</button>
+                <button class="dw-btn-ok" id="dwOkBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    .dw-confirm-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(44, 38, 32, 0.45);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+    }
+    .dw-confirm-overlay.dw-show { display: flex; }
+
+    .dw-confirm-modal {
+        background: #fff;
+        border-radius: 1.4rem;
+        padding: 2.2rem 2.5rem 2rem;
+        max-width: 400px;
+        width: 90%;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.16);
+        animation: dwPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes dwPopIn {
+        from { opacity: 0; transform: scale(0.86) translateY(18px); }
+        to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .dw-confirm-icon-wrap {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.1rem;
+        background: rgba(192, 90, 74, 0.1);
+    }
+    .dw-confirm-icon-wrap.dw-logout { background: rgba(126, 107, 86, 0.1); }
+    .dw-confirm-icon-wrap i { font-size: 1.5rem; color: #c05a4a; }
+    .dw-confirm-icon-wrap.dw-logout i { color: #7E6B56; }
+
+    .dw-confirm-title {
+        font-size: 1.15rem;
+        font-weight: 650;
+        color: #2C2620;
+        margin-bottom: 0.45rem;
+        font-family: 'Inter', sans-serif;
+    }
+    .dw-confirm-msg {
+        font-size: 0.83rem;
+        color: #9C8B7A;
+        margin-bottom: 1.6rem;
+        line-height: 1.55;
+        font-family: 'Inter', sans-serif;
+    }
+    .dw-confirm-actions {
+        display: flex;
+        gap: 0.7rem;
+        justify-content: center;
+    }
+    .dw-btn-cancel {
+        padding: 0.6rem 1.5rem;
+        border: 1px solid #E1D9D2;
+        background: transparent;
+        color: #7E6B56;
+        border-radius: 2rem;
+        font-size: 0.83rem;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+        transition: all 0.18s;
+    }
+    .dw-btn-cancel:hover { background: rgba(126, 107, 86, 0.07); }
+    .dw-btn-ok {
+        padding: 0.6rem 1.5rem;
+        border: none;
+        background: #c05a4a;
+        color: white;
+        border-radius: 2rem;
+        font-size: 0.83rem;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: 'Inter', sans-serif;
+        transition: background 0.18s;
+    }
+    .dw-btn-ok:hover { background: #a8493a; }
+    .dw-btn-ok.dw-logout-ok { background: #a8493a; }
+    .dw-btn-ok.dw-logout-ok:hover { background: #c05a4a; }
+    </style>
+
 </body>
 </html>

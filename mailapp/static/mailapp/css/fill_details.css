@@ -279,3 +279,224 @@
     .form-actions     { justify-content: stretch; }
     .submit-btn       { width: 100%; justify-content: center; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   TEMPLATE + FIELD SUMMARY PANEL
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Header top row */
+.header-top {
+    margin-bottom: 1.2rem;
+}
+
+/* Summary panel sits below the title inside header-section */
+.summary-panel {
+    background: rgba(126, 107, 86, 0.03);
+    border: 1px solid rgba(126, 107, 86, 0.1);
+    border-radius: 1rem;
+    padding: 1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+/* ── Per-template chips row ── */
+.summary-templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.tmpl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: #fff;
+    border: 1px solid rgba(126, 107, 86, 0.14);
+    border-radius: 0.75rem;
+    padding: 0.45rem 0.85rem 0.45rem 0.55rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    transition: border-color 0.18s;
+}
+
+.tmpl-chip:hover {
+    border-color: rgba(126, 107, 86, 0.28);
+}
+
+.tmpl-chip-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 0.45rem;
+    background: rgba(126, 107, 86, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tmpl-chip-icon i {
+    font-size: 0.7rem;
+    color: #7E6B56;
+}
+
+.tmpl-chip-body {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.tmpl-chip-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2C2620;
+    white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tmpl-chip-count {
+    font-size: 0.65rem;
+    color: #9C8B7A;
+}
+
+/* ── Field stats row ── */
+.summary-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 2rem;
+    font-size: 0.73rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.stat-pill strong {
+    font-weight: 700;
+}
+
+.stat-total {
+    background: rgba(126, 107, 86, 0.09);
+    color: #5F5344;
+}
+
+.stat-total i { color: #7E6B56; font-size: 0.65rem; }
+
+.stat-common {
+    background: rgba(90, 138, 94, 0.1);
+    color: #3A6A3E;
+}
+
+.stat-common i { color: #5A8A5E; font-size: 0.65rem; }
+
+.stat-unique {
+    background: rgba(126, 107, 86, 0.06);
+    color: #7E6B56;
+}
+
+.stat-unique i { font-size: 0.65rem; }
+
+/* Separator dot between pills */
+.summary-stats .stat-pill + .stat-pill::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #CBBAA8;
+    margin-right: 0.6rem;
+    flex-shrink: 0;
+}
+
+/* ── Common field legend ── */
+.common-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+.common-legend.hidden { display: none; }
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.common-dot {
+    background: #5A8A5E;
+}
+
+.legend-label {
+    font-size: 0.68rem;
+    color: #9C8B7A;
+    white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMMON FIELD INDICATOR ON FORM GROUPS
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Left accent bar on common fields */
+.form-group.is-common {
+    position: relative;
+    padding-left: 0.7rem;
+}
+
+.form-group.is-common::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: #5A8A5E;
+}
+
+/* Common badge icon next to label */
+.common-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(90, 138, 94, 0.15);
+    color: #5A8A5E;
+    margin-left: auto;
+}
+
+.common-badge i {
+    font-size: 0.55rem;
+}
+
+/* Subtle green tint on input focus for common fields */
+.form-group.is-common .form-input:focus {
+    border-color: #5A8A5E;
+    box-shadow: 0 0 0 3px rgba(90, 138, 94, 0.12);
+}
+
+/* ── Responsive adjustments ── */
+@media (max-width: 768px) {
+    .summary-stats {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .common-legend {
+        margin-left: 0;
+    }
+    .tmpl-chip-name {
+        max-width: 140px;
+    }
+}

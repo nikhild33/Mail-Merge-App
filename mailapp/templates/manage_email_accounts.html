@@ -101,7 +101,9 @@
                             <!-- Delete -->
                             <form method="POST" action="{% url 'email_account_delete' acc.id %}"
                                   style="display:inline;"
-                                  onsubmit="return confirm('Delete \'{{ acc.name }}\'? This cannot be undone.');">
+                                  data-confirm="Delete &quot;{{ acc.name }}&quot;? This cannot be undone."
+                                  data-confirm-title="Delete Email Account?"
+                                  data-confirm-ok="Delete">
                                 {% csrf_token %}
                                 <button type="submit" class="icon-btn del" title="Delete">
                                     <i class="fas fa-trash"></i>

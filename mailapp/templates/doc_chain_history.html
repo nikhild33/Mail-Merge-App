@@ -460,7 +460,10 @@
                             <i class="fas fa-paper-plane"></i> Email
                         </a>
                         <form method="POST" action="{% url 'delete_merged_document' doc.id %}"
-                              onsubmit="return confirm('Delete this document? This cannot be undone.');" style="margin:0;">
+                              data-confirm="Delete this document? This cannot be undone."
+                              data-confirm-title="Delete Document?"
+                              data-confirm-ok="Delete"
+                              style="margin:0;">
                             {% csrf_token %}
                             <button type="submit" class="step-btn step-btn-danger" title="Delete">
                                 <i class="fas fa-trash"></i> Delete

@@ -148,6 +148,37 @@
     box-shadow: 0 6px 14px rgba(126, 107, 86, 0.2);
 }
 
+/* Groups button */
+.header-right-btns {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.btn-groups {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: transparent;
+    border: 1px solid #E1D9D2;
+    padding: 0.6rem 1.3rem;
+    border-radius: 2rem;
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #7E6B56;
+    transition: all 0.2s ease;
+}
+
+.btn-groups:hover {
+    background: #7E6B56;
+    border-color: #7E6B56;
+    color: white;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(126, 107, 86, 0.2);
+}
+
 /* Filter bar - all controls in one row */
 .filter-bar {
     display: flex;

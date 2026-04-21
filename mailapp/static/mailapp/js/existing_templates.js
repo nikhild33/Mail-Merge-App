@@ -121,15 +121,5 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 4000);
     });
 
-    // ===== DELETE CONFIRMATION WITH TEMPLATE NAME =====
-    const deleteForms = document.querySelectorAll('.delete-template-form');
-    deleteForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            const templateName = this.dataset.templateName || 'this template';
-            const confirmMessage = `Delete "${templateName}"? This action cannot be undone.`;
-            if (!confirm(confirmMessage)) {
-                e.preventDefault();
-            }
-        });
-    });
+    // Delete template confirmation now handled globally by base.js (data-confirm attribute)
 });

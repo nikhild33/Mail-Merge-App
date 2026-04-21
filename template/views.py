@@ -448,17 +448,40 @@ def multi_merge_load(request):
 
     if request.method == "POST" and "generate" not in request.POST:
 
+        #  Force-evaluate so queryset can be iterated multiple times 
+        templates_list = list(templates)
+
+        #  Per-template field name sets 
+        template_field_sets = {}   # {template: set_of_field_names}
+        for tmpl in templates_list:
+            tmpl_fields = list(tmpl.fields.prefetch_related('presets').all())
+            tmpl._cached_fields = tmpl_fields          # reuse below
+            template_field_sets[tmpl] = {f.name for f in tmpl_fields}
+
+        #  Common fields: appear in ALL selected templates 
+        if template_field_sets:
+            common_field_names = set.intersection(*template_field_sets.values())
+        else:
+            common_field_names = set()
+
+        #  Per-template info for the summary panel 
+        template_info = []
+        for tmpl in templates_list:
+            template_info.append({
+                'name': tmpl.name,
+                'field_count': len(template_field_sets[tmpl]),
+                'field_names': sorted(template_field_sets[tmpl]),
+            })
+
+        #  Combine all fields (union) with presets 
         combined_fields = {}
-
-        for template in templates:
-            for field in template.fields.prefetch_related('presets').all():
-
+        for tmpl in templates_list:
+            for field in tmpl._cached_fields:
                 if field.name not in combined_fields:
                     combined_fields[field.name] = {
                         "name": field.name,
                         "presets": set()
                     }
-
                 for preset in field.presets.all():
                     combined_fields[field.name]["presets"].add(preset.value)
 
@@ -466,13 +489,21 @@ def multi_merge_load(request):
         for field in combined_fields.values():
             fields_data.append({
                 "name": field["name"],
-                "presets": sorted(list(field["presets"]))
+                "presets": sorted(list(field["presets"])),
+                "is_common": field["name"] in common_field_names,
             })
 
+        total_unique_fields = len(fields_data)
+        total_common_fields = len(common_field_names)
+
         return render(request, 'fill_form.html', {
-            'templates': templates,
+            'templates': templates_list,
             'fields': fields_data,
-            'template_ids': template_ids
+            'template_ids': template_ids,
+            'template_info': template_info,
+            'total_unique_fields': total_unique_fields,
+            'total_common_fields': total_common_fields,
+            'selected_template_count': len(templates_list),
         })
 
     if request.method == "POST" and "generate" in request.POST:
@@ -533,7 +564,7 @@ def doc_chain_history(request, source_doc_id):
     import json as _json
     from template.models import TemplateGroupMember
 
-    # ── 1. Fetch the requested doc (access-scoped) ────────────────────
+    #  1. Fetch the requested doc (access-scoped) 
     if request.user.is_staff:
         entry_doc = get_object_or_404(
             MergedDocument, id=source_doc_id,
@@ -545,7 +576,7 @@ def doc_chain_history(request, source_doc_id):
             created_by=request.user
         )
 
-    # ── 2. Walk backwards to find the root (step-1) doc ───────────────
+    #  2. Walk backwards to find the root (step-1) doc 
     root_doc = entry_doc
     seen = {root_doc.id}
     while root_doc.source_doc_id:
@@ -555,7 +586,7 @@ def doc_chain_history(request, source_doc_id):
         seen.add(parent.id)
         root_doc = parent
 
-    # ── 3. Build chain forward from root ──────────────────────────────
+    #  3. Build chain forward from root 
     chain = [root_doc]
     # Walk next_docs recursively (each step has at most one next doc per chain)
     current = root_doc
@@ -568,7 +599,7 @@ def doc_chain_history(request, source_doc_id):
         chain.append(next_doc)
         current = next_doc
 
-    # ── 4. Resolve group ──────────────────────────────────────────────
+    #  4. Resolve group 
     group = root_doc.group
     if not group:
         for doc in chain:
@@ -576,12 +607,12 @@ def doc_chain_history(request, source_doc_id):
                 group = doc.group
                 break
 
-    # ── 5. Determine ordered templates in the group ───────────────────
+    #  5. Determine ordered templates in the group 
     ordered_templates = []
     if group:
         ordered_templates = group.ordered_templates()  # list of TemplateFile
 
-    # ── 6. Annotate each chain doc ────────────────────────────────────
+    #  6. Annotate each chain doc
     for i, doc in enumerate(chain):
         doc.field_values = list(doc.fields.all())
         doc.field_values_json = _json.dumps([
@@ -697,7 +728,7 @@ def overview(request):
         u.template_count = individual + all_public_count
         user_stats.append(u)
 
-    # ── Email history overview ──────────────────────────────────────────────
+    # Email history overview 
     from mailapp.models import EmailLog
     recent_emails = (
         EmailLog.objects
@@ -750,3 +781,105 @@ def overview(request):
     }
 
     return render(request, "overview.html", context)
+
+
+# GROUP MANAGEMENT VIEWS
+
+@login_required
+def manage_groups(request):
+    """
+    Admin: full list of all groups with edit/delete controls.
+    User:  only groups that contain at least one template assigned to them;
+           each template in the group is flagged as accessible or blocked.
+    """
+    if request.user.is_staff:
+        all_groups = (
+            TemplateGroup.objects
+            .filter(created_by=request.user)
+            .prefetch_related('members__template')
+            .order_by('name')
+        )
+        groups = []
+        for group in all_groups:
+            members = list(group.members.all())
+            for m in members:
+                m.user_has_access = True
+            group.annotated_members = members
+            groups.append(group)
+    else:
+        # Collect IDs of templates accessible to this user
+        from django.db.models import Q
+        accessible_ids = set(
+            TemplateAssignment.objects.filter(user=request.user)
+            .values_list('template_id', flat=True)
+        ) | set(
+            TemplateFile.objects.filter(assigned_to_all=True)
+            .values_list('id', flat=True)
+        )
+
+        all_groups = (
+            TemplateGroup.objects
+            .prefetch_related('members__template')
+            .order_by('name')
+        )
+
+        groups = []
+        for group in all_groups:
+            members = list(group.members.all())
+            for m in members:
+                m.user_has_access = m.template_id in accessible_ids
+            # Show group only if at least one member is accessible to this user
+            if any(m.user_has_access for m in members):
+                group.annotated_members = members
+                groups.append(group)
+
+    return render(request, 'manage_groups.html', {
+        'groups': groups,
+    })
+
+
+@login_required
+def delete_group(request, group_id):
+    """Admin only — delete an entire group (members unlinked, templates kept)."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    group = get_object_or_404(TemplateGroup, id=group_id, created_by=request.user)
+    if request.method == 'POST':
+        group_name = group.name
+        group.delete()
+        messages.success(request, f"Group '{group_name}' deleted successfully.")
+    return redirect('manage_groups')
+
+
+@login_required
+def remove_template_from_group(request, group_id, template_id):
+    """Admin only — remove one template (step) from a group."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    group = get_object_or_404(TemplateGroup, id=group_id, created_by=request.user)
+    if request.method == 'POST':
+        member = get_object_or_404(TemplateGroupMember, group=group, template_id=template_id)
+        template_name = member.template.name
+        member.delete()
+        messages.success(request, f"'{template_name}' removed from group '{group.name}'.")
+    return redirect('manage_groups')
+
+
+@login_required
+def rename_group(request, group_id):
+    """Admin only — rename a group via POST."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied
+    group = get_object_or_404(TemplateGroup, id=group_id, created_by=request.user)
+    if request.method == 'POST':
+        new_name = request.POST.get('name', '').strip()
+        if new_name:
+            group.name = new_name
+            group.save(update_fields=['name'])
+            messages.success(request, f"Group renamed to '{new_name}'.")
+        else:
+            messages.error(request, "Group name cannot be empty.")
+    return redirect('manage_groups')

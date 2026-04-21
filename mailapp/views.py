@@ -1,31 +1,33 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, authenticate, logout
+from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
 from .forms import RegisterForm
 from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
-from .models import FieldPreset, UserProfile
+from .models import FieldPreset, UserProfile,EmailLog, EmailAccount
 from .utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
 from django.urls import reverse
 from django.core.files.storage import default_storage
-import datetime
 import tempfile
 import os
-import zipfile
 import json
 from django.core.files.base import ContentFile
 from django.views.decorators.cache import never_cache
-
-# ===========================================================================
-# ADMIN REQUIRED DECORATOR
-# ===========================================================================
-
 from functools import wraps
 from django.core.exceptions import PermissionDenied
+from django.contrib.auth.views import LoginView as DjangoLoginView
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.mime.base import MIMEBase
+from email import encoders
+from email.utils import formataddr
+
+# ADMIN REQUIRED DECORATOR
 
 def admin_required(view_func):
     """Decorator — only staff/admin users can access this view."""
@@ -40,7 +42,6 @@ def admin_required(view_func):
     return wrapper
 
 
-
 def register_view(request):
     if request.method == "POST":
         form = RegisterForm(request.POST)
@@ -52,11 +53,6 @@ def register_view(request):
         form = RegisterForm()
     return render(request, "register.html", {"form": form})
 
-
-
-
-from django.contrib.auth.views import LoginView as DjangoLoginView
-from django.contrib.auth.forms import AuthenticationForm
 
 class RoleLoginView(DjangoLoginView):
     """
@@ -89,32 +85,11 @@ class RoleLoginView(DjangoLoginView):
         ctx['selected_role'] = self.request.POST.get('role', 'user')
         return ctx
 
-# def login_view(request):
-#     if request.method == "POST":
-#         form = AuthenticationForm(request, data=request.POST)
-#         if form.is_valid():
-#             user = form.get_user()
-#             login(request, user)
-#             return redirect("dashboard")
-#     else:
-#         form = AuthenticationForm()
-#     return render(request, "login.html", {"form": form})
 
 @never_cache
 @login_required
 def dashboard(request):
     return render(request, "dashboard.html")
-
-
-# def logout_view(request):
-#     logout(request)
-#     return redirect("login")
-
-
-
-
-
-
 
 
 
@@ -460,10 +435,6 @@ def delete_merged_document(request, doc_id):
     return redirect('merge_history')
 
 
-
-
-
-
 @login_required
 def fill_single_document(request, template_id):
     """Fill fields for single document merge - Form style"""
@@ -523,8 +494,6 @@ def fill_single_document(request, template_id):
 
 # generate_single_document is now in mailapp/utils.py
 
-
-
 from django.db import IntegrityError
 
 @admin_required
@@ -551,7 +520,7 @@ def manage_field_presets(request, template_id):
                 template=template
             )
 
-            # ✅ Duplicate check here
+            #  Duplicate check here
             if FieldPreset.objects.filter(
                 template_field=field,
                 value=preset_value
@@ -604,8 +573,6 @@ def delete_preset(request, preset_id):
             return redirect('edit_field_presets', field_id=field_id)
     
     return redirect('existing_template')
-
-
 
 
 @admin_required
@@ -859,10 +826,7 @@ def preview_template(request, template_id):
         )
 
 
-
-# ===========================================================================
 # MANAGE USERS — admin creates / deletes users
-# ===========================================================================
 
 from django.contrib.auth.models import User as AuthUser
 from template.models import TemplateAssignment, TemplateFile as TFile
@@ -874,7 +838,7 @@ def manage_users(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # ── Create new user ──────────────────────────────────────────────
+        #  Create new user 
         if action == 'create_user':
             username = request.POST.get('username', '').strip()
             password = request.POST.get('password', '').strip()
@@ -897,7 +861,7 @@ def manage_users(request):
                 messages.success(request, f'User "{username}" created successfully.')
             return redirect('manage_users')
 
-        # ── Delete user ──────────────────────────────────────────────────
+        #  Delete user
         if action == 'delete_user':
             user_id = request.POST.get('user_id')
             user = get_object_or_404(
@@ -909,22 +873,43 @@ def manage_users(request):
             messages.success(request, f'User "{username}" deleted.')
             return redirect('manage_users')
 
-        # ── Assign template to user ──────────────────────────────────────
+        #  Assign templates to users (multi-select) 
         if action == 'assign_template':
-            user_id     = request.POST.get('user_id')
-            template_id = request.POST.get('template_id')
-            user     = get_object_or_404(AuthUser, id=user_id, is_staff=False)
-            template = get_object_or_404(TFile, id=template_id, user=request.user)
-            obj, created = TemplateAssignment.objects.get_or_create(
-                template=template, user=user
-            )
-            if created:
-                messages.success(request, f'"{template.name}" assigned to "{user.username}".')
-            else:
-                messages.warning(request, f'Already assigned.')
+            user_ids     = request.POST.getlist('user_ids')
+            template_ids = request.POST.getlist('template_ids')
+
+            if not user_ids or not template_ids:
+                messages.error(request, 'Please select at least one user and one template.')
+                return redirect('manage_users')
+
+            assigned_count  = 0
+            skipped_count   = 0
+
+            for uid in user_ids:
+                for tid in template_ids:
+                    try:
+                        user_obj = AuthUser.objects.get(id=uid, is_staff=False)
+                        tmpl_obj = TFile.objects.get(id=tid, user=request.user)
+                        obj, created = TemplateAssignment.objects.get_or_create(
+                            template=tmpl_obj, user=user_obj
+                        )
+                        if created:
+                            assigned_count += 1
+                        else:
+                            skipped_count += 1
+                    except (AuthUser.DoesNotExist, TFile.DoesNotExist):
+                        pass
+
+            if assigned_count:
+                messages.success(request,
+                    f'{assigned_count} assignment{"s" if assigned_count != 1 else ""} created'
+                    + (f' ({skipped_count} already existed).' if skipped_count else '.')
+                )
+            elif skipped_count:
+                messages.warning(request, 'All selected combinations were already assigned.')
             return redirect('manage_users')
 
-        # ── Remove template assignment ───────────────────────────────────
+        #  Remove template assignment 
         if action == 'remove_assignment':
             assignment_id = request.POST.get('assignment_id')
             assignment = get_object_or_404(
@@ -936,7 +921,7 @@ def manage_users(request):
             messages.success(request, 'Assignment removed.')
             return redirect('manage_users')
 
-        # ── Revoke template from user ────────────────────────────────────
+        #  Revoke template from user 
         if action == 'revoke_template':
             assignment_id = request.POST.get('assignment_id')
             assignment = get_object_or_404(
@@ -950,7 +935,7 @@ def manage_users(request):
             messages.success(request, f'Revoked "{tname}" from "{uname}".')
             return redirect('manage_users')
 
-        # ── Toggle assign_to_all on a template ───────────────────────────
+        #  Toggle assign_to_all on a template 
         if action == 'toggle_assign_all':
             template_id = request.POST.get('template_id')
             tmpl = get_object_or_404(TFile, id=template_id, user=request.user)
@@ -991,12 +976,8 @@ def manage_users(request):
     })
 
 
-# ===========================================================================
-
-# ---------------------------------------------------------------------------
 # PUBLIC admin registration — no login required (for first-time setup or
 # when adding a new admin without logging in)
-# ---------------------------------------------------------------------------
 def public_admin_create(request):
     """Public page to create a new admin account — accessible from login page."""
     error = None
@@ -1034,9 +1015,9 @@ def public_admin_create(request):
     })
 
 
-# ---------------------------------------------------------------------------
+
 # FORGOT PASSWORD — sends OTP code to registered admin email
-# ---------------------------------------------------------------------------
+
 import random
 import time
 
@@ -1154,20 +1135,9 @@ def reset_password_otp(request):
         'success': success,
     })
 
-# ===========================================================================
-# ===========================================================================
+
 # EMAIL VIEWS
-# ===========================================================================
 
-import os
-import smtplib
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-from email.mime.base import MIMEBase
-from email import encoders
-from email.utils import formataddr
-
-from .models import EmailLog, EmailAccount
 
 
 def _send_via_account(account: EmailAccount, from_addr: str,
@@ -1393,15 +1363,10 @@ def email_history(request):
         'sort_order': sort_order,
     })
 
-# ===========================================================================
-# EMAIL ACCOUNT MANAGEMENT  (admin-only custom page)
-# ===========================================================================
 
-@login_required
 
-# ===========================================================================
 # EMAIL ACCOUNT MANAGEMENT  (admin-only)
-# ===========================================================================
+
 
 @login_required
 @admin_required

@@ -11,12 +11,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5000);
     });
 
-    // ── ZIP delete confirm ─────────────────────────────────────────────
-    document.querySelectorAll('.delete-form').forEach(form => {
-        form.addEventListener('submit', function (e) {
-            const name = this.getAttribute('data-file-name') || 'this file';
-            if (!confirm(`Delete "${name}" permanently? This cannot be undone.`)) e.preventDefault();
-        });
+    // ── ZIP delete confirm — handled by global dwConfirm in base.js via data-confirm attr
+    // Forms that still need per-form data (file name) get it wired here
+    document.querySelectorAll('.delete-form[data-file-name]').forEach(form => {
+        if (!form.dataset.confirm) {
+            const name = form.getAttribute('data-file-name') || 'this file';
+            form.dataset.confirm      = `Delete "${name}" permanently? This cannot be undone.`;
+            form.dataset.confirmTitle = 'Delete File?';
+            form.dataset.confirmOk    = 'Delete';
+        }
     });
 
     // ── ESC → back ────────────────────────────────────────────────────

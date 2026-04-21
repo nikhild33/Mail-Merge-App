@@ -20,18 +20,64 @@
         
         <!-- Header -->
         <div class="header-section">
-            <h2 class="page-title">
-                <i class="fas fa-file-signature"></i>
-                Fill Details
-            </h2>
-            <p class="page-subtitle">
-                Complete the information below to generate your document
-            </p>
+            <div class="header-top">
+                <h2 class="page-title">
+                    <i class="fas fa-file-signature"></i>
+                    Fill Details
+                </h2>
+                <p class="page-subtitle">
+                    Complete the information below to generate your document{{ selected_template_count|pluralize }}
+                </p>
+            </div>
+
+            <!-- ── Template + Field Summary Panel ── -->
+            {% if template_info %}
+            <div class="summary-panel">
+
+                <!-- Per-template chips -->
+                <div class="summary-templates">
+                    {% for tmpl in template_info %}
+                    <div class="tmpl-chip">
+                        <div class="tmpl-chip-icon"><i class="fas fa-file-alt"></i></div>
+                        <div class="tmpl-chip-body">
+                            <span class="tmpl-chip-name">{{ tmpl.name }}</span>
+                            <span class="tmpl-chip-count">{{ tmpl.field_count }} field{{ tmpl.field_count|pluralize }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Field stats row -->
+                <div class="summary-stats">
+                    <div class="stat-pill stat-total">
+                        <i class="fas fa-list-ul"></i>
+                        <span><strong>{{ total_unique_fields }}</strong> total field{{ total_unique_fields|pluralize }}</span>
+                    </div>
+                    {% if selected_template_count > 1 %}
+                    <div class="stat-pill stat-common">
+                        <i class="fas fa-link"></i>
+                        <span><strong>{{ total_common_fields }}</strong> common field{{ total_common_fields|pluralize }}</span>
+                    </div>
+                    <div class="stat-pill stat-unique">
+                        <i class="fas fa-layer-group"></i>
+                        <span><strong>{{ total_unique_fields|add:"-"|add:total_common_fields|add:"0" }}</strong>
+                        <!-- calculated in JS --></span>
+                    </div>
+                    {% endif %}
+                    <div class="common-legend {% if selected_template_count <= 1 %}hidden{% endif %}">
+                        <span class="legend-dot common-dot"></span>
+                        <span class="legend-label">Shared across all templates</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
 
         <!-- Form -->
         <form method="POST" class="details-form" id="detailsForm" novalidate>
             {% csrf_token %}
+            <!-- Hidden input ensures "generate" is always in POST even if button is disabled by JS -->
+            <input type="hidden" name="generate" value="1">
 
             {% if template_ids %}
                 {% for id in template_ids %}
@@ -41,11 +87,16 @@
 
             <div class="form-fields-grid">
                 {% for field in fields %}
-                <div class="form-group">
+                <div class="form-group {% if field.is_common and selected_template_count > 1 %}is-common{% endif %}">
 
                     <label class="form-label">
                         <i class="fas fa-circle"></i>
-                        {{ field.name }}
+                        {{ field.name|title }}
+                        {% if field.is_common and selected_template_count > 1 %}
+                            <span class="common-badge" title="This field is used in all {{ selected_template_count }} selected templates">
+                                <i class="fas fa-link"></i>
+                            </span>
+                        {% endif %}
                     </label>
 
                     {% with field_name=field.name|lower %}
@@ -122,7 +173,7 @@
             <div class="form-actions">
                 <button type="submit" name="generate" class="submit-btn" id="submitBtn">
                     <i class="fas fa-file-export"></i>
-                    <span>Generate Document</span>
+                    <span>Generate Document{{ selected_template_count|pluralize }}</span>
                     <i class="fas fa-arrow-right"></i>
                 </button>
             </div>
@@ -133,4 +184,16 @@
 
 {% block extra_js %}
 <script src="{% static 'mailapp/js/fill_details.js' %}"></script>
+<script>
+// Update the "unique only" pill count (Django can't do subtraction easily)
+(function() {
+    const total  = {{ total_unique_fields|default:0 }};
+    const common = {{ total_common_fields|default:0 }};
+    const pill   = document.querySelector('.stat-unique span');
+    if (pill) {
+        const uniqueOnly = total - common;
+        pill.innerHTML = `<strong>${uniqueOnly}</strong> unique-only field${uniqueOnly !== 1 ? 's' : ''}`;
+    }
+})();
+</script>
 {% endblock %}

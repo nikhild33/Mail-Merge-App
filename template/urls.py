@@ -18,4 +18,10 @@ urlpatterns = [
     # Connected Templates — Group Merge Flow
     path('group/<int:group_id>/next/<int:source_doc_id>/', views.group_next_template, name='group_next_template'),
     path('doc-chain/<int:source_doc_id>/', views.doc_chain_history, name='doc_chain_history'),
+
+    # Group Management
+    path('groups/', views.manage_groups, name='manage_groups'),
+    path('groups/<int:group_id>/delete/', views.delete_group, name='delete_group'),
+    path('groups/<int:group_id>/rename/', views.rename_group, name='rename_group'),
+    path('groups/<int:group_id>/remove-template/<int:template_id>/', views.remove_template_from_group, name='remove_template_from_group'),
 ]

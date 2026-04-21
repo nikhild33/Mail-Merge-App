@@ -99,7 +99,10 @@
                                 <i class="fas fa-key"></i> Reset Password
                             </a>
                             {% if admin != request.user %}
-                            <form method="POST" onsubmit="return confirm('Delete admin {{ admin.username }}? This cannot be undone.');">
+                            <form method="POST"
+                                  data-confirm="Delete admin &quot;{{ admin.username }}&quot;? This cannot be undone."
+                                  data-confirm-title="Delete Admin?"
+                                  data-confirm-ok="Delete">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete_admin">
                                 <input type="hidden" name="admin_id" value="{{ admin.id }}">

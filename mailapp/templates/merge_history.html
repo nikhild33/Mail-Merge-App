@@ -506,9 +506,11 @@
                                                 </a>
                                             {% endif %}
                                         {% endif %}
-        
-                                        <form method="POST" action="{% url 'delete_merged_document' doc.id %}" class="delete-form"
-                                              onsubmit="return confirm('Delete this document permanently? This action cannot be undone.');">
+
+
+                                        <form method="POST" action="{% url 'delete_merged_document' doc.id %}" 
+                                            class="delete-form"
+                                            data-confirm="Delete this document permanently? This action cannot be undone">
                                             {% csrf_token %}
                                             <button type="submit" class="action-btn delete-btn" title="Delete">
                                                 <i class="fas fa-trash"></i>
