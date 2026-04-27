@@ -1,84 +1,119 @@
 /* ===================================================
    OVERVIEW.JS — Admin Analytics  |  Docu-Weave
-   Professional chart suite: gradient bars, doughnut,
-   smooth counters, intersection-driven animations.
+   Professional vertical bar charts, doughnut,
+   smooth counters, show-more sections.
    =================================================== */
 
 document.addEventListener('DOMContentLoaded', function () {
 
     /* ─────────────────────────────────────────────
-       DESIGN TOKENS
+       DESIGN TOKENS — Classic & Professional Palette
     ───────────────────────────────────────────── */
     const PALETTE = {
-        ink1:        '#4A3728',
-        ink2:        '#7E6B56',
-        ink3:        '#A08B73',
-        ink4:        '#C4AD96',
-        accent:      '#2C5F8A',
-        success:     '#2D7D5A',
-        danger:      '#C0392B',
-        text:        '#5C4A38',
-        textMuted:   '#9C8B7A',
-        gridLine:    'rgba(74,55,40,0.06)',
+        navy:       '#1B3A5C',
+        navyMid:    '#2C5282',
+        steel:      '#2D6A9F',
+        slate:      '#4A7FA5',
+        slateLight: '#7FAEC8',
+        gold:       '#B8860B',
+        goldLight:  '#D4A82A',
+        teal:       '#1A6B5A',
+        tealLight:  '#2D9B80',
+        crimson:    '#8B1A1A',
+        ink:        '#1C2C3E',
+        inkMid:     '#3D5068',
+        inkLight:   '#6B82A0',
+        gridLine:   'rgba(27,58,92,0.07)',
+        text:       '#2C3E50',
+        textMuted:  '#6B82A0',
     };
+
+    /* Bar palette — 10 classic professional tones */
+    const BAR_COLORS = [
+        '#1B3A5C', '#2C5282', '#2D6A9F', '#4A7FA5',
+        '#1A6B5A', '#2D9B80', '#5A7FA0', '#8B6914',
+        '#6B3D3D', '#7FAEC8'
+    ];
 
     /* ─────────────────────────────────────────────
        HELPERS
     ───────────────────────────────────────────── */
-    function easeOut(t)  { return 1 - Math.pow(1 - t, 3); }
+    function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
     function parseLabels(str) {
         return (str || '').split('|').map(s => s.trim()).filter(Boolean);
     }
     function parseNums(str) {
         return (str || '').split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
     }
+    /* Truncate long labels for chart axis */
+    function truncLabel(s, max) {
+        return s.length > max ? s.slice(0, max - 1) + '…' : s;
+    }
 
     /* ─────────────────────────────────────────────
        GLOBAL CHART.JS DEFAULTS
     ───────────────────────────────────────────── */
-    Chart.defaults.font.family = "'Segoe UI', Calibri, Arial, sans-serif";
+    Chart.defaults.font.family = "'Inter', 'Segoe UI', Calibri, Arial, sans-serif";
     Chart.defaults.color       = PALETTE.textMuted;
 
     const TOOLTIP_STYLE = {
-        backgroundColor:  '#2C2010',
-        titleColor:       '#FDF8F2',
-        bodyColor:        '#C7BCAE',
-        borderColor:      'rgba(255,255,255,0.08)',
+        backgroundColor:  '#1C2C3E',
+        titleColor:       '#FFFFFF',
+        bodyColor:        '#B0C4D8',
+        borderColor:      'rgba(255,255,255,0.10)',
         borderWidth:      1,
         cornerRadius:     10,
         padding:          12,
         boxPadding:       4,
-        titleFont:        { size: 12, weight: '600' },
+        titleFont:        { size: 12, weight: '700' },
         bodyFont:         { size: 12 },
         displayColors:    false,
     };
 
-    function horizontalBarOpts() {
+    /* Vertical bar options factory */
+    function verticalBarOpts(labelMaxLen) {
+        labelMaxLen = labelMaxLen || 14;
         return {
-            indexAxis: 'y',
+            indexAxis: 'x',
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
-                tooltip: { ...TOOLTIP_STYLE }
+                tooltip: {
+                    ...TOOLTIP_STYLE,
+                    callbacks: {
+                        title: ctx => ctx[0].label,
+                    }
+                }
             },
             scales: {
                 x: {
+                    grid:  { display: false },
+                    ticks: {
+                        color: PALETTE.text,
+                        font:  { size: 11, weight: '500' },
+                        maxRotation: 35,
+                        minRotation: 20,
+                        callback: function(val, idx) {
+                            const lbl = this.getLabelForValue(val);
+                            return truncLabel(lbl, labelMaxLen);
+                        }
+                    },
+                    border: { color: 'rgba(27,58,92,0.12)' }
+                },
+                y: {
                     grid:  { color: PALETTE.gridLine, drawBorder: false },
                     ticks: {
-                        color: PALETTE.textMuted, font: { size: 11 },
+                        color: PALETTE.textMuted,
+                        font:  { size: 11 },
                         precision: 0,
                         callback: v => Number.isInteger(v) ? v : null,
                     },
-                    border: { color: 'transparent' }
-                },
-                y: {
-                    grid:  { display: false },
-                    ticks: { color: PALETTE.text, font: { size: 11, weight: '500' } },
-                    border: { color: 'transparent' }
+                    border: { color: 'transparent' },
+                    beginAtZero: true,
                 }
             },
-            animation: { duration: 700, easing: 'easeOutQuart' },
+            animation: { duration: 750, easing: 'easeOutQuart' },
         };
     }
 
@@ -189,7 +224,31 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ─────────────────────────────────────────────
-       5. USER BREAKDOWN — view toggle + CLASSY CHART
+       5. USER BREAKDOWN — show more / less
+    ───────────────────────────────────────────── */
+    const userToggleBtn   = document.getElementById('userToggleBtn');
+    const userToggleLabel = document.getElementById('userToggleLabel');
+    const userExtraRows   = document.querySelectorAll('.user-row.user-extra');
+    if (userToggleBtn && userExtraRows.length) {
+        let expanded = false;
+        const hiddenCount = userExtraRows.length;
+        userToggleBtn.addEventListener('click', function () {
+            expanded = !expanded;
+            userExtraRows.forEach(row => {
+                row.classList.toggle('visible', expanded);
+            });
+            userToggleBtn.classList.toggle('expanded', expanded);
+            if (userToggleLabel) {
+                userToggleLabel.textContent = expanded
+                    ? 'Show less'
+                    : 'Show ' + hiddenCount + ' more user' + (hiddenCount !== 1 ? 's' : '');
+            }
+            if (expanded) animateBars();
+        });
+    }
+
+    /* ─────────────────────────────────────────────
+       6. USER BREAKDOWN — view toggle + VERTICAL CHART
     ───────────────────────────────────────────── */
     const userViewTable  = document.getElementById('userViewTable');
     const userViewChart  = document.getElementById('userViewChart');
@@ -201,32 +260,26 @@ document.addEventListener('DOMContentLoaded', function () {
     let userChartMode     = 'merges';
 
     function buildUserChart(mode) {
-        const dataEl   = document.getElementById('userChartData');
+        const dataEl = document.getElementById('userChartData');
         if (!dataEl) return;
-        const labels   = parseLabels(dataEl.getAttribute('data-labels'));
-        const merges   = parseNums(dataEl.getAttribute('data-merges'));
-        const templates= parseNums(dataEl.getAttribute('data-templates'));
-        const data     = mode === 'merges' ? merges : templates;
-        const labelStr = mode === 'merges' ? 'Merges' : 'Templates Assigned';
+        const labels    = parseLabels(dataEl.getAttribute('data-labels'));
+        const merges    = parseNums(dataEl.getAttribute('data-merges'));
+        const templates = parseNums(dataEl.getAttribute('data-templates'));
+        const data      = mode === 'merges' ? merges : templates;
+        const labelStr  = mode === 'merges' ? 'Merges' : 'Templates';
 
         if (userChartInstance) { userChartInstance.destroy(); userChartInstance = null; }
         const canvas = document.getElementById('userChart');
         if (!canvas) return;
 
-        canvas.parentElement.style.height = Math.max(280, labels.length * 44) + 'px';
+        /* Assign colors cycling through palette */
+        const bgColors = data.map((_, i) => BAR_COLORS[i % BAR_COLORS.length]);
+        const borderColors = bgColors.map(c => c);
 
-        const maxVal = Math.max(...data, 1);
-        const bgColors = data.map(v => {
-            const ratio = v / maxVal;
-            if (ratio >= 0.8) return 'rgba(74,55,40,0.90)';
-            if (ratio >= 0.5) return 'rgba(104,82,62,0.80)';
-            if (ratio >= 0.25) return 'rgba(126,107,86,0.70)';
-            return 'rgba(160,139,115,0.60)';
-        });
-
-        const opts = horizontalBarOpts();
+        const opts = verticalBarOpts(12);
         opts.plugins.tooltip.callbacks = {
-            label: ctx => '  ' + labelStr + ': ' + ctx.parsed.x + ' '
+            title: ctx => labels[ctx[0].dataIndex] || '',
+            label: ctx => '  ' + labelStr + ': ' + ctx.parsed.y,
         };
 
         userChartInstance = new Chart(canvas, {
@@ -236,27 +289,29 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     label: labelStr,
                     data,
-                    backgroundColor: bgColors,
-                    borderColor:     'transparent',
-                    borderRadius:    { topRight: 6, bottomRight: 6 },
-                    borderSkipped:   'left',
-                    barThickness:    22,
+                    backgroundColor: bgColors.map(c => c + 'CC'),
+                    borderColor: borderColors,
+                    borderWidth: 1.5,
+                    borderRadius: { topLeft: 5, topRight: 5 },
+                    borderSkipped: 'bottom',
+                    barPercentage: 0.62,
+                    categoryPercentage: 0.75,
                 }]
             },
             options: opts,
             plugins: [{
-                id: 'userBarLabels',
+                id: 'topLabels',
                 afterDatasetDraw(chart) {
                     const { ctx: c } = chart;
                     chart.getDatasetMeta(0).data.forEach((bar, i) => {
                         const val = data[i];
-                        if (!val || bar.x - bar.base < 30) return;
+                        if (!val) return;
                         c.save();
-                        c.fillStyle    = '#FFFFFF';
-                        c.font         = 'bold 11px "Segoe UI", Calibri, Arial';
-                        c.textAlign    = 'right';
-                        c.textBaseline = 'middle';
-                        c.fillText(val, bar.x - 8, bar.y);
+                        c.fillStyle    = PALETTE.ink;
+                        c.font         = 'bold 11px "Inter","Segoe UI",Arial';
+                        c.textAlign    = 'center';
+                        c.textBaseline = 'bottom';
+                        c.fillText(val, bar.x, bar.y - 4);
                         c.restore();
                     });
                 }
@@ -293,7 +348,28 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     /* ─────────────────────────────────────────────
-       6. TEMPLATE USAGE — view toggle + CLASSY CHART
+       7. CATEGORY — show more / less
+    ───────────────────────────────────────────── */
+    const catToggleBtn   = document.getElementById('catToggleBtn');
+    const catToggleLabel = document.getElementById('catToggleLabel');
+    const catExtraRows   = document.querySelectorAll('.cat-row.cat-extra');
+    if (catToggleBtn && catExtraRows.length) {
+        let expanded = false;
+        const hiddenCount = catExtraRows.length;
+        catToggleBtn.addEventListener('click', function () {
+            expanded = !expanded;
+            catExtraRows.forEach(row => row.classList.toggle('visible', expanded));
+            catToggleBtn.classList.toggle('expanded', expanded);
+            if (catToggleLabel) {
+                catToggleLabel.textContent = expanded
+                    ? 'Show less'
+                    : 'Show ' + hiddenCount + ' more categor' + (hiddenCount !== 1 ? 'ies' : 'y');
+            }
+        });
+    }
+
+    /* ─────────────────────────────────────────────
+       8. TEMPLATE USAGE — view toggle + VERTICAL CHART
     ───────────────────────────────────────────── */
     const tmplViewTable = document.getElementById('tmplViewTable');
     const tmplViewChart = document.getElementById('tmplViewChart');
@@ -311,20 +387,18 @@ document.addEventListener('DOMContentLoaded', function () {
         const canvas = document.getElementById('templateChart');
         if (!canvas) return;
 
-        canvas.parentElement.style.height = Math.max(300, labels.length * 48) + 'px';
-
-        const maxVal = Math.max(...merges, 1);
-        const bgColors = merges.map((v, i) => {
-            if (i === 0) return 'rgba(44,95,138,0.88)';
-            if (i === 1) return 'rgba(74,55,40,0.85)';
-            if (i === 2) return 'rgba(104,82,62,0.80)';
-            const ratio = v / maxVal;
-            return 'rgba(126,107,86,' + (0.45 + ratio * 0.35) + ')';
+        /* Top 3 get gold/silver/bronze-ish shades, rest cycle */
+        const bgColors = merges.map((_, i) => {
+            if (i === 0) return '#1B3A5C';
+            if (i === 1) return '#2C5282';
+            if (i === 2) return '#B8860B';
+            return BAR_COLORS[i % BAR_COLORS.length];
         });
 
-        const opts = horizontalBarOpts();
+        const opts = verticalBarOpts(13);
         opts.plugins.tooltip.callbacks = {
-            label: ctx => '  Merges: ' + ctx.parsed.x + ' '
+            title: ctx => labels[ctx[0].dataIndex] || '',
+            label: ctx => '  Merges: ' + ctx.parsed.y,
         };
 
         tmplChartInstance = new Chart(canvas, {
@@ -334,27 +408,29 @@ document.addEventListener('DOMContentLoaded', function () {
                 datasets: [{
                     label: 'Merges',
                     data: merges,
-                    backgroundColor: bgColors,
-                    borderColor:     'transparent',
-                    borderRadius:    { topRight: 7, bottomRight: 7 },
-                    borderSkipped:   'left',
-                    barThickness:    24,
+                    backgroundColor: bgColors.map(c => c + 'CC'),
+                    borderColor: bgColors,
+                    borderWidth: 1.5,
+                    borderRadius: { topLeft: 5, topRight: 5 },
+                    borderSkipped: 'bottom',
+                    barPercentage: 0.62,
+                    categoryPercentage: 0.75,
                 }]
             },
             options: opts,
             plugins: [{
-                id: 'tmplBarLabels',
+                id: 'tmplTopLabels',
                 afterDatasetDraw(chart) {
                     const { ctx: c } = chart;
                     chart.getDatasetMeta(0).data.forEach((bar, i) => {
                         const val = merges[i];
-                        if (!val || bar.x - bar.base < 30) return;
+                        if (!val) return;
                         c.save();
-                        c.fillStyle    = '#FFFFFF';
-                        c.font         = 'bold 11px "Segoe UI", Calibri, Arial';
-                        c.textAlign    = 'right';
-                        c.textBaseline = 'middle';
-                        c.fillText(val, bar.x - 8, bar.y);
+                        c.fillStyle    = PALETTE.ink;
+                        c.font         = 'bold 11px "Inter","Segoe UI",Arial';
+                        c.textAlign    = 'center';
+                        c.textBaseline = 'bottom';
+                        c.fillText(val, bar.x, bar.y - 4);
                         c.restore();
                     });
                 }
@@ -379,17 +455,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ─────────────────────────────────────────────
-       7. TEMPLATE TABLE — show more / less
+       9. TEMPLATE TABLE — show more / less
     ───────────────────────────────────────────── */
     const tmplToggleBtn   = document.getElementById('tmplToggleBtn');
     const tmplToggleLabel = document.getElementById('tmplToggleLabel');
-    const extraRows       = document.querySelectorAll('.tmpl-row.tmpl-extra');
-    if (tmplToggleBtn && extraRows.length) {
+    const tmplExtraRows   = document.querySelectorAll('.tmpl-row.tmpl-extra');
+    if (tmplToggleBtn && tmplExtraRows.length) {
         let expanded = false;
-        const hiddenCount = extraRows.length;
+        const hiddenCount = tmplExtraRows.length;
         tmplToggleBtn.addEventListener('click', function () {
             expanded = !expanded;
-            extraRows.forEach(row => row.classList.toggle('visible', expanded));
+            tmplExtraRows.forEach(row => row.classList.toggle('visible', expanded));
             tmplToggleBtn.classList.toggle('expanded', expanded);
             if (tmplToggleLabel) {
                 tmplToggleLabel.textContent = expanded
@@ -400,7 +476,49 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     /* ─────────────────────────────────────────────
-       8. EMAIL DELIVERY — DOUGHNUT CHART
+       10. FIELD ANALYTICS — show more / less
+    ───────────────────────────────────────────── */
+    const fieldToggleBtn   = document.getElementById('fieldToggleBtn');
+    const fieldToggleLabel = document.getElementById('fieldToggleLabel');
+    const fieldExtraItems  = document.querySelectorAll('.template-item.field-extra');
+    if (fieldToggleBtn && fieldExtraItems.length) {
+        let expanded = false;
+        const hiddenCount = fieldExtraItems.length;
+        fieldToggleBtn.addEventListener('click', function () {
+            expanded = !expanded;
+            fieldExtraItems.forEach(item => item.classList.toggle('visible', expanded));
+            fieldToggleBtn.classList.toggle('expanded', expanded);
+            if (fieldToggleLabel) {
+                fieldToggleLabel.textContent = expanded
+                    ? 'Show less'
+                    : 'Show ' + hiddenCount + ' more';
+            }
+        });
+    }
+
+    /* ─────────────────────────────────────────────
+       11. EMAIL HISTORY — show more / less
+    ───────────────────────────────────────────── */
+    const emailToggleBtn   = document.getElementById('emailToggleBtn');
+    const emailToggleLabel = document.getElementById('emailToggleLabel');
+    const emailExtraRows   = document.querySelectorAll('.email-hist-row.email-extra');
+    if (emailToggleBtn && emailExtraRows.length) {
+        let expanded = false;
+        const hiddenCount = emailExtraRows.length;
+        emailToggleBtn.addEventListener('click', function () {
+            expanded = !expanded;
+            emailExtraRows.forEach(row => row.classList.toggle('visible', expanded));
+            emailToggleBtn.classList.toggle('expanded', expanded);
+            if (emailToggleLabel) {
+                emailToggleLabel.textContent = expanded
+                    ? 'Show less'
+                    : 'Show ' + hiddenCount + ' more email' + (hiddenCount !== 1 ? 's' : '');
+            }
+        });
+    }
+
+    /* ─────────────────────────────────────────────
+       12. EMAIL DELIVERY — PROFESSIONAL DOUGHNUT
     ───────────────────────────────────────────── */
     function buildEmailDonut() {
         const dataEl = document.getElementById('emailDonutData');
@@ -417,8 +535,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: ['Delivered', 'Failed'],
                 datasets: [{
                     data: [success, fail],
-                    backgroundColor: ['rgba(45,125,90,0.88)', 'rgba(192,57,43,0.82)'],
-                    borderColor:     ['rgba(45,125,90,1)',    'rgba(192,57,43,1)'],
+                    backgroundColor: ['rgba(27,107,90,0.88)', 'rgba(139,26,26,0.82)'],
+                    borderColor:     ['#1A6B5A', '#8B1A1A'],
                     borderWidth: 2,
                     hoverOffset: 6,
                     borderRadius: 4,
@@ -431,13 +549,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: '#2C2010',
-                        titleColor:      '#FDF8F2',
-                        bodyColor:       '#C7BCAE',
-                        cornerRadius:    10,
-                        padding:         12,
-                        displayColors:   true,
-                        boxPadding:      4,
+                        ...TOOLTIP_STYLE,
+                        displayColors: true,
                         callbacks: {
                             label: ctx => {
                                 const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
@@ -458,11 +571,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     c.save();
                     c.textAlign    = 'center';
                     c.textBaseline = 'middle';
-                    c.fillStyle    = '#4A3728';
-                    c.font         = 'bold 22px "Segoe UI", Calibri, Arial';
+                    c.fillStyle    = PALETTE.navy;
+                    c.font         = 'bold 22px "Inter","Segoe UI",Arial';
                     c.fillText(successRate + '%', cx, cy - 10);
-                    c.font         = '12px "Segoe UI", Calibri, Arial';
-                    c.fillStyle    = '#9C8B7A';
+                    c.font         = '12px "Inter","Segoe UI",Arial';
+                    c.fillStyle    = PALETTE.textMuted;
                     c.fillText('delivered', cx, cy + 12);
                     c.restore();
                 }
@@ -472,7 +585,7 @@ document.addEventListener('DOMContentLoaded', function () {
     buildEmailDonut();
 
     /* ─────────────────────────────────────────────
-       9. STAT CARD FADE-IN (Intersection Observer)
+       13. STAT CARD FADE-IN (Intersection Observer)
     ───────────────────────────────────────────── */
     if ('IntersectionObserver' in window) {
         const cards = document.querySelectorAll('.stat-card[data-animate]');
@@ -493,5 +606,5 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    console.log('Docu-Weave · Admin Overview — Professional Charts Loaded');
+    console.log('Docu-Weave · Admin Overview — Professional Vertical Charts Loaded');
 });

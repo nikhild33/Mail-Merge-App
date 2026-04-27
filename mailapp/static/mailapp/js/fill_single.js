@@ -66,11 +66,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function validateField(field) {
         removeErrorMessage(field);
 
-        if (!field.value.trim()) {
-            field.classList.add('error');
-            showErrorMessage(field, field.title || 'This field is required');
-            return false;
-        }
+        
 
         if (field.type === 'email') {
             const emailPattern = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;

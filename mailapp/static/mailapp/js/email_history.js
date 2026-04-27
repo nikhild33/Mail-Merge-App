@@ -39,6 +39,10 @@ $(document).ready(function() {
     
     $(filterSelectors + userSelector).on('change', function() {
         const params = new URLSearchParams(window.location.search);
+
+        // Always strip the one-time success banner params on any filter change
+        params.delete('sent');
+        params.delete('to');
         
         const template = $('#templateSelect').val();
         const fromEmail = $('#fromEmailSelect').val();
@@ -90,6 +94,10 @@ $(document).ready(function() {
     $('.sort-btn').click(function() {
         const params = new URLSearchParams(window.location.search);
         const order = $(this).data('order');
+
+        // Strip the one-time success banner params on sort too
+        params.delete('sent');
+        params.delete('to');
         
         params.set('sort_by', 'date');
         params.set('sort_order', order);
@@ -123,4 +131,75 @@ $(document).ready(function() {
             }, 5000);
         });
     }
+});
+
+// ── Email content modal ──────────────────────────────────────────────
+function openEmailModal(btn) {
+    const overlay = document.getElementById('emailModalOverlay');
+    document.getElementById('emailModalSubject').textContent = btn.dataset.subject || '(No subject)';
+    document.getElementById('emailModalBody').textContent    = btn.dataset.body    || '(No body)';
+    document.getElementById('emailModalMeta').innerHTML =
+        'From: <span>' + (btn.dataset.from || '—') + '</span><br>' +
+        'To: <span>'   + (btn.dataset.to   || '—') + '</span><br>' +
+        'Sent: <span>' + (btn.dataset.date  || '—') + '</span>';
+    overlay.classList.add('show');
+}
+
+function closeEmailModal() {
+    document.getElementById('emailModalOverlay').classList.remove('show');
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeEmailModal();
+});
+// ── Document preview modal ──────────────────────────────────────
+var _docHtmlCache = {};
+
+function openDocModal(el) {
+    var logId   = el.dataset.logId;
+    var docName = el.dataset.docName || 'Document';
+
+    document.getElementById('docModalTitle').textContent = docName;
+    document.getElementById('docModalPage').style.display = 'none';
+    document.getElementById('docModalLoading').style.display = 'flex';
+    document.getElementById('docModalOverlay').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    if (_docHtmlCache[logId] !== undefined) {
+        _renderDocModal(_docHtmlCache[logId]);
+        return;
+    }
+
+    fetch('/email-log/' + logId + '/doc-html/', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        _docHtmlCache[logId] = data.html || '';
+        _renderDocModal(_docHtmlCache[logId]);
+    })
+    .catch(function() {
+        _renderDocModal('<p style="color:#c05a4a;">Failed to load document preview.</p>');
+    });
+}
+
+function _renderDocModal(html) {
+    var page = document.getElementById('docModalPage');
+    document.getElementById('docModalLoading').style.display = 'none';
+    if (html) {
+        page.innerHTML = html;
+        page.style.display = 'block';
+    } else {
+        page.innerHTML = '<p style="color:#9C8B7A;font-style:italic;">No document preview available for this email.</p>';
+        page.style.display = 'block';
+    }
+}
+
+function closeDocModal() {
+    document.getElementById('docModalOverlay').style.display = 'none';
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeDocModal(); closeEmailModal(); }
 });

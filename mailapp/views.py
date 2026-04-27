@@ -5,8 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, FileResponse
 from .forms import RegisterForm
 from template.models import TemplateFile, TemplateField, MergedDocument, MergedField
-from .models import FieldPreset, UserProfile,EmailLog, EmailAccount
-from .utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
+from .models import FieldPreset, UserProfile, EmailLog, EmailAccount, UserGroup,EmailDraft
+from mailapp.utils import extract_placeholders,generate_single_document, get_user_accessible_template_ids, user_can_access_template
 from django.contrib import messages
 from django.http import JsonResponse
 from django.utils import timezone
@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.core.files.storage import default_storage
 import tempfile
 import os
+import html
 import json
 from django.core.files.base import ContentFile
 from django.views.decorators.cache import never_cache
@@ -26,6 +27,7 @@ from email.mime.text import MIMEText
 from email.mime.base import MIMEBase
 from email import encoders
 from email.utils import formataddr
+
 
 # ADMIN REQUIRED DECORATOR
 
@@ -93,7 +95,7 @@ def dashboard(request):
 
 
 
-@login_required
+@admin_required
 def delete_template(request, pk):
     template = get_object_or_404(TemplateFile, pk=pk, user=request.user)
     template.delete()
@@ -126,10 +128,8 @@ def merge_history(request):
             template__user=request.user
         ).values_list('name', flat=True).distinct()
     else:
-        # Regular user: fields from templates they were assigned
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
+        # Regular user: fields from templates they can access via their group
+        assigned_ids = get_user_accessible_template_ids(request.user)
         available_fields = TemplateField.objects.filter(
             template_id__in=assigned_ids
         ).values_list('name', flat=True).distinct()
@@ -202,13 +202,7 @@ def merge_history(request):
             doc.has_next_template = next_t is not None
             # For regular users: check if they have access to the next template
             if next_t and not request.user.is_staff:
-                doc.next_template_blocked = not (
-                    next_t.assigned_to_all
-                    or TemplateAssignment.objects.filter(
-                        template=next_t,
-                        user=request.user
-                    ).exists()
-                )
+                doc.next_template_blocked = not user_can_access_template(request.user, next_t)
             else:
                 doc.next_template_blocked = False
             # Check if this doc already has a next-template doc generated from it
@@ -441,9 +435,7 @@ def fill_single_document(request, template_id):
     if request.user.is_staff:
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     else:
-        assigned_ids = list(TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True))
+        assigned_ids = get_user_accessible_template_ids(request.user)
         template = get_object_or_404(TemplateFile, id=template_id)
         if not template.assigned_to_all and int(template_id) not in assigned_ids:
             from django.core.exceptions import PermissionDenied
@@ -604,12 +596,132 @@ def edit_field_presets(request, field_id):
         'presets': presets
     })
 
+
+def _docx_to_html(file_path):
+    """
+    Convert a .docx file to an HTML string using python-docx.
+    Works on Windows without LibreOffice.
+    Preserves paragraphs, bold, italic, underline, tables, and font sizes.
+    """
+    from docx import Document
+    from docx.shared import RGBColor
+    import html as html_lib
+
+    doc = Document(file_path)
+    parts = []
+
+    def run_to_html(run):
+        text = html_lib.escape(run.text)
+        if not text:
+            return ''
+        style = []
+        if run.bold:
+            text = f'<strong>{text}</strong>'
+        if run.italic:
+            text = f'<em>{text}</em>'
+        if run.underline:
+            text = f'<u>{text}</u>'
+        if run.font.size:
+            pt = run.font.size.pt
+            style.append(f'font-size:{pt}pt')
+        if run.font.color and run.font.color.type is not None:
+            try:
+                rgb = run.font.color.rgb
+                style.append(f'color:#{rgb}')
+            except Exception:
+                pass
+        if style:
+            text = f'<span style="{";".join(style)}">{text}</span>'
+        return text
+
+    def para_to_html(para):
+        inner = ''.join(run_to_html(r) for r in para.runs)
+        if not inner.strip():
+            return '<p>&nbsp;</p>'
+        align = ''
+        try:
+            if para.alignment:
+                from docx.enum.text import WD_ALIGN_PARAGRAPH
+                if para.alignment == WD_ALIGN_PARAGRAPH.CENTER:
+                    align = ' style="text-align:center"'
+                elif para.alignment == WD_ALIGN_PARAGRAPH.RIGHT:
+                    align = ' style="text-align:right"'
+                elif para.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY:
+                    align = ' style="text-align:justify"'
+        except Exception:
+            pass  # Unknown alignment value — just use default left alignment
+        # Heading detection
+        if para.style and para.style.name.startswith('Heading'):
+            try:
+                level = int(para.style.name.split()[-1])
+                level = min(max(level, 1), 6)
+            except Exception:
+                level = 2
+            return f'<h{level}{align}>{inner}</h{level}>'
+        return f'<p{align}>{inner}</p>'
+
+    def table_to_html(table):
+        rows_html = []
+        for row in table.rows:
+            cells_html = ''.join(
+                f'<td style="border:1px solid #ccc;padding:6px 10px;">'
+                f'{"".join(run_to_html(r) for r in cell.paragraphs[0].runs if cell.paragraphs)}'
+                f'</td>'
+                for cell in row.cells
+            )
+            rows_html.append(f'<tr>{cells_html}</tr>')
+        return (
+            '<table style="border-collapse:collapse;width:100%;margin:12px 0;">'
+            + ''.join(rows_html)
+            + '</table>'
+        )
+
+    # Iterate document body in order
+    from docx.oxml.ns import qn
+    body = doc.element.body
+    for child in body:
+        tag = child.tag.split('}')[-1] if '}' in child.tag else child.tag
+        if tag == 'p':
+            from docx.text.paragraph import Paragraph
+            parts.append(para_to_html(Paragraph(child, doc)))
+        elif tag == 'tbl':
+            from docx.table import Table
+            parts.append(table_to_html(Table(child, doc)))
+
+    page_style = """<!DOCTYPE html><html><head><meta charset="utf-8">
+    <style>
+        body {
+            font-family: 'Calibri', 'Segoe UI', sans-serif;
+            background: #e8e8e8;
+            margin: 0;
+            padding: 30px 20px;
+        }
+        .docx-page {
+            background: white;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 72px 80px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+            min-height: 1100px;
+            box-sizing: border-box;
+            font-size: 11pt;
+            line-height: 1.5;
+        }
+        h1,h2,h3,h4,h5,h6 { margin: 16px 0 8px 0; }
+        p { margin: 0 0 6px 0; }
+        table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+        td, th { border: 1px solid #ccc; padding: 6px 10px; }
+    </style></head><body><div class="docx-page">"""
+
+    return page_style + ''.join(parts) + '</div></body></html>'
+
+
 @login_required
 def preview_merged_document(request, doc_id):
     """
-    Convert a merged .docx to PDF on-the-fly using LibreOffice headless
-    and return it as styled HTML so the browser renders it like a Word document
-    inside an <iframe>. Only works for single .docx files (not ZIPs).
+    Convert a merged .docx to styled HTML and serve it inside an iframe.
+    Uses python-docx for extraction (works on Windows without LibreOffice).
+    Falls back to LibreOffice if available.
     """
     import subprocess
 
@@ -630,95 +742,24 @@ def preview_merged_document(request, doc_id):
         return HttpResponse("Preview not available for ZIP files", status=400)
 
     try:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            result = subprocess.run(
-                [
-                    'libreoffice', '--headless',
-                    '--convert-to', 'html',
-                    '--outdir', tmp_dir,
-                    file_path
-                ],
-                capture_output=True,
-                timeout=30
-            )
-
-            if result.returncode != 0:
-                return HttpResponse(
-                    f"Preview conversion failed: {result.stderr.decode()}",
-                    status=500
-                )
-
-            base_name = os.path.splitext(os.path.basename(file_path))[0]
-            html_path = os.path.join(tmp_dir, f"{base_name}.html")
-
-            if not os.path.exists(html_path):
-                return HttpResponse("HTML conversion failed", status=500)
-
-            with open(html_path, 'r', encoding='utf-8', errors='replace') as f:
-                raw_html = f.read()
-
-        # Inject a wrapper style so it looks like a Word page inside the iframe
-        page_style = """
-        <style>
-            body {
-                font-family: 'Calibri', 'Liberation Serif', serif;
-                background: #e8e8e8;
-                margin: 0;
-                padding: 30px 20px;
-            }
-            .docx-page {
-                background: white;
-                max-width: 850px;
-                margin: 0 auto;
-                padding: 96px 96px;
-                box-shadow: 0 4px 24px rgba(0,0,0,0.18);
-                min-height: 1100px;
-                box-sizing: border-box;
-            }
-            table {
-                border-collapse: collapse;
-                width: 100%;
-            }
-            td, th {
-                padding: 4px 8px;
-            }
-            p { margin: 0 0 6px 0; }
-        </style>
-        """
-
-        # Insert style into <head> and wrap body content in .docx-page div
-        styled_html = raw_html.replace(
-            '</head>',
-            page_style + '</head>'
-        )
-        styled_html = styled_html.replace(
-            '<body', '<body'
-        )
-        # Wrap the body content in a page div
-        styled_html = styled_html.replace(
-            '</head>', '</head>'
-        )
-        # Find body tag and wrap its contents
-        import re as _re
-        styled_html = _re.sub(
-            r'(<body[^>]*>)',
-            r'\1<div class="docx-page">',
-            styled_html
-        )
-        styled_html = styled_html.replace('</body>', '</div></body>')
-
-        response = HttpResponse(styled_html, content_type='text/html; charset=utf-8')
+        raw_html = _docx_to_html(file_path)
+        response = HttpResponse(raw_html, content_type='text/html; charset=utf-8')
         response['X-Frame-Options'] = 'SAMEORIGIN'
         return response
 
-    except subprocess.TimeoutExpired:
-        return HttpResponse("Preview timed out", status=500)
     except Exception as e:
-        return HttpResponse(f"Preview error: {str(e)}", status=500)
+        return HttpResponse(
+            f"<html><body style='padding:30px;font-family:sans-serif;color:#c05a4a;'>"
+            f"<strong>Preview unavailable:</strong> {html.escape(str(e))}"
+            f"</body></html>",
+            content_type='text/html; charset=utf-8',
+            status=200
+        )
 
 
 @login_required
 def preview_template(request, template_id):
+    
     """
     Convert a template .docx to styled HTML using LibreOffice headless
     and return it so the browser can render it inside an <iframe>.
@@ -730,10 +771,7 @@ def preview_template(request, template_id):
     if request.user.is_staff:
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     else:
-        from template.models import TemplateAssignment
-        assigned_ids = list(TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True))
+        assigned_ids = get_user_accessible_template_ids(request.user)
         template = get_object_or_404(TemplateFile, id=template_id)
         if not template.assigned_to_all and template_id not in assigned_ids:
             return HttpResponse("Access denied", status=403)
@@ -779,69 +817,83 @@ def preview_template(request, template_id):
             with open(html_path, 'r', encoding='utf-8', errors='replace') as f:
                 raw_html = f.read()
 
-        # Inject page styling identical to merged document preview
-        page_style = """
-        <style>
-            body {
-                font-family: 'Calibri', 'Liberation Serif', serif;
-                background: #f0ede8;
-                margin: 0;
-                padding: 24px 16px;
-            }
-            .docx-page {
-                background: white;
-                max-width: 820px;
-                margin: 0 auto;
-                padding: 72px 80px;
-                box-shadow: 0 2px 20px rgba(0,0,0,0.12);
-                min-height: 400px;
-                box-sizing: border-box;
-            }
-            table { border-collapse: collapse; width: 100%; }
-            td, th { padding: 4px 8px; }
-            p { margin: 0 0 6px 0; }
-        </style>
-        """
-
-        import re as _re
-        styled_html = raw_html.replace('</head>', page_style + '</head>')
-        styled_html = _re.sub(r'(<body[^>]*>)', r'\1<div class="docx-page">', styled_html)
-        styled_html = styled_html.replace('</body>', '</div></body>')
-
-        response = HttpResponse(styled_html, content_type='text/html; charset=utf-8')
+        response = HttpResponse(raw_html, content_type='text/html; charset=utf-8')
         response['X-Frame-Options'] = 'SAMEORIGIN'
         return response
 
-    except subprocess.TimeoutExpired:
-        return HttpResponse(
-            "<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
-            "Preview timed out. The template may be too large.</p>",
-            status=200
-        )
     except Exception as e:
+        # Always return status=200 so the iframe renders the error instead of "refused to connect"
         return HttpResponse(
-            f"<p style='padding:20px;color:#c05a4a;font-family:sans-serif;'>"
-            f"Preview error: {str(e)}</p>",
+            f"<p style='padding:30px;color:#c05a4a;font-family:sans-serif;'>"
+            f"<strong>Preview unavailable:</strong> {html.escape(str(e))}</p>",
+            content_type='text/html; charset=utf-8',
             status=200
         )
+
+
+@login_required
+def preview_template_inner(request, template_id):
+    """
+    Returns the inner HTML content of a template as JSON for inline preview.
+    Uses _docx_to_html_inner (python-docx) — no LibreOffice required.
+    Called via AJAX from fill forms to render preview inline without iframe sizing issues.
+    """
+    if request.user.is_staff:
+        template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
+    else:
+        assigned_ids = get_user_accessible_template_ids(request.user)
+        template = get_object_or_404(TemplateFile, id=template_id)
+        if not template.assigned_to_all and template_id not in assigned_ids:
+            return JsonResponse({'error': 'Access denied'}, status=403)
+
+    if not template.file or not os.path.exists(template.file.path):
+        return JsonResponse({'error': 'Template file not found'}, status=404)
+
+    try:
+        inner_html = _docx_to_html_inner(template.file.path)
+        return JsonResponse({'html': inner_html})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
 
 
 # MANAGE USERS — admin creates / deletes users
 
 from django.contrib.auth.models import User as AuthUser
-from template.models import TemplateAssignment, TemplateFile as TFile
+from template.models import GroupTemplateAssignment, TemplateAssignment, TemplateFile as TFile
 
 
 @admin_required
 def manage_users(request):
-    """Admin page: create users and assign templates to them."""
+    """Admin page: create users (assigned to groups) and assign templates to groups."""
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        #  Create new user 
+        # ── Create user group ──
+        if action == 'create_group':
+            group_name = request.POST.get('group_name', '').strip()
+            if not group_name:
+                messages.error(request, 'Group name is required.')
+            elif UserGroup.objects.filter(created_by=request.user, name=group_name).exists():
+                messages.error(request, f'Group "{group_name}" already exists.')
+            else:
+                UserGroup.objects.create(name=group_name, created_by=request.user)
+                messages.success(request, f'Group "{group_name}" created.')
+            return redirect('manage_users')
+
+        # ── Delete user group ──
+        if action == 'delete_group_user':
+            group_id = request.POST.get('group_id')
+            grp = get_object_or_404(UserGroup, id=group_id, created_by=request.user)
+            grp_name = grp.name
+            grp.delete()
+            messages.success(request, f'Group "{grp_name}" deleted.')
+            return redirect('manage_users')
+
+        # ── Create new user ──
         if action == 'create_user':
             username = request.POST.get('username', '').strip()
             password = request.POST.get('password', '').strip()
+            group_id = request.POST.get('group_id', '').strip()
 
             if not username or not password:
                 messages.error(request, 'Username and password are required.')
@@ -849,19 +901,22 @@ def manage_users(request):
                 messages.error(request, f'Username "{username}" already exists.')
             else:
                 new_user = AuthUser.objects.create_user(
-                    username=username,
-                    password=password,
-                    is_staff=False
+                    username=username, password=password, is_staff=False
                 )
-                # Link new user to the admin who created them
+                group_obj = None
+                if group_id:
+                    try:
+                        group_obj = UserGroup.objects.get(id=group_id, created_by=request.user)
+                    except UserGroup.DoesNotExist:
+                        pass
                 UserProfile.objects.create(
-                    user=new_user,
-                    created_by=request.user
+                    user=new_user, created_by=request.user, group=group_obj
                 )
-                messages.success(request, f'User "{username}" created successfully.')
+                grp_label = f' in group "{group_obj.name}"' if group_obj else ''
+                messages.success(request, f'User "{username}" created{grp_label}.')
             return redirect('manage_users')
 
-        #  Delete user
+        # ── Delete user ──
         if action == 'delete_user':
             user_id = request.POST.get('user_id')
             user = get_object_or_404(
@@ -873,31 +928,45 @@ def manage_users(request):
             messages.success(request, f'User "{username}" deleted.')
             return redirect('manage_users')
 
-        #  Assign templates to users (multi-select) 
+        # ── Change user group ──
+        if action == 'change_user_group':
+            user_id  = request.POST.get('user_id')
+            group_id = request.POST.get('group_id', '').strip()
+            profile  = get_object_or_404(UserProfile, user_id=user_id, created_by=request.user)
+            if group_id:
+                grp = get_object_or_404(UserGroup, id=group_id, created_by=request.user)
+                profile.group = grp
+            else:
+                profile.group = None
+            profile.save()
+            messages.success(request, f'Group updated for "{profile.user.username}".')
+            return redirect('manage_users')
+
+        # ── Assign templates to groups ──
         if action == 'assign_template':
-            user_ids     = request.POST.getlist('user_ids')
+            group_ids    = request.POST.getlist('group_ids')
             template_ids = request.POST.getlist('template_ids')
 
-            if not user_ids or not template_ids:
-                messages.error(request, 'Please select at least one user and one template.')
+            if not group_ids or not template_ids:
+                messages.error(request, 'Please select at least one group and one template.')
                 return redirect('manage_users')
 
-            assigned_count  = 0
-            skipped_count   = 0
+            assigned_count = 0
+            skipped_count  = 0
 
-            for uid in user_ids:
+            for gid in group_ids:
                 for tid in template_ids:
                     try:
-                        user_obj = AuthUser.objects.get(id=uid, is_staff=False)
+                        grp_obj  = UserGroup.objects.get(id=gid, created_by=request.user)
                         tmpl_obj = TFile.objects.get(id=tid, user=request.user)
-                        obj, created = TemplateAssignment.objects.get_or_create(
-                            template=tmpl_obj, user=user_obj
+                        obj, created = GroupTemplateAssignment.objects.get_or_create(
+                            template=tmpl_obj, group=grp_obj
                         )
                         if created:
                             assigned_count += 1
                         else:
                             skipped_count += 1
-                    except (AuthUser.DoesNotExist, TFile.DoesNotExist):
+                    except (UserGroup.DoesNotExist, TFile.DoesNotExist):
                         pass
 
             if assigned_count:
@@ -909,33 +978,21 @@ def manage_users(request):
                 messages.warning(request, 'All selected combinations were already assigned.')
             return redirect('manage_users')
 
-        #  Remove template assignment 
-        if action == 'remove_assignment':
-            assignment_id = request.POST.get('assignment_id')
-            assignment = get_object_or_404(
-                TemplateAssignment,
-                id=assignment_id,
-                template__user=request.user
-            )
-            assignment.delete()
-            messages.success(request, 'Assignment removed.')
-            return redirect('manage_users')
-
-        #  Revoke template from user 
+        # ── Revoke template from group ──
         if action == 'revoke_template':
             assignment_id = request.POST.get('assignment_id')
             assignment = get_object_or_404(
-                TemplateAssignment,
+                GroupTemplateAssignment,
                 id=assignment_id,
                 template__user=request.user
             )
-            uname = assignment.user.username
-            tname = assignment.template.name
+            grp_name = assignment.group.name
+            tname    = assignment.template.name
             assignment.delete()
-            messages.success(request, f'Revoked "{tname}" from "{uname}".')
+            messages.success(request, f'Revoked "{tname}" from group "{grp_name}".')
             return redirect('manage_users')
 
-        #  Toggle assign_to_all on a template 
+        # ── Toggle assign_to_all on a template ──
         if action == 'toggle_assign_all':
             template_id = request.POST.get('template_id')
             tmpl = get_object_or_404(TFile, id=template_id, user=request.user)
@@ -946,38 +1003,37 @@ def manage_users(request):
             return redirect('manage_users')
 
     # GET — build context
+    my_groups    = UserGroup.objects.filter(created_by=request.user).order_by('name')
     users        = AuthUser.objects.filter(
         is_staff=False,
         profile__created_by=request.user
-    ).order_by('username')
+    ).select_related('profile__group').order_by('username')
     my_templates = list(TFile.objects.filter(user=request.user).order_by('name'))
-    assignments  = TemplateAssignment.objects.filter(
-        template__user=request.user
-    ).select_related('template', 'user').order_by('user__username', 'template__name')
 
-    # Pre-compute: template_id → list of assignment info dicts
+    group_assignments = GroupTemplateAssignment.objects.filter(
+        template__user=request.user
+    ).select_related('template', 'group').order_by('group__name', 'template__name')
+
     from collections import defaultdict
-    template_assigned_map = defaultdict(list)
-    for a in assignments:
-        template_assigned_map[a.template_id].append({
-            'username': a.user.username,
-            'user_id': a.user_id,
+    template_group_map = defaultdict(list)
+    for a in group_assignments:
+        template_group_map[a.template_id].append({
+            'group_name': a.group.name,
+            'group_id':   a.group_id,
             'assignment_id': a.id,
         })
 
-    # Attach assigned user info directly onto each template object
     for t in my_templates:
-        t.assigned_user_list = template_assigned_map.get(t.id, [])
+        t.assigned_group_list = template_group_map.get(t.id, [])
 
     return render(request, 'manage_users.html', {
         'users':        users,
+        'my_groups':    my_groups,
         'my_templates': my_templates,
-        'assignments':  assignments,
     })
 
 
-# PUBLIC admin registration — no login required (for first-time setup or
-# when adding a new admin without logging in)
+@admin_required
 def public_admin_create(request):
     """Public page to create a new admin account — accessible from login page."""
     error = None
@@ -1037,7 +1093,8 @@ def _send_otp_email(to_email: str, code: str):
 
     msg = _MM()
     msg['Subject'] = 'Docu-Weave Password Reset Code'
-    msg['From']    = account.display_email
+    _sender_name = (account.sender_name or '').strip()
+    msg['From']    = formataddr((_sender_name, account.display_email)) if _sender_name else account.display_email
     msg['To']      = to_email
     body = f"""Your Docu-Weave password reset code is:
 
@@ -1140,24 +1197,29 @@ def reset_password_otp(request):
 
 
 
-def _send_via_account(account: EmailAccount, from_addr: str,
-                       to_addr: str, subject: str, body: str, attachment_path: str):
+def _send_via_account(account, from_addr: str, to_addr: str, subject: str, body: str,
+                       attachment_path: str, attachment_display_name: str = None):
     """
     Send through *account*'s SMTP credentials.
-    The From header is set to *from_addr* (whatever the user typed),
-    so the recipient sees that address — not the SMTP login address.
-    Gmail requires the sender to match the authenticated account unless
-    you use a 'Send mail as' alias configured in Gmail settings.
-    For full any-address freedom, use a custom SMTP relay.
+    The From header uses account.sender_name (if set) so recipients see
+    e.g. "HR Department <hr@company.com>" instead of a raw email address.
     """
     msg = MIMEMultipart()
-    msg['Subject'] = subject
-    msg['From']    = from_addr
+    msg['Subject'] = subject or ''
+
+    # Build "Name <email>" From header using the account's sender_name
+    sender_name = (account.sender_name or '').strip()
+    if sender_name:
+        msg['From'] = formataddr((sender_name, from_addr))
+    else:
+        msg['From'] = from_addr
+
     msg['To']      = to_addr
-    msg.attach(MIMEText(body, 'plain'))
+    msg.attach(MIMEText(body or '', 'plain'))
 
     if attachment_path and os.path.exists(attachment_path):
-        filename = os.path.basename(attachment_path)
+        # Use the display name (real original name) if provided, else fall back to basename
+        filename = attachment_display_name or os.path.basename(attachment_path)
         with open(attachment_path, 'rb') as f:
             part = MIMEBase('application',
                 'vnd.openxmlformats-officedocument.wordprocessingml.document')
@@ -1173,105 +1235,623 @@ def _send_via_account(account: EmailAccount, from_addr: str,
         srv.sendmail(account.username, [to_addr], msg.as_bytes())
 
 
+def _html_to_docx(html_content, original_path):
+    """
+    Convert edited HTML back to a .docx file using python-docx.
+    Fully guards against NavigableString / non-Tag objects at every level.
+    Returns path to a temporary .docx file.
+    """
+    from docx import Document as DocxDocument
+    from docx.shared import Pt
+    from bs4 import BeautifulSoup, Tag, NavigableString
+    import tempfile
+
+    soup = BeautifulSoup(html_content, 'html.parser')
+    doc  = DocxDocument()
+
+    # Remove the default empty paragraph python-docx adds
+    for para in list(doc.paragraphs):
+        p = para._element
+        p.getparent().remove(p)
+
+    def add_runs_from_element(para, el):
+        """
+        Walk el's children and add styled runs to para.
+        Handles NavigableString safely at every level — never calls
+        .children on anything that isn't a Tag.
+        """
+        if not isinstance(el, Tag):
+            # Called directly on a text node — just add it
+            text = str(el)
+            if text.strip():
+                para.add_run(text)
+            return
+
+        for child in list(el.children):
+            if isinstance(child, NavigableString):
+                text = str(child)
+                if text.strip():
+                    para.add_run(text)
+            elif isinstance(child, Tag):
+                tag = child.name or ''
+                if tag in ('strong', 'b'):
+                    run = para.add_run(child.get_text())
+                    run.bold = True
+                elif tag in ('em', 'i'):
+                    run = para.add_run(child.get_text())
+                    run.italic = True
+                elif tag == 'u':
+                    run = para.add_run(child.get_text())
+                    run.underline = True
+                elif tag == 'br':
+                    para.add_run('\n')
+                elif tag == 'span':
+                    run = para.add_run(child.get_text())
+                    style = child.get('style', '')
+                    if 'font-size' in style:
+                        try:
+                            pt = float(style.split('font-size:')[1].split('pt')[0].strip())
+                            run.font.size = Pt(pt)
+                        except Exception:
+                            pass
+                else:
+                    # Unknown inline tag — recurse into its children
+                    add_runs_from_element(para, child)
+            # anything else (Comment, CData, …) is silently skipped
+
+    # ── Locate the content container ────────────────────────────────
+    body = soup.find('body')
+    if not isinstance(body, Tag):
+        body = soup
+
+    wrapper = body.find(class_='docx-page')
+    container = wrapper if isinstance(wrapper, Tag) else body
+
+    # ── Walk top-level block elements ───────────────────────────────
+    for el in list(container.children):
+        if not isinstance(el, Tag):
+            continue          # skip NavigableString whitespace between blocks
+
+        tag = el.name or ''
+
+        if tag in ('p', 'div') and not el.find('table'):
+            para = doc.add_paragraph()
+            style_attr = el.get('style', '')
+            try:
+                from docx.enum.text import WD_ALIGN_PARAGRAPH
+                s = style_attr.replace(' ', '')
+                if 'text-align:center' in s:
+                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                elif 'text-align:right' in s:
+                    para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+                elif 'text-align:justify' in s:
+                    para.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            except Exception:
+                pass
+            add_runs_from_element(para, el)
+
+        elif tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
+            level = int(tag[1])
+            para = doc.add_heading(level=min(level, 9))
+            para.clear()
+            add_runs_from_element(para, el)
+
+        elif tag == 'table':
+            rows = el.find_all('tr')
+            if rows:
+                cols = max((len(r.find_all(['td', 'th'])) for r in rows), default=1)
+                if cols > 0:
+                    tbl = doc.add_table(rows=len(rows), cols=cols)
+                    tbl.style = 'Table Grid'
+                    for ri, row in enumerate(rows):
+                        cells = row.find_all(['td', 'th'])
+                        for ci, cell in enumerate(cells):
+                            if ci < cols:
+                                tbl.cell(ri, ci).text = cell.get_text(separator=' ')
+
+        elif tag == 'br':
+            doc.add_paragraph()
+
+    # Ensure at least one paragraph so python-docx doesn't produce a corrupt file
+    if not doc.paragraphs:
+        doc.add_paragraph('')
+
+    tmp = tempfile.NamedTemporaryFile(suffix='.docx', delete=False)
+    tmp.close()
+    doc.save(tmp.name)
+    return tmp.name
+ 
+ 
 @login_required
 def send_document_email(request, doc_id):
     """
-    Compose and send a merged document as an email attachment.
-    - User picks which SMTP account to send through.
-    - User types any From address — it appears as the sender to the recipient.
-    - Mail sent via Gmail accounts appears in that Gmail account's Sent folder.
+    Step 1 — Compose email, edit document, choose attachment format.
+    Loads draft from DB if one exists for this doc+user.
+    On POST → stores compose data in session and redirects to confirm page.
     """
     if request.user.is_staff:
         merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
     else:
         merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
-
-    accounts = EmailAccount.objects.filter(is_active=True)
-
+ 
+    accounts     = EmailAccount.objects.filter(is_active=True)
+    first        = accounts.first()
+    first_from   = first.display_email if first else ''
+    first_acc_id = str(first.id) if first else ''
+ 
+    # Load draft from DB if it exists
+    db_draft = EmailDraft.objects.filter(
+        merged_doc=merged_doc, created_by=request.user
+    ).first()
+ 
+    has_draft = bool(db_draft)
+ 
     if request.method == 'POST':
-        account_id = request.POST.get('account_id', '').strip()
-        from_email = request.POST.get('from_email', '').strip()
-        to_email   = request.POST.get('to_email', '').strip()
-        subject    = request.POST.get('subject', '').strip()
-        body       = request.POST.get('body', '').strip()
-
-        ctx = {
-            'doc': merged_doc,
-            'accounts': accounts,
-            'account_id': account_id,
-            'from_email': from_email,
-            'to_email': to_email,
-            'subject': subject,
-            'body': body,
+        from_email        = request.POST.get('from_email', '').strip()
+        to_email          = request.POST.get('to_email', '').strip()
+        subject           = request.POST.get('subject', '').strip()
+        body              = request.POST.get('body', '').strip()
+        attachment_format = request.POST.get('attachment_format', 'docx')
+        edited_doc_html   = request.POST.get('edited_doc_html', '').strip()
+ 
+        # Find account_id from from_email
+        account_id = ''
+        for acc in accounts:
+            if acc.display_email == from_email:
+                account_id = str(acc.id)
+                break
+ 
+        if not all([from_email, to_email]):
+            messages.error(request, 'From and To email fields are required.')
+            try:
+                doc_html = _docx_to_html_inner(merged_doc.file.path)
+            except Exception:
+                doc_html = '<p style="color:#c05a4a;">Could not load document.</p>'
+            # Compute original file name (strip timestamp prefix, strip extension)
+            raw_name = os.path.basename(merged_doc.file.name)
+            doc_base_name = os.path.splitext(raw_name[17:] if len(raw_name) > 17 else raw_name)[0]
+            return render(request, 'send_email.html', {
+                'doc': merged_doc, 'accounts': accounts,
+                'account_id': account_id, 'from_email': from_email,
+                'to_email': to_email, 'subject': subject, 'body': body,
+                'attachment_format': attachment_format,
+                'doc_html': doc_html,
+                'doc_html_json': json.dumps(doc_html),
+                'has_draft': has_draft,
+                'doc_base_name': doc_base_name,
+            })
+ 
+        # Store in session for confirm page
+        request.session['email_compose'] = {
+            'doc_id':            doc_id,
+            'account_id':        account_id,
+            'from_email':        from_email,
+            'to_email':          to_email,
+            'subject':           subject,
+            'body':              body,
+            'attachment_format': attachment_format,
+            'edited_doc_html':   edited_doc_html,
         }
+        return redirect(reverse('send_document_email_confirm', args=[doc_id]))
+ 
+    # GET — decide what to show in the editor
+    # Priority: session compose (user came back from confirm page) > DB draft > fresh
 
-        if not all([account_id, from_email, to_email, subject, body]):
-            messages.error(request, 'All fields are required.')
-            return render(request, 'send_email.html', ctx)
+    session_compose = request.session.get('email_compose', {})
+    came_from_confirm = (
+        str(session_compose.get('doc_id', '')) == str(doc_id)
+    )
 
-        account = get_object_or_404(EmailAccount, id=account_id, is_active=True)
+    try:
+        original_doc_html = _docx_to_html_inner(merged_doc.file.path)
+    except Exception:
+        original_doc_html = '<p style="color:#c05a4a;">Could not load document preview.</p>'
 
-        success   = True
+    if came_from_confirm:
+        # Restore exactly what user had typed before going to confirm page
+        doc_html      = session_compose.get('edited_doc_html') or original_doc_html
+        account_id    = session_compose.get('account_id', first_acc_id)
+        from_email    = session_compose.get('from_email', first_from)
+        to_email      = session_compose.get('to_email', '')
+        subject       = session_compose.get('subject', '')
+        body          = session_compose.get('body', '')
+        att_format    = session_compose.get('attachment_format', 'docx')
+    elif db_draft:
+        doc_html      = db_draft.edited_doc_html or original_doc_html
+        account_id    = db_draft.account_id or first_acc_id
+        from_email    = db_draft.from_email or first_from
+        to_email      = db_draft.to_email or ''
+        subject       = db_draft.subject or ''
+        body          = db_draft.body or ''
+        att_format    = db_draft.attachment_format or 'docx'
+    else:
+        # Fresh page — no defaults for subject/body
+        doc_html      = original_doc_html
+        account_id    = first_acc_id
+        from_email    = first_from
+        to_email      = ''
+        subject       = ''
+        body          = ''
+        att_format    = 'docx'
+
+    # Compute the real file name for attachment display (strip 17-char timestamp prefix + extension)
+    raw_name = os.path.basename(merged_doc.file.name)
+    doc_base_name = os.path.splitext(raw_name[17:] if len(raw_name) > 17 else raw_name)[0]
+
+    return render(request, 'send_email.html', {
+        'doc':              merged_doc,
+        'accounts':         accounts,
+        'account_id':       account_id,
+        'from_email':       from_email,
+        'to_email':         to_email,
+        'subject':          subject,
+        'body':             body,
+        'attachment_format': att_format,
+        'doc_html':         doc_html,
+        'doc_html_json':    json.dumps(doc_html),
+        'has_draft':        has_draft,
+        'doc_base_name':    doc_base_name,
+    })
+ 
+ 
+@login_required
+def send_document_email_confirm(request, doc_id):
+    """
+    Step 2 — Show confirmation page and send on POST.
+    """
+    if request.user.is_staff:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
+    else:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
+ 
+    # Retrieve compose data from session
+    compose = request.session.get('email_compose', {})
+    if not compose or str(compose.get('doc_id', '')) != str(doc_id):
+        return redirect(reverse('send_document_email', args=[doc_id]))
+ 
+    if request.method == 'POST' and request.POST.get('action') == 'send':
+        account_id        = request.POST.get('account_id', '').strip()
+        from_email        = request.POST.get('from_email', '').strip()
+        to_email          = request.POST.get('to_email', '').strip()
+        subject           = request.POST.get('subject', '').strip()
+        body              = request.POST.get('body', '').strip()
+        attachment_format = request.POST.get('attachment_format', 'docx')
+        edited_doc_html   = request.POST.get('edited_doc_html', '').strip()
+ 
+        account  = get_object_or_404(EmailAccount, id=account_id, is_active=True)
+        success  = True
         error_msg = ''
-
+        tmp_path  = None
+ 
         try:
-            _send_via_account(account, from_email, to_email, subject, body, merged_doc.file.path)
+            # Build the attachment file
+            if edited_doc_html:
+                # User edited the document — rebuild docx from HTML
+                tmp_docx = _html_to_docx(edited_doc_html, merged_doc.file.path)
+            else:
+                tmp_docx = merged_doc.file.path
+ 
+            if attachment_format == 'pdf':
+                # Convert to PDF
+                import tempfile as _tf
+                tmp_pdf = _tf.NamedTemporaryFile(suffix='.pdf', delete=False)
+                tmp_pdf.close()
+                converted = False
+                try:
+                    from docx2pdf import convert
+                    convert(tmp_docx, tmp_pdf.name)
+                    if os.path.exists(tmp_pdf.name) and os.path.getsize(tmp_pdf.name) > 0:
+                        converted = True
+                except Exception:
+                    pass
+                if not converted:
+                    import subprocess as _sp
+                    import tempfile as _tf2
+                    with _tf2.TemporaryDirectory() as td:
+                        r = _sp.run(
+                            ['libreoffice', '--headless', '--convert-to', 'pdf',
+                             '--outdir', td, tmp_docx],
+                            capture_output=True, timeout=30
+                        )
+                        pdf_out = os.path.join(td, os.path.splitext(os.path.basename(tmp_docx))[0] + '.pdf')
+                        if r.returncode == 0 and os.path.exists(pdf_out):
+                            import shutil
+                            shutil.copy(pdf_out, tmp_pdf.name)
+                            converted = True
+                if not converted:
+                    raise Exception('PDF conversion failed. Make sure Microsoft Word or LibreOffice is installed on the server.')
+                attachment_path = tmp_pdf.name
+                tmp_path = tmp_pdf.name
+            else:
+                attachment_path = tmp_docx
+                tmp_path = tmp_docx if tmp_docx != merged_doc.file.path else None
+
+            # Build real attachment display name (strip 17-char timestamp prefix)
+            raw_name = os.path.basename(merged_doc.file.name)
+            base_name = os.path.splitext(raw_name[17:] if len(raw_name) > 17 else raw_name)[0]
+            display_ext = '.pdf' if attachment_format == 'pdf' else '.docx'
+            attachment_display_name = base_name + display_ext
+
+            _send_via_account(account, from_email, to_email, subject, body,
+                              attachment_path, attachment_display_name)
+ 
         except Exception as exc:
             success   = False
             error_msg = str(exc)
-
+        finally:
+            # Clean up temp files
+            if tmp_path and os.path.exists(tmp_path):
+                try:
+                    os.unlink(tmp_path)
+                except Exception:
+                    pass
+ 
         EmailLog.objects.create(
-            merged_doc=merged_doc,
-            sent_by=request.user,
-            account=account,
-            from_email=from_email,
-            to_email=to_email,
-            subject=subject,
-            body=body,
-            success=success,
-            error_message=error_msg,
+            merged_doc      = merged_doc,
+            sent_by         = request.user,
+            account         = account,
+            from_email      = from_email,
+            to_email        = to_email,
+            subject         = subject,
+            body            = body,
+            edited_doc_html = edited_doc_html,
+            success         = success,
+            error_message   = error_msg,
         )
 
-        # AJAX — return JSON so the frontend can show a success popup then redirect
         is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-        if is_ajax:
-            if success:
-                redirect_url = reverse('email_history') + f'?template={merged_doc.template.id}'
-                return JsonResponse({'success': True, 'redirect_url': redirect_url, 'to_email': to_email})
-            else:
-                return JsonResponse({'success': False, 'error': error_msg})
-
-        # Non-AJAX fallback (plain POST)
         if success:
-            messages.success(request, f'Email sent to {to_email} successfully.')
-            return redirect(reverse('email_history') + f'?template={merged_doc.template.id}')
+            # Clear session compose data
+            request.session.pop('email_compose', None)
+            # Delete DB draft so it no longer appears in Drafts list
+            EmailDraft.objects.filter(
+                merged_doc=merged_doc, created_by=request.user
+            ).delete()
+            redirect_url = reverse('email_history') + f'?template={merged_doc.template.id}&sent=1&to={to_email}'
+            if is_ajax:
+                return JsonResponse({'success': True, 'redirect_url': redirect_url, 'to_email': to_email})
+            return redirect(redirect_url)
+        else:
+            # Keep draft in session so user can go back and retry without retyping
+            if is_ajax:
+                return JsonResponse({'success': False, 'error': error_msg})
+            messages.error(request, f'Failed to send email: {error_msg}')
+            return redirect(reverse('send_document_email', args=[doc_id]))
+ 
+    # GET — render the confirmation page using session compose data
+    compose = request.session.get('email_compose', {})
+    if not compose or str(compose.get('doc_id', '')) != str(doc_id):
+        # No session data — send back to compose
+        return redirect(reverse('send_document_email', args=[doc_id]))
 
-        messages.error(request, f'Failed to send email: {error_msg}')
-        ctx['account_id'] = str(account.id)
-        return render(request, 'send_email.html', ctx)
+    raw_name = os.path.basename(merged_doc.file.name)
+    doc_base_name = os.path.splitext(raw_name[17:] if len(raw_name) > 17 else raw_name)[0]
 
-    # GET — default From = first account's display_email
-    first = accounts.first()
-    return render(request, 'send_email.html', {
-        'doc': merged_doc,
-        'accounts': accounts,
-        'account_id': str(first.id) if first else '',
-        'from_email': first.display_email if first else '',
-        'to_email': '',
-        'subject': f'Document from {merged_doc.template.name}',
-        'body': 'Please find the attached document.',
+    return render(request, 'send_email_confirm.html', {
+        'doc':               merged_doc,
+        'account_id':        compose.get('account_id', ''),
+        'from_email':        compose.get('from_email', ''),
+        'to_email':          compose.get('to_email', ''),
+        'subject':           compose.get('subject', ''),
+        'body':              compose.get('body', ''),
+        'attachment_format': compose.get('attachment_format', 'docx'),
+        'edited_doc_html':   compose.get('edited_doc_html', ''),
+        'doc_base_name':     doc_base_name,
     })
+ 
+@login_required
+def save_email_draft(request, doc_id):
+    """
+    AJAX endpoint — save or update an EmailDraft for this doc+user.
+    Called by the Save Draft button in send_email.html.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+ 
+    if request.user.is_staff:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
+    else:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
+ 
+    account_id        = request.POST.get('account_id', '').strip()
+    from_email        = request.POST.get('from_email', '').strip()
+    to_email          = request.POST.get('to_email', '').strip()
+    subject           = request.POST.get('subject', '').strip()
+    body              = request.POST.get('body', '').strip()
+    attachment_format = request.POST.get('attachment_format', 'docx').strip()
+    edited_doc_html   = request.POST.get('edited_doc_html', '').strip()
+ 
+    try:
+        EmailDraft.objects.update_or_create(
+            merged_doc=merged_doc,
+            created_by=request.user,
+            defaults={
+                'account_id':        account_id,
+                'from_email':        from_email,
+                'to_email':          to_email,
+                'subject':           subject,
+                'body':              body,
+                'attachment_format': attachment_format,
+                'edited_doc_html':   edited_doc_html,
+            }
+        )
+        return JsonResponse({'success': True})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+ 
+ 
+@login_required
+def delete_email_draft(request, doc_id):
+    """
+    Delete the draft for this doc+user.
+    Supports both POST (from delete button) and GET (from clear draft link).
+    Redirects to ?next= param or back to send page.
+    """
+    if request.user.is_staff:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, template__user=request.user)
+    else:
+        merged_doc = get_object_or_404(MergedDocument, id=doc_id, created_by=request.user)
+ 
+    EmailDraft.objects.filter(
+        merged_doc=merged_doc, created_by=request.user
+    ).delete()
+ 
+    next_url = request.GET.get('next') or request.POST.get('next')
+    if next_url:
+        return redirect(next_url)
+ 
+    messages.success(request, 'Draft deleted.')
+    return redirect(reverse('send_document_email', args=[doc_id]))
+ 
+ 
+@login_required
+def email_log_doc_html(request, log_id):
+    """
+    AJAX — return the edited_doc_html stored in an EmailLog as JSON.
+    Falls back to rendering the merged_doc file if no edited HTML was stored.
+    """
+    from django.db.models import Q
+    log = get_object_or_404(
+        EmailLog,
+        Q(sent_by=request.user) | Q(merged_doc__template__user=request.user),
+        id=log_id,
+    )
+
+    if log.edited_doc_html:
+        return JsonResponse({'html': log.edited_doc_html})
+
+    # No edited HTML stored — render from original merged file
+    try:
+        html = _docx_to_html_inner(log.merged_doc.file.path)
+        return JsonResponse({'html': html})
+    except Exception as e:
+        import html as html_lib
+        return JsonResponse({'html': f'<p style="color:#c05a4a;">Preview unavailable: {html_lib.escape(str(e))}</p>'})
+
+
+def _docx_to_html_inner(file_path):
+    """
+    Extract just the inner HTML content from a docx (no full page wrapper).
+    Used for the editable area in the compose page.
+    """
+    from docx import Document
+    import html as html_lib
+ 
+    doc = Document(file_path)
+    parts = []
+ 
+    def run_to_html(run):
+        text = html_lib.escape(run.text)
+        if not text:
+            return ''
+        if run.bold:
+            text = f'<strong>{text}</strong>'
+        if run.italic:
+            text = f'<em>{text}</em>'
+        if run.underline:
+            text = f'<u>{text}</u>'
+        style = []
+        if run.font.size:
+            style.append(f'font-size:{run.font.size.pt}pt')
+        try:
+            if run.font.color and run.font.color.type is not None:
+                style.append(f'color:#{run.font.color.rgb}')
+        except Exception:
+            pass
+        if style:
+            text = f'<span style="{";".join(style)}">{text}</span>'
+        return text
+ 
+    def para_to_html(para):
+        inner = ''.join(run_to_html(r) for r in para.runs)
+        if not inner.strip():
+            return '<p>&nbsp;</p>'
+        align = ''
+        try:
+            if para.alignment:
+                from docx.enum.text import WD_ALIGN_PARAGRAPH
+                if para.alignment == WD_ALIGN_PARAGRAPH.CENTER:
+                    align = ' style="text-align:center"'
+                elif para.alignment == WD_ALIGN_PARAGRAPH.RIGHT:
+                    align = ' style="text-align:right"'
+                elif para.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY:
+                    align = ' style="text-align:justify"'
+        except Exception:
+            pass
+        if para.style and para.style.name.startswith('Heading'):
+            try:
+                level = min(max(int(para.style.name.split()[-1]), 1), 6)
+            except Exception:
+                level = 2
+            return f'<h{level}{align}>{inner}</h{level}>'
+        return f'<p{align}>{inner}</p>'
+ 
+    def table_to_html(table):
+        rows_html = []
+        for row in table.rows:
+            cells = ''.join(
+                f'<td style="border:1px solid #ccc;padding:6px 10px;">'
+                f'{"".join(run_to_html(r) for p in cell.paragraphs for r in p.runs)}'
+                f'</td>'
+                for cell in row.cells
+            )
+            rows_html.append(f'<tr>{cells}</tr>')
+        return '<table style="border-collapse:collapse;width:100%;margin:12px 0;">' + ''.join(rows_html) + '</table>'
+ 
+    body = doc.element.body
+    for child in body:
+        tag = child.tag.split('}')[-1] if '}' in child.tag else child.tag
+        if tag == 'p':
+            from docx.text.paragraph import Paragraph
+            parts.append(para_to_html(Paragraph(child, doc)))
+        elif tag == 'tbl':
+            from docx.table import Table
+            parts.append(table_to_html(Table(child, doc)))
+ 
+    return ''.join(parts)
+
+
+@login_required
+@login_required
+def email_log_doc_preview(request, log_id):
+    """
+    AJAX — returns the document HTML for a specific EmailLog entry as JSON.
+    Uses saved edited_doc_html if present, otherwise re-renders from the merged doc file.
+    Accessible by: staff who owns the template OR the user who sent the email.
+    """
+    from mailapp.models import EmailLog as ELog
+    from django.db.models import Q
+
+    # Allow access if the user sent the email OR is staff who owns the template
+    log = get_object_or_404(
+        ELog,
+        Q(sent_by=request.user) | Q(merged_doc__template__user=request.user),
+        id=log_id,
+    )
+
+    if log.edited_doc_html:
+        return JsonResponse({'html': log.edited_doc_html})
+
+    # Fall back to rendering from the merged document file
+    try:
+        html = _docx_to_html_inner(log.merged_doc.file.path)
+        return JsonResponse({'html': html})
+    except Exception as e:
+        import traceback
+        return JsonResponse({'error': str(e), 'trace': traceback.format_exc()}, status=500)
+
+
 
 
 @login_required
 def email_history(request):
     """All sent emails, filterable by template."""
     from django.db.models import Q
-    template_id = request.GET.get('template')
+    template_id         = request.GET.get('template')
     selected_from_email = request.GET.get('from_email')
-    selected_to_email = request.GET.get('to_email')
-    selected_user = request.GET.get('user')
-    sort_order = request.GET.get('sort_order', 'desc')
+    selected_to_email   = request.GET.get('to_email')
+    selected_user       = request.GET.get('user')
+    sort_order          = request.GET.get('sort_order', 'desc')
 
     if request.user.is_staff:
         logs = EmailLog.objects.filter(
@@ -1288,81 +1868,71 @@ def email_history(request):
         template = get_object_or_404(TF, id=template_id)
         logs = logs.filter(merged_doc__template=template)
 
-    # Filter by From Email
     if selected_from_email:
         logs = logs.filter(from_email=selected_from_email)
-
-    # Filter by To Email
     if selected_to_email:
         logs = logs.filter(to_email=selected_to_email)
-
-    # Filter by User (Sent By)
     if selected_user and request.user.is_staff:
         logs = logs.filter(sent_by_id=selected_user)
 
-    # Apply sorting
-    if sort_order == 'asc':
-        logs = logs.order_by('sent_at')
-    else:
-        logs = logs.order_by('-sent_at')
+    logs = logs.order_by('sent_at') if sort_order == 'asc' else logs.order_by('-sent_at')
 
-    # Get unique from emails for dropdown
     if request.user.is_staff:
-        email_scope_filter = Q(merged_doc__template__user=request.user)
+        scope_q = Q(merged_doc__template__user=request.user)
     else:
-        email_scope_filter = Q(sent_by=request.user)
+        scope_q = Q(sent_by=request.user)
 
-    unique_from_emails = EmailLog.objects.filter(
-        email_scope_filter
-    ).values_list('from_email', flat=True).distinct().order_by('from_email')
+    unique_from_emails = (EmailLog.objects.filter(scope_q)
+                          .values_list('from_email', flat=True).distinct().order_by('from_email'))
+    unique_to_emails   = (EmailLog.objects.filter(scope_q)
+                          .values_list('to_email',   flat=True).distinct().order_by('to_email'))
 
-    # Get unique to emails for dropdown
-    unique_to_emails = EmailLog.objects.filter(
-        email_scope_filter
-    ).values_list('to_email', flat=True).distinct().order_by('to_email')
-
-    # All templates available to this user for the filter bar
+    from template.models import TemplateFile as TF2
     if request.user.is_staff:
-        from template.models import TemplateFile as TF2
         all_templates = TF2.objects.filter(user=request.user).order_by('name')
     else:
-        from template.models import TemplateAssignment, TemplateFile as TF2
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user).values_list('template_id', flat=True)
+        assigned_ids  = get_user_accessible_template_ids(request.user)
         all_templates = TF2.objects.filter(
             Q(id__in=assigned_ids) | Q(assigned_to_all=True)
         ).order_by('name')
 
-    # Get all users for staff filter dropdown
-    from django.contrib.auth.models import User
-    if request.user.is_staff:
-        all_users = User.objects.filter(is_staff=False).order_by('username')
-    else:
-        all_users = []
+    from django.contrib.auth.models import User as _User
+    all_users = _User.objects.filter(is_staff=False).order_by('username') if request.user.is_staff else []
 
-    # Get selected user's username for display
     selected_user_username = None
     if selected_user:
         try:
-            selected_user_obj = User.objects.get(id=selected_user)
-            selected_user_username = selected_user_obj.username
-        except User.DoesNotExist:
+            selected_user_username = _User.objects.get(id=selected_user).username
+        except _User.DoesNotExist:
             pass
 
     return render(request, 'email_history.html', {
-        'logs': logs,
-        'template': template,
-        'all_templates': all_templates,
-        'unique_from_emails': unique_from_emails,
-        'unique_to_emails': unique_to_emails,
-        'selected_from_email': selected_from_email,
-        'selected_to_email': selected_to_email,
-        'selected_user': selected_user,
+        'logs':                  logs,
+        'template':              template,
+        'all_templates':         all_templates,
+        'unique_from_emails':    unique_from_emails,
+        'unique_to_emails':      unique_to_emails,
+        'selected_from_email':   selected_from_email,
+        'selected_to_email':     selected_to_email,
+        'selected_user':         selected_user,
         'selected_user_username': selected_user_username,
-        'all_users': all_users,
-        'sort_order': sort_order,
+        'all_users':             all_users,
+        'sort_order':            sort_order,
     })
 
+
+@login_required
+def email_drafts(request):
+    """List all email drafts for the current user."""
+    if request.user.is_staff:
+        drafts = EmailDraft.objects.filter(
+            merged_doc__template__user=request.user
+        ).select_related('merged_doc', 'merged_doc__template', 'created_by').order_by('-saved_at')
+    else:
+        drafts = EmailDraft.objects.filter(
+            created_by=request.user
+        ).select_related('merged_doc', 'merged_doc__template').order_by('-saved_at')
+    return render(request, 'email_drafts.html', {'drafts': drafts})
 
 
 # EMAIL ACCOUNT MANAGEMENT  (admin-only)
@@ -1391,6 +1961,7 @@ def email_account_add(request):
         username      = request.POST.get('username', '').strip()
         password      = request.POST.get('password', '').strip()
         display_email = request.POST.get('display_email', '').strip()
+        sender_name   = request.POST.get('sender_name', '').strip()
         is_active     = request.POST.get('is_active') == 'on'
 
         errors = {}
@@ -1418,6 +1989,7 @@ def email_account_add(request):
             smtp_host=smtp_host, smtp_port=port,
             use_tls=use_tls, username=username,
             password=password, display_email=display_email,
+            sender_name=sender_name,
             is_active=is_active,
         )
         messages.success(request, f'Account "{name}" added successfully.')
@@ -1436,43 +2008,42 @@ def email_account_edit(request, account_id):
     account = get_object_or_404(EmailAccount, id=account_id)
 
     if request.method == 'POST':
-        name          = request.POST.get('name', '').strip()
-        provider      = request.POST.get('provider', 'gmail').strip()
-        smtp_host     = request.POST.get('smtp_host', '').strip()
-        smtp_port     = request.POST.get('smtp_port', '587').strip()
-        use_tls       = request.POST.get('use_tls') == 'on'
-        username      = request.POST.get('username', '').strip()
-        password      = request.POST.get('password', '').strip()
         display_email = request.POST.get('display_email', '').strip()
-        is_active     = request.POST.get('is_active') == 'on'
+        sender_name   = request.POST.get('sender_name', '').strip()
+        password      = request.POST.get('password', '').strip()
+        provider      = request.POST.get('provider', account.provider).strip()
+
+        # Advanced fields — fall back to existing values if not provided
+        name      = request.POST.get('name', '').strip()      or account.name
+        username  = request.POST.get('username', '').strip()  or account.username
+        smtp_host = request.POST.get('smtp_host', '').strip() or account.smtp_host
+        smtp_port = request.POST.get('smtp_port', '').strip()
+        use_tls   = request.POST.get('use_tls') == 'on'
+        is_active = request.POST.get('is_active') == 'on'
 
         errors = {}
-        if not name:          errors['name'] = 'Required.'
-        if not smtp_host:     errors['smtp_host'] = 'Required.'
-        if not username:      errors['username'] = 'Required.'
-        if not display_email: errors['display_email'] = 'Required.'
+        if not display_email:
+            errors['display_email'] = 'Required.'
 
         try:
-            port = int(smtp_port)
+            port = int(smtp_port) if smtp_port else account.smtp_port
         except (ValueError, TypeError):
-            errors['smtp_port'] = 'Must be a number.'
             port = account.smtp_port
 
         if errors:
             return render(request, 'email_account_edit.html', {
                 'account': account,
                 'errors': errors,
-                'form': request.POST,
-                'providers': EmailAccount.PROVIDER_CHOICES,
             })
 
-        account.name          = name
+        account.display_email = display_email
+        account.sender_name   = sender_name
         account.provider      = provider
+        account.name          = name
+        account.username      = username
         account.smtp_host     = smtp_host
         account.smtp_port     = port
         account.use_tls       = use_tls
-        account.username      = username
-        account.display_email = display_email
         account.is_active     = is_active
         if password:
             account.password  = password

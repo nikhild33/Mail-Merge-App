@@ -17,7 +17,7 @@
 
     <div class="overview-container">
 
-        <!-- ── Header ── -->
+        <!-- Header -->
         <div class="header-section">
             <div class="header-icon">
                 <i class="fas fa-shield-alt"></i>
@@ -26,10 +26,9 @@
                 <h1 class="page-title">Admin Overview</h1>
                 <p class="page-subtitle">Platform-wide analytics across all users and templates</p>
             </div>
-           
         </div>
 
-        <!-- ── Stat Cards ── -->
+        <!-- Stat Cards -->
         <div class="stats-grid">
             <div class="stat-card" data-animate>
                 <div class="stat-icon"><i class="fas fa-users"></i></div>
@@ -59,7 +58,6 @@
                     <div class="stat-label">Merges This Month</div>
                 </div>
             </div>
-           
             <div class="stat-card" data-animate>
                 <div class="stat-icon"><i class="fas fa-paper-plane"></i></div>
                 <div class="stat-content">
@@ -69,21 +67,17 @@
             </div>
         </div>
 
-        <!-- ══════════════════════════════════════════
-             USER BREAKDOWN
-        ══════════════════════════════════════════ -->
+        <!-- USER BREAKDOWN -->
         <div class="analytics-section">
             <div class="section-header-row">
                 <h2 class="section-title">
                     <i class="fas fa-users"></i> User Breakdown
                 </h2>
                 <div class="section-controls">
-                    <!-- Chart tab pills (only shown in chart view) -->
                     <div class="chart-tabs" id="userChartTabs" style="display:none;">
                         <button class="chart-tab active" data-user-chart="merges">Merges</button>
                         <button class="chart-tab" data-user-chart="templates">Templates</button>
                     </div>
-                    <!-- View toggle -->
                     <div class="view-toggle">
                         <button class="view-btn active" id="userViewTable" title="Table view">
                             <i class="fas fa-table"></i>
@@ -92,7 +86,6 @@
                             <i class="fas fa-chart-bar"></i>
                         </button>
                     </div>
-                    <!-- Search (table only) -->
                     <div class="search-box" id="userSearchBox">
                         <i class="fas fa-search"></i>
                         <input type="text" id="userSearchInput" placeholder="Search users…" autocomplete="off">
@@ -103,7 +96,6 @@
                 </div>
             </div>
 
-            <!-- TABLE VIEW -->
             <div id="userTableView">
                 <div class="table-container">
                     <table class="analytics-table" id="userTable">
@@ -119,7 +111,7 @@
                         </thead>
                         <tbody id="userTableBody">
                             {% for u in user_stats %}
-                            <tr class="user-row"
+                            <tr class="user-row {% if forloop.counter > 5 %}user-extra{% endif %}"
                                 data-username="{{ u.username|lower }}"
                                 data-last-login-ts="{{ u.last_login|date:'U'|default:'0' }}"
                                 data-joined-ts="{{ u.date_joined|date:'U'|default:'0' }}">
@@ -129,7 +121,7 @@
                                         <div class="user-cell-info">
                                             <span class="username-text">{{ u.username }}</span>
                                             {% if u.last_login %}
-                                                <span class="user-status-dot online" title="Has logged in before"></span>
+                                                <span class="user-status-dot online" title="Has logged in"></span>
                                             {% else %}
                                                 <span class="user-status-dot never" title="Never logged in"></span>
                                             {% endif %}
@@ -148,23 +140,15 @@
                                         <span class="never-badge"><i class="fas fa-clock"></i> Never</span>
                                     {% endif %}
                                 </td>
-                                <td>
-                                    <span class="joined-date">{{ u.date_joined|date:"M d, Y" }}</span>
-                                </td>
+                                <td><span class="joined-date">{{ u.date_joined|date:"M d, Y" }}</span></td>
                                 <td>
                                     <div class="activity-bar-wrap">
-                                        <div class="activity-bar"
-                                             data-merges="{{ u.merge_count }}"
-                                             style="width:0%"></div>
+                                        <div class="activity-bar" data-merges="{{ u.merge_count }}" style="width:0%"></div>
                                     </div>
                                 </td>
                             </tr>
                             {% empty %}
-                            <tr>
-                                <td colspan="6" class="empty-message">
-                                    <i class="fas fa-user-slash"></i> No regular users found.
-                                </td>
-                            </tr>
+                            <tr><td colspan="6" class="empty-message"><i class="fas fa-user-slash"></i> No regular users found.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
@@ -173,16 +157,22 @@
                         <p>No users matching "<span id="userSearchQuery"></span>"</p>
                     </div>
                 </div>
+                {% if user_stats|length > 5 %}
+                <div class="show-more-wrap">
+                    <button class="show-more-btn" id="userToggleBtn">
+                        <i class="fas fa-chevron-down" id="userToggleIcon"></i>
+                        <span id="userToggleLabel">Show {{ user_stats|length|add:"-5" }} more users</span>
+                    </button>
+                </div>
+                {% endif %}
             </div>
 
-            <!-- CHART VIEW -->
             <div id="userChartView" style="display:none;">
-                <div class="chart-wrap">
+                <div class="chart-wrap vertical-chart-wrap">
                     <canvas id="userChart"></canvas>
                 </div>
             </div>
 
-            <!-- Hidden data nodes for JS to read -->
             <div id="userChartData" style="display:none;"
                  data-labels="{% for u in user_stats %}{{ u.username }}|{% endfor %}"
                  data-merges="{% for u in user_stats %}{{ u.merge_count }},{% endfor %}"
@@ -190,15 +180,10 @@
             </div>
         </div>
 
-        <!-- ══════════════════════════════════════════
-             RECENT ACTIVITY
-        ══════════════════════════════════════════ -->
+        <!-- RECENT ACTIVITY -->
         <div class="activity-section">
-            <h2 class="section-title">
-                <i class="fas fa-clock"></i> Recent Activity
-            </h2>
+            <h2 class="section-title"><i class="fas fa-clock"></i> Recent Activity</h2>
             <div class="activity-grid">
-
                 <div class="activity-card">
                     <div class="activity-header">
                         <i class="fas fa-file-alt"></i>
@@ -217,14 +202,10 @@
                             </div>
                         </div>
                         {% empty %}
-                        <div class="activity-empty">
-                            <i class="fas fa-inbox"></i>
-                            <p>No templates uploaded yet.</p>
-                        </div>
+                        <div class="activity-empty"><i class="fas fa-inbox"></i><p>No templates uploaded yet.</p></div>
                         {% endfor %}
                     </div>
                 </div>
-
                 <div class="activity-card">
                     <div class="activity-header">
                         <i class="fas fa-file-export"></i>
@@ -237,33 +218,24 @@
                             <div class="activity-item-content">
                                 <div class="activity-item-title">{{ merge.template.name }}</div>
                                 <div class="activity-item-meta">
-                                    <span>
-                                        <i class="fas fa-user"></i>
-                                        {% if merge.created_by %}{{ merge.created_by.username }}{% else %}—{% endif %}
-                                    </span>
+                                    <span><i class="fas fa-user"></i> {% if merge.created_by %}{{ merge.created_by.username }}{% else %}—{% endif %}</span>
                                     <span>{{ merge.created_at|date:"M d, Y" }}</span>
                                 </div>
                             </div>
                         </div>
                         {% empty %}
-                        <div class="activity-empty">
-                            <i class="fas fa-inbox"></i>
-                            <p>No documents generated yet.</p>
-                        </div>
+                        <div class="activity-empty"><i class="fas fa-inbox"></i><p>No documents generated yet.</p></div>
                         {% endfor %}
                     </div>
                 </div>
-
             </div>
         </div>
 
-        <!-- ══════════════════════════════════════════
-             CATEGORY ANALYTICS
-        ══════════════════════════════════════════ -->
+        <!-- CATEGORY ANALYTICS (top 5 + show more) -->
         <div class="analytics-section">
-            <h2 class="section-title">
-                <i class="fas fa-chart-bar"></i> Category Analytics
-            </h2>
+            <div class="section-header-row">
+                <h2 class="section-title"><i class="fas fa-chart-bar"></i> Category Analytics</h2>
+            </div>
             <div class="table-container">
                 <table class="analytics-table">
                     <thead>
@@ -275,37 +247,35 @@
                     </thead>
                     <tbody>
                         {% for cat in category_stats %}
-                        <tr>
+                        <tr class="cat-row {% if forloop.counter > 5 %}cat-extra{% endif %}">
                             <td><span class="category-badge">{{ cat.category__name|default:"Uncategorized" }}</span></td>
                             <td><span class="stat-badge">{{ cat.template_count }}</span></td>
                             <td><span class="count-badge">{{ cat.merge_count }}</span></td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="3" class="empty-message">No category data available.</td>
-                        </tr>
+                        <tr><td colspan="3" class="empty-message">No category data available.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
+            {% if category_stats|length > 5 %}
+            <div class="show-more-wrap">
+                <button class="show-more-btn" id="catToggleBtn">
+                    <i class="fas fa-chevron-down" id="catToggleIcon"></i>
+                    <span id="catToggleLabel">Show {{ category_stats|length|add:"-5" }} more categories</span>
+                </button>
+            </div>
+            {% endif %}
         </div>
 
-        <!-- ══════════════════════════════════════════
-             TEMPLATE USAGE (top 10 + expand)
-        ══════════════════════════════════════════ -->
+        <!-- TEMPLATE USAGE (top 10 + show more) -->
         <div class="analytics-section">
             <div class="section-header-row">
-                <h2 class="section-title">
-                    <i class="fas fa-chart-line"></i> Template Usage
-                </h2>
+                <h2 class="section-title"><i class="fas fa-chart-line"></i> Template Usage</h2>
                 <div class="section-controls">
                     <div class="view-toggle">
-                        <button class="view-btn active" id="tmplViewTable" title="Table view">
-                            <i class="fas fa-table"></i>
-                        </button>
-                        <button class="view-btn" id="tmplViewChart" title="Chart view">
-                            <i class="fas fa-chart-bar"></i>
-                        </button>
+                        <button class="view-btn active" id="tmplViewTable" title="Table view"><i class="fas fa-table"></i></button>
+                        <button class="view-btn" id="tmplViewChart" title="Chart view"><i class="fas fa-chart-bar"></i></button>
                     </div>
                 </div>
             </div>
@@ -314,22 +284,17 @@
                 <div class="summary-item">
                     <span class="summary-label">Most Used:</span>
                     <span class="summary-value">
-                        {% if most_used_template %}{{ most_used_template.name }}
-                            <span class="summary-sub">by {{ most_used_template.user.username }}</span>
-                        {% else %}—{% endif %}
+                        {% if most_used_template %}{{ most_used_template.name }}<span class="summary-sub">by {{ most_used_template.user.username }}</span>{% else %}—{% endif %}
                     </span>
                 </div>
                 <div class="summary-item">
                     <span class="summary-label">Least Used:</span>
                     <span class="summary-value">
-                        {% if least_used_template %}{{ least_used_template.name }}
-                            <span class="summary-sub">by {{ least_used_template.user.username }}</span>
-                        {% else %}—{% endif %}
+                        {% if least_used_template %}{{ least_used_template.name }}<span class="summary-sub">by {{ least_used_template.user.username }}</span>{% else %}—{% endif %}
                     </span>
                 </div>
             </div>
 
-            <!-- TABLE VIEW -->
             <div id="tmplTableView">
                 <div class="table-container">
                     <table class="analytics-table">
@@ -360,14 +325,11 @@
                                 <td><span class="count-badge">{{ template.merge_count }}</span></td>
                             </tr>
                             {% empty %}
-                            <tr>
-                                <td colspan="4" class="empty-message">No usage data available.</td>
-                            </tr>
+                            <tr><td colspan="4" class="empty-message">No usage data available.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-
                 {% if template_usage|length > 10 %}
                 <div class="show-more-wrap">
                     <button class="show-more-btn" id="tmplToggleBtn">
@@ -378,42 +340,29 @@
                 {% endif %}
             </div>
 
-            <!-- CHART VIEW (top 10 only) -->
             <div id="tmplChartView" style="display:none;">
-                <p class="chart-note"><i class="fas fa-info-circle"></i> Showing top 10 templates by merge count</p>
-                <div class="chart-wrap">
+                <p class="chart-note"><i class="fas fa-info-circle"></i> Top 10 templates by merge count</p>
+                <div class="chart-wrap vertical-chart-wrap">
                     <canvas id="templateChart"></canvas>
                 </div>
             </div>
 
-            <!-- Hidden data for chart JS -->
             <div id="tmplChartData" style="display:none;"
                  data-labels="{% for t in template_usage|slice:':10' %}{{ t.name }}|{% endfor %}"
                  data-merges="{% for t in template_usage|slice:':10' %}{{ t.merge_count }},{% endfor %}">
             </div>
         </div>
 
-        <!-- ══════════════════════════════════════════
-             FIELD ANALYTICS
-        ══════════════════════════════════════════ -->
+        <!-- FIELD ANALYTICS (top 5 + show more) -->
         <div class="analytics-section">
-            <h2 class="section-title">
-                <i class="fas fa-tags"></i> Field Analytics
-            </h2>
-
-           
-
-            <div class="subsection-title">
-                <i class="fas fa-layer-group"></i> Templates With Most Fields
-            </div>
-            <div class="templates-list">
+            <h2 class="section-title"><i class="fas fa-tags"></i> Field Analytics</h2>
+            <div class="subsection-title"><i class="fas fa-layer-group"></i> Templates With Most Fields</div>
+            <div class="templates-list" id="fieldList">
                 {% for template in templates_with_most_fields %}
-                <div class="template-item">
+                <div class="template-item {% if forloop.counter > 5 %}field-extra{% endif %}">
                     <div class="template-item-left">
                         <span class="template-name">{{ template.name }}</span>
-                        <span class="template-owner">
-                            <i class="fas fa-user"></i> {{ template.user.username }}
-                        </span>
+                        <span class="template-owner"><i class="fas fa-user"></i> {{ template.user.username }}</span>
                     </div>
                     <span class="field-count">{{ template.field_count }} fields</span>
                 </div>
@@ -421,17 +370,20 @@
                 <div class="empty-message">No field data available.</div>
                 {% endfor %}
             </div>
+            {% if templates_with_most_fields|length > 5 %}
+            <div class="show-more-wrap">
+                <button class="show-more-btn" id="fieldToggleBtn">
+                    <i class="fas fa-chevron-down" id="fieldToggleIcon"></i>
+                    <span id="fieldToggleLabel">Show {{ templates_with_most_fields|length|add:"-5" }} more</span>
+                </button>
+            </div>
+            {% endif %}
         </div>
 
-
-        <!-- ══════════════════════════════════════════
-             EMAIL HISTORY OVERVIEW
-        ══════════════════════════════════════════ -->
+        <!-- EMAIL HISTORY (latest 10 + show more) -->
         <div class="analytics-section">
             <div class="section-header-row">
-                <h2 class="section-title">
-                    <i class="fas fa-envelope-open-text"></i> Email History
-                </h2>
+                <h2 class="section-title"><i class="fas fa-envelope-open-text"></i> Email History</h2>
                 <div class="section-controls">
                     <div class="email-stat-pills">
                         <span class="email-pill success">
@@ -463,37 +415,23 @@
                     </thead>
                     <tbody>
                         {% for email in recent_emails %}
-                        <tr>
+                        <tr class="email-hist-row {% if forloop.counter > 10 %}email-extra{% endif %}">
                             <td>
                                 {% if email.success %}
-                                    <span class="email-status-badge delivered">
-                                        <i class="fas fa-check-circle"></i> Delivered
-                                    </span>
+                                    <span class="email-status-badge delivered"><i class="fas fa-check-circle"></i> Delivered</span>
                                 {% else %}
-                                    <span class="email-status-badge failed">
-                                        <i class="fas fa-times-circle"></i> Failed
-                                    </span>
+                                    <span class="email-status-badge failed"><i class="fas fa-times-circle"></i> Failed</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <div class="email-recipient">
-                                    <span class="recipient-addr">{{ email.to_email }}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="email-subject" title="{{ email.subject }}">{{ email.subject|truncatechars:40 }}</span>
-                            </td>
-                            <td>
-                                <span class="stat-badge">{{ email.merged_doc.template.name|truncatechars:25 }}</span>
-                            </td>
+                            <td><span class="recipient-addr">{{ email.to_email }}</span></td>
+                            <td><span class="email-subject" title="{{ email.subject }}">{{ email.subject|truncatechars:40 }}</span></td>
+                            <td><span class="stat-badge">{{ email.merged_doc.template.name|truncatechars:25 }}</span></td>
                             <td>
                                 <div class="user-cell-sm">
                                     {% if email.sent_by %}
                                         <div class="user-avatar-sm">{{ email.sent_by.username|first|upper }}</div>
                                         {{ email.sent_by.username }}
-                                    {% else %}
-                                        <span class="muted">—</span>
-                                    {% endif %}
+                                    {% else %}<span class="muted">—</span>{% endif %}
                                 </div>
                             </td>
                             <td>
@@ -504,17 +442,21 @@
                             </td>
                         </tr>
                         {% empty %}
-                        <tr>
-                            <td colspan="6" class="empty-message">
-                                <i class="fas fa-inbox"></i> No emails have been sent yet.
-                            </td>
-                        </tr>
+                        <tr><td colspan="6" class="empty-message"><i class="fas fa-inbox"></i> No emails have been sent yet.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
 
-            <!-- Email success/fail donut chart -->
+            {% if recent_emails|length > 10 %}
+            <div class="show-more-wrap">
+                <button class="show-more-btn" id="emailToggleBtn">
+                    <i class="fas fa-chevron-down" id="emailToggleIcon"></i>
+                    <span id="emailToggleLabel">Show {{ recent_emails|length|add:"-10" }} more emails</span>
+                </button>
+            </div>
+            {% endif %}
+
             {% if total_emails_sent > 0 %}
             <div class="email-chart-row">
                 <div class="email-donut-wrap">
@@ -542,8 +484,8 @@
             {% endif %}
         </div>
 
-    </div><!-- /overview-container -->
-</div><!-- /overview-wrapper -->
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}

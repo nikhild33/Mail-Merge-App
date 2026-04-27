@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Confirm & Send · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/send_email.css' %}">
+<style>
+.step-bar {
+    display: flex; align-items: center; margin-bottom: 24px;
+    background: white; border-radius: 12px;
+    border: 1px solid rgba(126,107,86,0.12);
+    padding: 14px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.step-item { display: flex; align-items: center; gap: 8px; flex: 1; }
+.step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+}
+.step-item.done     .step-num { background: #5a9a5a; color: white; }
+.step-item.active   .step-num { background: #7E6B56; color: white; }
+.step-item.inactive .step-num { background: rgba(126,107,86,0.08); color: #CBBAA8; }
+.step-label { font-size: 13px; font-weight: 600; }
+.step-item.done     .step-label { color: #5a9a5a; }
+.step-item.active   .step-label { color: #7E6B56; }
+.step-item.inactive .step-label { color: #CBBAA8; }
+.step-connector { flex: 0 0 30px; height: 2px; background: rgba(126,107,86,0.12); margin: 0 8px; }
+
+.confirm-card {
+    background: white; border-radius: 16px;
+    border: 1px solid rgba(126,107,86,0.15);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    margin-bottom: 16px; overflow: hidden;
+}
+.confirm-card .card-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 20px;
+    background: rgba(126,107,86,0.03);
+    border-bottom: 1px solid rgba(126,107,86,0.10);
+}
+.confirm-card .card-header h2 {
+    font-size: 15px; font-weight: 650; color: #2C2620; margin: 0;
+}
+.confirm-card .card-header i { color: #7E6B56; font-size: 15px; }
+.confirm-table { width: 100%; border-collapse: collapse; }
+.confirm-table td {
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(126,107,86,0.07);
+    font-size: 13.5px; vertical-align: top;
+}
+.confirm-table tr:last-child td { border-bottom: none; }
+.confirm-table td:first-child {
+    width: 140px; color: #9C8B7A; font-weight: 600; white-space: nowrap;
+}
+.confirm-table td:last-child { color: #2C2620; word-break: break-word; }
+.attach-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(126,107,86,0.07);
+    border: 1px solid rgba(126,107,86,0.18);
+    border-radius: 6px; padding: 4px 10px;
+    font-size: 12px; font-weight: 600; color: #7E6B56;
+}
+.doc-preview-box {
+    background: #f9f7f4; border: 1px solid rgba(126,107,86,0.15);
+    border-radius: 10px; padding: 20px 24px;
+    max-height: 320px; overflow-y: auto;
+    font-family: 'Calibri','Segoe UI',sans-serif;
+    font-size: 11pt; line-height: 1.6; color: #2C2620;
+}
+.doc-preview-box p { margin: 0 0 6px 0; }
+.doc-preview-box table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.doc-preview-box td, .doc-preview-box th { border: 1px solid #ccc; padding: 5px 9px; }
+.action-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+.btn-send-final {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 28px; background: #7E6B56; color: white;
+    border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.btn-send-final:hover { background: #6A5844; transform: translateY(-1px); }
+.btn-send-final:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-back-edit {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 22px; background: white; color: #7E6B56;
+    border: 2px solid #7E6B56; border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; text-decoration: none; transition: all 0.2s; font-family: inherit;
+}
+.btn-back-edit:hover { background: rgba(126,107,86,0.06); }
+.sending-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(44,38,32,0.45); z-index: 9999;
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 16px;
+    color: white; font-size: 15px; font-weight: 600;
+}
+.sending-overlay.show { display: flex; }
+.spinner-lg {
+    width: 48px; height: 48px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-top-color: white; border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="sending-overlay" id="sendingOverlay">
+    <div class="spinner-lg"></div>
+    <span>Sending email&hellip;</span>
+</div>
+
+<a href="{% url 'send_document_email' doc.id %}" class="back-arrow">
+    <i class="fas fa-arrow-left"></i>
+</a>
+
+<div class="email-wrapper" style="max-width:800px;">
+    <div class="page-header">
+        <div class="page-header-icon"><i class="fas fa-paper-plane"></i></div>
+        <div>
+            <h1>Confirm &amp; Send</h1>
+            <p>Review your email details before sending</p>
+        </div>
+    </div>
+
+    <div class="step-bar">
+        <div class="step-item done">
+            <div class="step-num"><i class="fas fa-check" style="font-size:10px;"></i></div>
+            <span class="step-label">Compose &amp; Edit</span>
+        </div>
+        <div class="step-connector" style="background:#5a9a5a;"></div>
+        <div class="step-item active">
+            <div class="step-num">2</div>
+            <span class="step-label">Confirm &amp; Send</span>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+        <div style="margin-bottom:14px;padding:12px 16px;border-radius:10px;
+            background:{% if message.tags == 'success' %}rgba(90,154,90,0.1){% else %}rgba(192,90,74,0.08){% endif %};
+            border:1px solid {% if message.tags == 'success' %}rgba(90,154,90,0.3){% else %}rgba(192,90,74,0.25){% endif %};
+            color:{% if message.tags == 'success' %}#3a7a3a{% else %}#c05a4a{% endif %};font-size:13px;">
+            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Email Summary -->
+    <div class="confirm-card">
+        <div class="card-header">
+            <i class="fas fa-envelope"></i>
+            <h2>Email Details</h2>
+        </div>
+        <table class="confirm-table">
+            <tr>
+                <td><i class="fas fa-paper-plane fa-xs" style="margin-right:5px;"></i>From</td>
+                <td>{{ from_email }}</td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-user fa-xs" style="margin-right:5px;"></i>To</td>
+                <td>{{ to_email }}</td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-heading fa-xs" style="margin-right:5px;"></i>Subject</td>
+                <td>{% if subject %}{{ subject }}{% else %}<span style="color:#CBBAA8;font-style:italic;">(no subject)</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-align-left fa-xs" style="margin-right:5px;"></i>Message</td>
+                <td>{% if body %}<div style="white-space:pre-wrap;">{{ body }}</div>{% else %}<span style="color:#CBBAA8;font-style:italic;">(no message body)</span>{% endif %}</td>
+            </tr>
+            <tr>
+                <td><i class="fas fa-paperclip fa-xs" style="margin-right:5px;"></i>Attachment</td>
+                <td>
+                    <span class="attach-badge">
+                        {% if attachment_format == 'pdf' %}
+                            <i class="fas fa-file-pdf" style="color:#C0392B;"></i> {{ doc_base_name }}.pdf
+                        {% else %}
+                            <i class="fas fa-file-word" style="color:#2B579A;"></i> {{ doc_base_name }}.docx
+                        {% endif %}
+                    </span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Document Preview -->
+    {% if edited_doc_html %}
+    <div class="confirm-card">
+        <div class="card-header">
+            <i class="fas fa-file-alt"></i>
+            <h2>Document Preview</h2>
+        </div>
+        <div style="padding:16px 20px;">
+            <div class="doc-preview-box">{{ edited_doc_html|safe }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Hidden send form -->
+    <form method="POST" action="{% url 'send_document_email_confirm' doc.id %}" id="sendForm">
+        {% csrf_token %}
+        <input type="hidden" name="action"            value="send">
+        <input type="hidden" name="account_id"        value="{{ account_id }}">
+        <input type="hidden" name="from_email"        value="{{ from_email }}">
+        <input type="hidden" name="to_email"          value="{{ to_email }}">
+        <input type="hidden" name="subject"           value="{{ subject }}">
+        <input type="hidden" name="body"              value="{{ body }}">
+        <input type="hidden" name="attachment_format" value="{{ attachment_format }}">
+        <input type="hidden" name="edited_doc_html"   value="{{ edited_doc_html }}">
+
+        <div class="action-row">
+            <button type="submit" class="btn-send-final" id="sendBtn">
+                <i class="fas fa-paper-plane"></i> Send Email
+            </button>
+            <a href="{% url 'send_document_email' doc.id %}" class="btn-back-edit">
+                <i class="fas fa-arrow-left"></i> Back &amp; Edit
+            </a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.getElementById('sendForm').addEventListener('submit', function() {
+    var btn = document.getElementById('sendBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending\u2026';
+    document.getElementById('sendingOverlay').classList.add('show');
+});
+</script>
+{% endblock %}

@@ -29,7 +29,7 @@ body {
     width: 960px;
     min-height: 560px;
     border-radius: 22px;
-    overflow: hidden;
+    overflow: visible;
     box-shadow: 0 40px 80px rgba(0,0,0,0.10), 0 8px 24px rgba(0,0,0,0.06);
 }
 
@@ -75,6 +75,8 @@ body {
     align-items: center;
     justify-content: center;
     padding: 50px 52px;
+    overflow-y: auto;
+    border-radius: 0 22px 22px 0;
 }
 
 .card-inner {
@@ -214,6 +216,44 @@ input[type="email"]:focus {
 .submit-btn:active {
     transform: scale(0.99);
 }
+
+
+/* ===== LOGIN BANNERS (error / warning) ===== */
+.login-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    animation: errorSlideIn 0.3s ease;
+}
+
+.login-banner-error {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    border-left: 3px solid #dc2626;
+    color: #b91c1c;
+}
+
+.login-banner-warn {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-left: 3px solid #f59e0b;
+    color: #92400e;
+}
+
+.banner-icon {
+    font-size: 14px;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.login-banner-error .banner-icon { color: #dc2626; }
+.login-banner-warn  .banner-icon { color: #f59e0b; }
 
 /* ===== ERROR BOX ===== */
 .error-box {

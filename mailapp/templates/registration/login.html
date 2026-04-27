@@ -55,37 +55,29 @@
             <h2 class="login-title" id="loginTitle">Welcome Back</h2>
             <p class="login-subtitle">Please enter your credentials</p>
 
-            <!-- ERROR MESSAGES -->
+            <!-- ── Status / error banners ── -->
             {% if form.errors %}
-                <div class="error-box" id="errorBox">
-                    <div class="error-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" y1="8" x2="12" y2="12"/>
-                            <line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                    </div>
-                    <div class="error-text">
-                        {% for error in form.non_field_errors %}
-                            {{ error }}
-                        {% empty %}
-                            Invalid username or password. Please try again.
-                        {% endfor %}
-                    </div>
-                </div>
-            {% endif %}
-
-            {% if error %}
-                <div class="error-box" id="errorBox">
-                    <div class="error-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <line x1="12" y1="8" x2="12" y2="12"/>
-                            <line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                    </div>
-                    <div class="error-text">{{ error }}</div>
-                </div>
+            <div class="login-banner login-banner-error" id="errorBox">
+                <i class="banner-icon fas fa-exclamation-circle"></i>
+                <span>
+                    {% for error in form.non_field_errors %}{{ error }}{% empty %}Invalid username or password. Please try again.{% endfor %}
+                </span>
+            </div>
+            {% elif error %}
+            <div class="login-banner login-banner-error" id="errorBox">
+                <i class="banner-icon fas fa-exclamation-circle"></i>
+                <span>{{ error }}</span>
+            </div>
+            {% elif request.GET.reason == "server_restart" %}
+            <div class="login-banner login-banner-warn" id="errorBox">
+                <i class="banner-icon fas fa-exclamation-triangle"></i>
+                <span>The server was restarted. Your session has ended — please log in again.</span>
+            </div>
+            {% elif request.GET.reason == "inactivity" or request.GET.reason == "idle_client" %}
+            <div class="login-banner login-banner-warn" id="errorBox">
+                <i class="banner-icon fas fa-clock"></i>
+                <span>You were signed out after 10 minutes of inactivity. Please log in again.</span>
+            </div>
             {% endif %}
 
             <!-- FORM -->
@@ -130,17 +122,6 @@
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                     </svg>
                     Forgot Password
-                </a>
-                <span style="color:#CBBAA8;margin:0 8px;">·</span>
-                <a href="/register-admin/" class="admin-link-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                        <line x1="12" y1="14" x2="12" y2="20"/>
-                        <line x1="9" y1="17" x2="15" y2="17"/>
-                    </svg>
-                    Create Admin Account
                 </a>
             </div>
 

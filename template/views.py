@@ -2,8 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.http import  FileResponse
 from .forms import TemplateUploadForm
-from .models import TemplateFile, TemplateField, MergedDocument, MergedField, Category, TemplateAssignment, TemplateGroup, TemplateGroupMember
-from mailapp.utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document
+from .models import TemplateFile, TemplateField, MergedDocument, MergedField, Category, TemplateAssignment, GroupTemplateAssignment, TemplateGroup, TemplateGroupMember
+from mailapp.utils import extract_placeholders, merge_docx, get_next_output_filename, generate_single_document, format_date_fields
 from django.contrib import messages
 from django.utils import timezone
 from django.urls import reverse
@@ -13,6 +13,7 @@ import tempfile
 import json
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
+from mailapp.utils import get_user_accessible_template_ids, user_can_access_template
 from django.views.decorators.cache import never_cache
 from mailapp.views import admin_required
 
@@ -216,9 +217,7 @@ def existing_template(request):
         ).select_related('category')
         categories = Category.objects.filter(user=request.user)
     else:
-        individually_assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
+        individually_assigned_ids = get_user_accessible_template_ids(request.user)
         from django.db.models import Q
         templates = TemplateFile.objects.filter(
             Q(id__in=individually_assigned_ids) | Q(assigned_to_all=True)
@@ -250,9 +249,7 @@ def fill_fields(request, template_id):
     if request.user.is_staff:
         template = get_object_or_404(TemplateFile, id=template_id, user=request.user)
     else:
-        assigned_ids = list(TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True))
+        assigned_ids = get_user_accessible_template_ids(request.user)
         template = get_object_or_404(TemplateFile, id=template_id)
         if not template.assigned_to_all and int(template_id) not in assigned_ids:
             from django.core.exceptions import PermissionDenied
@@ -288,13 +285,7 @@ def group_next_template(request, group_id, source_doc_id):
 
     # ── Access check: regular users must have the next template assigned ──
     if not request.user.is_staff:
-        has_access = (
-            next_template.assigned_to_all
-            or TemplateAssignment.objects.filter(
-                template=next_template,
-                user=request.user
-            ).exists()
-        )
+        has_access = user_can_access_template(request.user, next_template)
         if not has_access:
             messages.error(
                 request,
@@ -313,6 +304,7 @@ def group_next_template(request, group_id, source_doc_id):
         # Collect submitted values and generate document
         placeholders = extract_placeholders(next_template.file.path)
         field_values = {p: request.POST.get(p, "") for p in placeholders}
+        field_values = format_date_fields(field_values)
 
         # Generate document and attach to the same group
         output_path = tempfile.mktemp(prefix="merged_group_", suffix=".docx")
@@ -388,9 +380,7 @@ def multi_merge_category(request):
         ).distinct().order_by('name')
     else:
         from django.db.models import Q
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
+        assigned_ids = get_user_accessible_template_ids(request.user)
         accessible_templates = TemplateFile.objects.filter(
             Q(id__in=assigned_ids) | Q(assigned_to_all=True)
         )
@@ -409,9 +399,7 @@ def multi_merge_templates(request):
         templates = TemplateFile.objects.filter(category=category, user=request.user)
     else:
         from django.db.models import Q
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
+        assigned_ids = get_user_accessible_template_ids(request.user)
         templates = TemplateFile.objects.filter(
             category=category
         ).filter(
@@ -437,9 +425,7 @@ def multi_merge_load(request):
         templates = TemplateFile.objects.filter(id__in=template_ids, user=request.user)
     else:
         from django.db.models import Q
-        assigned_ids = TemplateAssignment.objects.filter(
-            user=request.user
-        ).values_list('template_id', flat=True)
+        assigned_ids = get_user_accessible_template_ids(request.user)
         templates = TemplateFile.objects.filter(
             id__in=template_ids
         ).filter(
@@ -468,6 +454,7 @@ def multi_merge_load(request):
         template_info = []
         for tmpl in templates_list:
             template_info.append({
+                'id': tmpl.id,
                 'name': tmpl.name,
                 'field_count': len(template_field_sets[tmpl]),
                 'field_names': sorted(template_field_sets[tmpl]),
@@ -493,17 +480,21 @@ def multi_merge_load(request):
                 "is_common": field["name"] in common_field_names,
             })
 
-        total_unique_fields = len(fields_data)
+        total_fields      = len(fields_data)
         total_common_fields = len(common_field_names)
+        total_unique_only = total_fields - total_common_fields
+        
 
         return render(request, 'fill_form.html', {
             'templates': templates_list,
             'fields': fields_data,
             'template_ids': template_ids,
             'template_info': template_info,
-            'total_unique_fields': total_unique_fields,
+            'total_unique_fields': total_fields,      
             'total_common_fields': total_common_fields,
+            'total_unique_only': total_unique_only,     
             'selected_template_count': len(templates_list),
+            'category_id': templates_list[0].category_id if templates_list else '',
         })
 
     if request.method == "POST" and "generate" in request.POST:
@@ -522,6 +513,7 @@ def multi_merge_load(request):
                 f.name: field_values.get(f.name, "")
                 for f in template.fields.all()
             }
+            data = format_date_fields(data)
 
             merged_file_path = merge_docx(template.file.path, data)
             output_filename = get_next_output_filename(template)
@@ -548,6 +540,9 @@ def multi_merge_load(request):
                 )
 
         return redirect('dashboard')
+
+    # GET request or anything else — redirect back to template selection
+    return redirect('multi_merge_templates')
 
 
 
@@ -630,13 +625,7 @@ def doc_chain_history(request, source_doc_id):
             doc.template_group_id = group.id
             # For regular users: check if they have access to the next template
             if next_t and not request.user.is_staff:
-                doc.next_template_blocked = not (
-                    next_t.assigned_to_all
-                    or TemplateAssignment.objects.filter(
-                        template=next_t,
-                        user=request.user
-                    ).exists()
-                )
+                doc.next_template_blocked = not user_can_access_template(request.user, next_t)
             else:
                 doc.next_template_blocked = False
         else:
@@ -709,11 +698,13 @@ def overview(request):
     all_public_count = TemplateFile.objects.filter(assigned_to_all=True).count()
 
     assigned_counts = (
-        TemplateAssignment.objects
-        .values('user_id')
+        GroupTemplateAssignment.objects
+        .values('group_id')
         .annotate(individual_count=Count('id', distinct=True))
     )
-    assigned_map = {row['user_id']: row['individual_count'] for row in assigned_counts}
+    # Map user_id → count of templates accessible via their group
+    from mailapp.models import UserProfile as UP
+    group_count_map = {row['group_id']: row['individual_count'] for row in assigned_counts}
 
     raw_users = (
         User.objects
@@ -724,7 +715,11 @@ def overview(request):
 
     user_stats = []
     for u in raw_users:
-        individual = assigned_map.get(u.id, 0)
+        try:
+            group_id = UP.objects.get(user=u).group_id
+            individual = group_count_map.get(group_id, 0) if group_id else 0
+        except UP.DoesNotExist:
+            individual = 0
         u.template_count = individual + all_public_count
         user_stats.append(u)
 
@@ -807,12 +802,9 @@ def manage_groups(request):
             group.annotated_members = members
             groups.append(group)
     else:
-        # Collect IDs of templates accessible to this user
+        # Collect IDs of templates accessible to this user via their group
         from django.db.models import Q
-        accessible_ids = set(
-            TemplateAssignment.objects.filter(user=request.user)
-            .values_list('template_id', flat=True)
-        ) | set(
+        accessible_ids = get_user_accessible_template_ids(request.user) | set(
             TemplateFile.objects.filter(assigned_to_all=True)
             .values_list('id', flat=True)
         )

@@ -15,13 +15,11 @@ document.addEventListener('DOMContentLoaded', function() {
             arrow.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-
                 dropdownMenus.forEach(menu => {
                     if (menu.id !== `dropdown-${fieldName}`) {
                         menu.classList.remove('show');
                     }
                 });
-
                 dropdown.classList.toggle('show');
             });
 
@@ -37,18 +35,14 @@ document.addEventListener('DOMContentLoaded', function() {
         item.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-
             const value = this.dataset.value;
             const dropdown = this.closest('.preset-menu');
-
             if (dropdown) {
                 const fieldName = dropdown.dataset.field;
                 const input = document.getElementById(`${fieldName}_input`);
-
                 if (input) {
                     input.value = value;
                     dropdown.classList.remove('show');
-                    validateField(input);
                     input.dispatchEvent(new Event('input'));
                 }
             }
@@ -61,15 +55,17 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // ===== FIELD VALIDATION =====
+    // ===== OPTIONAL FORMAT VALIDATION =====
+    // Fields are all optional — only validate format when the user
+    // has actually typed something into a typed field.
 
-    function validateField(field) {
+    function validateFormat(field) {
         removeErrorMessage(field);
 
+        // Empty optional fields are always fine
         if (!field.value.trim()) {
-            field.classList.add('error');
-            showErrorMessage(field, field.title || 'This field is required');
-            return false;
+            field.classList.remove('error');
+            return true;
         }
 
         if (field.type === 'email') {
@@ -121,32 +117,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function removeErrorMessage(field) {
         const parent = field.parentElement;
-        const existingError = parent.querySelector('.error-message');
-        if (existingError) existingError.remove();
+        const existing = parent.querySelector('.error-message');
+        if (existing) existing.remove();
     }
 
-    // Attach validation and input helpers to visible inputs only (skip hidden)
+    // Attach live format validation (only fires when field has content)
     const allInputs = document.querySelectorAll('input:not([type="hidden"])');
     allInputs.forEach(input => {
         input.addEventListener('input', function() {
-            if (this.classList.contains('error')) validateField(this);
+            if (this.classList.contains('error')) validateFormat(this);
         });
 
         input.addEventListener('blur', function() {
-            validateField(this);
+            validateFormat(this);
         });
 
+        // Tel: digits only
         if (input.type === 'tel') {
             input.addEventListener('keypress', function(e) {
                 if (!/^\d$/.test(e.key)) e.preventDefault();
             });
-
             input.addEventListener('paste', function(e) {
                 e.preventDefault();
                 const pasted = (e.clipboardData || window.clipboardData).getData('text');
                 const digits = pasted.replace(/\D/g, '').slice(0, 10);
                 this.value = digits;
-                validateField(this);
+                validateFormat(this);
             });
         }
     });
@@ -157,13 +153,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (form) {
         form.addEventListener('submit', function(e) {
-            // Validate only visible required inputs (skip hidden inputs)
-            const requiredInputs = this.querySelectorAll('input[required]:not([type="hidden"])');
+            // Only block submission if a filled field has a format error
+            const filledInputs = Array.from(
+                this.querySelectorAll('input:not([type="hidden"])')
+            ).filter(inp => inp.value.trim() !== '');
+
             let isValid = true;
             let firstInvalid = null;
 
-            requiredInputs.forEach(input => {
-                if (!validateField(input)) {
+            filledInputs.forEach(input => {
+                if (!validateFormat(input)) {
                     isValid = false;
                     if (!firstInvalid) firstInvalid = input;
                 }
@@ -175,29 +174,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     firstInvalid.focus();
                 }
-
-                const errorSummary = document.createElement('div');
-                errorSummary.className = 'error-summary';
-                errorSummary.innerHTML = `<i class="fas fa-exclamation-circle"></i> Please fill all fields correctly`;
-
-                const existingSummary = document.querySelector('.error-summary');
-                if (existingSummary) existingSummary.remove();
-
-                form.prepend(errorSummary);
-
-                setTimeout(() => {
-                    if (errorSummary && errorSummary.parentNode) errorSummary.remove();
-                }, 3000);
-
                 return false;
             }
 
-            // Show loading state visually — button is NOT disabled before submit
-            // so its name="generate" value is still included in POST data.
-            // The <input type="hidden" name="generate"> in the HTML is also a safety net.
+            // Show loading state
             if (submitBtn) {
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Generating...';
-                // Use pointer-events:none instead of disabled to keep button out of POST
                 submitBtn.style.pointerEvents = 'none';
                 submitBtn.style.opacity = '0.7';
             }
@@ -210,7 +192,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const firstInput = document.querySelector('input:not([type="hidden"])');
     if (firstInput) firstInput.focus();
 
-    // Reset button if user navigates back (bfcache)
+    // Reset button on back-navigation (bfcache)
     window.addEventListener('pageshow', function() {
         if (submitBtn) {
             submitBtn.innerHTML = '<i class="fas fa-file-export"></i> <span>Generate Document</span> <i class="fas fa-arrow-right"></i>';

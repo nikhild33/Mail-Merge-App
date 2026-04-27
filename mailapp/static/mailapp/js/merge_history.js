@@ -57,10 +57,15 @@ document.addEventListener('DOMContentLoaded', function () {
             updateResultsCount(visibleCount);
 
             if (noResultsMsg) {
+                const hasQuery = fileNameInput && fileNameInput.value.trim() !== '';
                 noResultsMsg.style.display =
-                    (visibleCount === 0 && totalFiles > 0 &&
-                     fileNameInput && fileNameInput.value.trim() !== '')
+                    (visibleCount === 0 && totalFiles > 0 && hasQuery)
                         ? 'block' : 'none';
+                // Also show all server-rendered rows when input is blank
+                // (server may have filtered them via file_search URL param)
+                if (!hasQuery) {
+                    fileRows.forEach(row => { row.style.display = ''; });
+                }
             }
 
             if (clearFileName) {
@@ -84,25 +89,24 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.href = window.location.pathname + '?' + params.toString();
         }
 
-        // File name: client-side filter while typing, server reload on debounce
+        // File name: pure client-side filter — no page reload while typing.
+        // The server-side file_search is only used on initial load (pre-filled value).
+        // Clearing the input silently removes the URL param so a refresh shows all docs.
         if (fileNameInput) {
-            let fileDebounceTimer = null;
             fileNameInput.addEventListener('input', function () {
-                // Instant client-side filter for immediate feedback
+                // Live filter rows instantly — no reload, cursor stays in place
                 filterFiles();
-                // Then do a server reload after user stops typing (600ms)
-                clearTimeout(fileDebounceTimer);
-                fileDebounceTimer = setTimeout(function () {
-                    applyAllFilters();
-                }, 600);
+                // Keep URL in sync silently so refresh/bookmarks work correctly
+                const params = new URLSearchParams(window.location.search);
+                if (this.value.trim()) {
+                    params.set('file_search', this.value.trim());
+                } else {
+                    params.delete('file_search');
+                }
+                window.history.replaceState({}, '', window.location.pathname + '?' + params.toString());
             });
             fileNameInput.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') {
-                    clearTimeout(fileDebounceTimer);
-                    applyAllFilters();
-                }
                 if (e.key === 'Escape') {
-                    clearTimeout(fileDebounceTimer);
                     this.value = '';
                     filterFiles();
                     const params = new URLSearchParams(window.location.search);

@@ -6,150 +6,256 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/send_email.css' %}">
 <style>
-/* ── Success popup overlay ── */
-.email-success-overlay {
+.editor-card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid rgba(126,107,86,0.15);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+.editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px 14px;
+    background: rgba(126,107,86,0.04);
+    border-bottom: 1px solid rgba(126,107,86,0.10);
+}
+.editor-toolbar button {
+    background: white;
+    border: 1px solid rgba(126,107,86,0.18);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: #7E6B56;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+}
+.editor-toolbar button:hover, .editor-toolbar button.active {
+    background: #7E6B56; color: white; border-color: #7E6B56;
+}
+.editor-toolbar select {
+    border: 1px solid rgba(126,107,86,0.18);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 13px;
+    color: #7E6B56;
+    background: white;
+    cursor: pointer;
+    font-family: inherit;
+}
+.editor-toolbar .separator {
+    width: 1px;
+    background: rgba(126,107,86,0.15);
+    margin: 2px 4px;
+}
+.doc-editor {
+    min-height: 400px;
+    max-height: 600px;
+    overflow-y: auto;
+    padding: 40px 50px;
+    font-family: 'Calibri', 'Segoe UI', sans-serif;
+    font-size: 11pt;
+    line-height: 1.6;
+    color: #2C2620;
+    outline: none;
+    background: #f9f7f4;
+}
+.doc-editor:focus { background: white; }
+.doc-editor p { margin: 0 0 6px 0; }
+.doc-editor table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+.doc-editor td, .doc-editor th { border: 1px solid #ccc; padding: 6px 10px; }
+
+.attachment-format { display: flex; gap: 12px; margin: 12px 0 4px; }
+.format-option {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 2px solid rgba(126,107,86,0.18);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: white;
+}
+.format-option:hover { border-color: #7E6B56; background: rgba(126,107,86,0.04); }
+.format-option input[type="radio"] { accent-color: #7E6B56; width: 16px; height: 16px; }
+.format-option.selected { border-color: #7E6B56; background: rgba(126,107,86,0.06); }
+.format-icon { font-size: 20px; }
+.format-label { font-size: 14px; font-weight: 600; color: #2C2620; }
+
+.step-bar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid rgba(126,107,86,0.12);
+    padding: 14px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+.step-item { display: flex; align-items: center; gap: 8px; flex: 1; }
+.step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+}
+.step-item.active .step-num { background: #7E6B56; color: white; }
+.step-item.inactive .step-num { background: rgba(126,107,86,0.08); color: #CBBAA8; }
+.step-label { font-size: 13px; font-weight: 600; }
+.step-item.active .step-label { color: #7E6B56; }
+.step-item.inactive .step-label { color: #CBBAA8; }
+.step-connector { flex: 0 0 30px; height: 2px; background: rgba(126,107,86,0.12); margin: 0 8px; }
+
+.editor-card .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 14px 18px;
+    border-bottom: 1px solid rgba(126,107,86,0.10);
+    background: rgba(126,107,86,0.03);
+}
+.editor-card .card-header h2 {
+    font-size: 15px; font-weight: 650; color: #2C2620;
+    margin: 0; display: flex; align-items: center; gap: 8px;
+}
+.editor-reset-btn {
+    font-size: 12px; color: #9C8B7A; background: none;
+    border: 1px solid rgba(126,107,86,0.18); border-radius: 6px;
+    padding: 4px 10px; cursor: pointer; transition: all 0.15s;
+}
+.editor-reset-btn:hover { background: rgba(126,107,86,0.06); color: #7E6B56; }
+
+/* Draft button */
+.btn-draft {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px;
+    background: white;
+    color: #7E6B56;
+    border: 2px solid #7E6B56;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: inherit;
+    text-decoration: none;
+}
+.btn-draft:hover { background: rgba(126,107,86,0.06); }
+
+/* Draft banner */
+.draft-banner {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(126,107,86,0.08);
+    border: 1px solid rgba(126,107,86,0.2);
+    border-radius: 10px;
+    padding: 11px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #7E6B56;
+}
+.draft-banner a {
+    margin-left: auto; color: #9C8B7A; font-size: 12px; text-decoration: none;
+}
+
+/* Draft saved toast */
+.draft-toast {
     display: none;
     position: fixed;
-    inset: 0;
-    background: rgba(44, 38, 32, 0.45);
-    backdrop-filter: blur(4px);
-    z-index: 9000;
+    bottom: 30px;
+    right: 30px;
+    background: #2C2620;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 9999;
     align-items: center;
-    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    animation: slideUp 0.3s ease;
 }
-.email-success-overlay.show {
-    display: flex;
-}
-.email-success-modal {
-    background: #fff;
-    border-radius: 1.5rem;
-    padding: 2.5rem 2.8rem;
-    max-width: 420px;
-    width: 90%;
-    text-align: center;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
-    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes popIn {
-    from { opacity: 0; transform: scale(0.85) translateY(20px); }
-    to   { opacity: 1; transform: scale(1) translateY(0); }
-}
-.success-icon-circle {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: rgba(126, 107, 86, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 1.2rem;
-}
-.success-icon-circle i {
-    font-size: 2rem;
-    color: #7E6B56;
-}
-.success-modal-title {
-    font-size: 1.3rem;
-    font-weight: 650;
-    color: #2C2620;
-    margin-bottom: 0.5rem;
-}
-.success-modal-msg {
-    font-size: 0.875rem;
-    color: #9C8B7A;
-    margin-bottom: 1.6rem;
-    line-height: 1.5;
-}
-.success-modal-msg strong {
-    color: #7E6B56;
-}
-.success-redirect-bar {
-    height: 4px;
-    border-radius: 2px;
-    background: rgba(126,107,86,0.12);
-    overflow: hidden;
-    margin-bottom: 0.8rem;
-}
-.success-redirect-fill {
-    height: 100%;
-    background: #7E6B56;
-    width: 0%;
-    transition: width 2.8s linear;
-}
-.success-redirect-note {
-    font-size: 0.75rem;
-    color: #CBBAA8;
+.draft-toast.show { display: flex; }
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 </style>
 {% endblock %}
 
 {% block content %}
 
-<!-- Success popup -->
-<div class="email-success-overlay" id="successOverlay">
-    <div class="email-success-modal">
-        <div class="success-icon-circle">
-            <i class="fas fa-paper-plane"></i>
-        </div>
-        <div class="success-modal-title">Email Sent Successfully!</div>
-        <p class="success-modal-msg" id="successMsg">
-            Your email has been sent.
-        </p>
-        <div class="success-redirect-bar">
-            <div class="success-redirect-fill" id="redirectFill"></div>
-        </div>
-        <p class="success-redirect-note">Redirecting to email history…</p>
-    </div>
+<!-- Draft saved toast -->
+<div class="draft-toast" id="draftToast">
+    <i class="fas fa-check-circle" style="color:#7E6B56;"></i>
+    Draft saved successfully
 </div>
 
-<!-- Back Arrow - Fixed position -->
-<a href="javascript:history.back()" class="back-arrow">
+<a href="{% url 'merge_history' %}?template={{ doc.template.id }}" class="back-arrow">
     <i class="fas fa-arrow-left"></i>
 </a>
 
-<div class="email-wrapper">
+<div class="email-wrapper" style="max-width:800px;">
 
     <div class="page-header">
         <div class="page-header-icon"><i class="fas fa-paper-plane"></i></div>
         <div>
             <h1>Send Document</h1>
-            <p>Send {{ doc.file.name|slice:"17:" }} as an email attachment</p>
+            <p>Compose, edit and review before sending</p>
         </div>
     </div>
 
+    <!-- Step bar -->
+    <div class="step-bar">
+        <div class="step-item active">
+            <div class="step-num">1</div>
+            <span class="step-label">Compose &amp; Edit</span>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step-item inactive">
+            <div class="step-num">2</div>
+            <span class="step-label">Confirm &amp; Send</span>
+        </div>
+    </div>
+
+    {% if has_draft %}
+    <div class="draft-banner">
+        <i class="fas fa-history"></i>
+        <span><strong>Draft restored</strong> — your previous compose details have been loaded.</span>
+        <a href="{% url 'delete_email_draft' doc.id %}?next={{ request.path }}" id="deleteDraftBannerLink">
+            <i class="fas fa-trash"></i> Delete draft
+        </a>
+    </div>
+    {% endif %}
+
     {% if messages %}
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">
-                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
-                {{ message }}
-            </div>
+        <div style="margin-bottom:14px;padding:12px 16px;border-radius:10px;background:rgba(126,107,86,0.07);border:1px solid rgba(126,107,86,0.15);color:#5a4535;font-size:13px;">
+            <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
+            {{ message }}
+        </div>
         {% endfor %}
     {% endif %}
 
-    <form method="POST" id="emailForm">
+    <form method="POST" id="composeForm" novalidate>
         {% csrf_token %}
-        <input type="hidden" name="account_id" id="account_id" value="{{ account_id }}">
+        <input type="hidden" name="edited_doc_html" id="edited_doc_html">
 
-        <div class="card">
+        <!-- Email Fields Card -->
+        <div class="card" style="margin-bottom:16px;">
             <div class="card-header">
                 <i class="fas fa-envelope"></i>
-                <h2>Compose Email</h2>
+                <h2>Email Details</h2>
             </div>
             <div class="card-body">
 
-                <div class="attachment-chip">
-                    <i class="fas fa-file-alt"></i>
-                    {{ doc.file.name|slice:"17:" }}
-                </div>
-
-                <!-- From field with account dropdown - showing only email -->
                 <div class="form-group">
-                    <label><i class="fas fa-paper-plane" style="margin-right: 4px;"></i> From (Sender)</label>
+                    <label><i class="fas fa-paper-plane" style="margin-right:4px;"></i> From (Sender)</label>
                     <div class="select-wrapper">
                         <select name="from_email" id="from_email" required>
                             {% if accounts %}
                                 {% for acc in accounts %}
-                                    <option value="{{ acc.display_email }}" 
+                                    <option value="{{ acc.display_email }}"
                                             data-account-id="{{ acc.id }}"
                                             {% if account_id == acc.id|stringformat:'s' %}selected{% endif %}>
                                         {{ acc.display_email }}
@@ -160,43 +266,291 @@
                             {% endif %}
                         </select>
                     </div>
-                    <p class="form-note">
-                        Select the email account to send from. This determines which SMTP server delivers the email.
-                    </p>
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-user" style="margin-right: 4px;"></i> To</label>
-                    <input type="email" name="to_email" value="{{ to_email }}" required
+                    <label><i class="fas fa-user" style="margin-right:4px;"></i> To</label>
+                    <input type="email" name="to_email" id="to_email" value="{{ to_email }}" required
                            placeholder="recipient@example.com">
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-heading" style="margin-right: 4px;"></i> Subject</label>
-                    <input type="text" name="subject" value="" required
+                    <label><i class="fas fa-heading" style="margin-right:4px;"></i> Subject <span style="color:#CBBAA8;font-size:11px;font-weight:400;">(optional)</span></label>
+                    <input type="text" name="subject" id="subject" value="{{ subject }}"
                            placeholder="Enter email subject">
                 </div>
 
                 <div class="form-group">
-                    <label><i class="fas fa-align-left" style="margin-right: 4px;"></i> Body</label>
-                    <textarea name="body" required
-                              placeholder="Write your message here..."></textarea>
+                    <label><i class="fas fa-align-left" style="margin-right:4px;"></i> Message Body <span style="color:#CBBAA8;font-size:11px;font-weight:400;">(optional)</span></label>
+                    <textarea name="body" id="body" placeholder="Write your message here..."
+                              style="min-height:100px;">{{ body }}</textarea>
                 </div>
 
-                <div class="btn-row">
-                    <button type="submit" class="btn-send" id="sendBtn" {% if not accounts %}disabled{% endif %}>
-                        <i class="fas fa-paper-plane"></i> Send Email
-                    </button>
-                    <a href="javascript:history.back()" class="btn-cancel">
-                        <i class="fas fa-times"></i> Cancel
-                    </a>
+                <div class="form-group">
+                    <label><i class="fas fa-paperclip" style="margin-right:4px;"></i> Attach Document As</label>
+                    <div class="attachment-format">
+                        <label class="format-option {% if attachment_format != 'pdf' %}selected{% endif %}" id="fmt-docx-label">
+                            <input type="radio" name="attachment_format" id="fmt-docx" value="docx"
+                                   {% if attachment_format != 'pdf' %}checked{% endif %}
+                                   onchange="selectFormat(this)">
+                            <span class="format-icon">📄</span>
+                            <div>
+                                <div class="format-label">Word (.docx)</div>
+                            </div>
+                        </label>
+                        <label class="format-option {% if attachment_format == 'pdf' %}selected{% endif %}" id="fmt-pdf-label">
+                            <input type="radio" name="attachment_format" id="fmt-pdf" value="pdf"
+                                   {% if attachment_format == 'pdf' %}checked{% endif %}
+                                   onchange="selectFormat(this)">
+                            <span class="format-icon">📋</span>
+                            <div>
+                                <div class="format-label">PDF (.pdf)</div>
+                            </div>
+                        </label>
+                    </div>
+                    <!-- Attachment file name preview -->
+                    <div id="attachmentPreview" style="display:flex;align-items:center;gap:8px;margin-top:10px;
+                        padding:9px 14px;background:rgba(126,107,86,0.06);border:1px solid rgba(126,107,86,0.15);
+                        border-radius:8px;font-size:12px;color:#7E6B56;">
+                        <i id="attachmentIcon" class="fas fa-file-word" style="font-size:14px;color:#2B579A;"></i>
+                        <span id="attachmentFileName">{{ doc_base_name }}<span id="attachmentExt">.docx</span></span>
+                    </div>
                 </div>
+
             </div>
         </div>
+
+        <!-- Toggle Edit Button -->
+        <div style="margin-bottom:12px;">
+            <button type="button" id="toggleEditBtn" onclick="toggleEditSection()"
+                style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;
+                background:rgba(126,107,86,0.08);color:#7E6B56;border:1px solid rgba(126,107,86,0.25);
+                border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;
+                font-family:inherit;">
+                <i class="fas fa-file-edit"></i> Edit Document
+                <i class="fas fa-chevron-down" id="editChevron" style="font-size:11px;transition:transform 0.2s;"></i>
+            </button>
+        </div>
+
+        <!-- Document Editor Card (hidden by default) -->
+        <div class="editor-card" id="editorCard" style="display:none;">
+            <div class="card-header">
+                <h2><i class="fas fa-file-edit"></i> Edit Document</h2>
+                <button type="button" class="editor-reset-btn" id="resetEditorBtn">
+                    <i class="fas fa-undo"></i> Reset to original
+                </button>
+            </div>
+            <div class="editor-toolbar">
+                <button type="button" onclick="fmt('bold')" title="Bold"><b>B</b></button>
+                <button type="button" onclick="fmt('italic')" title="Italic"><i>I</i></button>
+                <button type="button" onclick="fmt('underline')" title="Underline"><u>U</u></button>
+                <div class="separator"></div>
+                <button type="button" onclick="fmt('justifyLeft')" title="Align Left"><i class="fas fa-align-left"></i></button>
+                <button type="button" onclick="fmt('justifyCenter')" title="Center"><i class="fas fa-align-center"></i></button>
+                <button type="button" onclick="fmt('justifyRight')" title="Align Right"><i class="fas fa-align-right"></i></button>
+                <button type="button" onclick="fmt('justifyFull')" title="Justify"><i class="fas fa-align-justify"></i></button>
+                <div class="separator"></div>
+                <select onchange="fmt('fontSize', this.value); this.value='';" title="Font Size">
+                    <option value="">Size</option>
+                    <option value="1">8pt</option>
+                    <option value="2">10pt</option>
+                    <option value="3">12pt</option>
+                    <option value="4">14pt</option>
+                    <option value="5">18pt</option>
+                    <option value="6">24pt</option>
+                    <option value="7">36pt</option>
+                </select>
+                <div class="separator"></div>
+                <button type="button" onclick="fmt('insertUnorderedList')"><i class="fas fa-list-ul"></i></button>
+                <button type="button" onclick="fmt('insertOrderedList')"><i class="fas fa-list-ol"></i></button>
+                <div class="separator"></div>
+                <button type="button" onclick="fmt('removeFormat')"><i class="fas fa-eraser"></i></button>
+            </div>
+            <div class="doc-editor" id="docEditor" contenteditable="true">
+                {{ doc_html|safe }}
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="btn-row" style="margin-top:20px;flex-wrap:wrap;gap:10px;">
+            <button type="submit" class="btn-send" id="reviewBtn" {% if not accounts %}disabled{% endif %}>
+                <i class="fas fa-arrow-right"></i> Review &amp; Confirm
+            </button>
+            <button type="button" class="btn-draft" id="draftBtn" onclick="saveDraft()">
+                <i class="fas fa-save"></i> Save Draft
+            </button>
+            <a href="{% url 'merge_history' %}?template={{ doc.template.id }}" class="btn-cancel">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+
     </form>
 </div>
-{% endblock %}
 
-{% block extra_js %}
-<script src="{% static 'mailapp/js/send_email.js' %}"></script>
+<script>
+var _originalDocHtml = {{ doc_html_json|safe }};
+var _saveUrl = "{% url 'save_email_draft' doc.id %}";
+var _csrfToken = "{{ csrf_token }}";
+var _docBaseName = "{{ doc_base_name }}";
+
+// ── 1. Toggle Edit Section ──
+function toggleEditSection() {
+    var card = document.getElementById('editorCard');
+    var chevron = document.getElementById('editChevron');
+    var btn = document.getElementById('toggleEditBtn');
+    var isHidden = card.style.display === 'none';
+    card.style.display = isHidden ? 'block' : 'none';
+    chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    btn.style.background = isHidden ? 'rgba(126,107,86,0.15)' : 'rgba(126,107,86,0.08)';
+}
+
+// ── 2. Reset to Original — with dwConfirm ──
+document.getElementById('resetEditorBtn').addEventListener('click', async function() {
+    var confirmed = await window.dwConfirm({
+        title:  'Reset to Original?',
+        msg:    'All edits to this document will be lost. This cannot be undone.',
+        okText: 'Reset',
+    });
+    if (confirmed) {
+        document.getElementById('docEditor').innerHTML = _originalDocHtml;
+    }
+});
+
+// ── 3. Delete Draft banner link — single dwConfirm only (no onclick on the <a>) ──
+document.addEventListener('DOMContentLoaded', function() {
+    var deleteDraftBannerLink = document.getElementById('deleteDraftBannerLink');
+    if (deleteDraftBannerLink) {
+        deleteDraftBannerLink.addEventListener('click', async function(e) {
+            e.preventDefault();
+            var href = this.href;
+            var confirmed = await window.dwConfirm({
+                title:  'Delete Draft?',
+                msg:    'This draft will be permanently deleted. This cannot be undone.',
+                okText: 'Delete',
+            });
+            if (confirmed) {
+                window.location.href = href;
+            }
+        });
+    }
+});
+
+function fmt(cmd, val) {
+    document.execCommand(cmd, false, val || null);
+    document.getElementById('docEditor').focus();
+}
+
+// ── 4. Attachment file name preview update ──
+function selectFormat(radio) {
+    document.getElementById('fmt-docx-label').classList.remove('selected');
+    document.getElementById('fmt-pdf-label').classList.remove('selected');
+    document.getElementById('fmt-' + radio.value + '-label').classList.add('selected');
+    var ext = radio.value === 'pdf' ? '.pdf' : '.docx';
+    document.getElementById('attachmentExt').textContent = ext;
+    var icon = document.getElementById('attachmentIcon');
+    if (radio.value === 'pdf') {
+        icon.className = 'fas fa-file-pdf';
+        icon.style.color = '#C0392B';
+    } else {
+        icon.className = 'fas fa-file-word';
+        icon.style.color = '#2B579A';
+    }
+}
+
+// Capture editor content before form submit (Review & Confirm)
+document.getElementById('composeForm').addEventListener('submit', function(e) {
+    e.preventDefault(); // always prevent default — we validate then submit manually
+
+    var fromEmail = document.getElementById('from_email').value.trim();
+    var toEmail   = document.getElementById('to_email').value.trim();
+
+    if (!fromEmail) {
+        alert('Please select a sender account.');
+        return;
+    }
+    if (!toEmail) {
+        alert('Please enter a recipient email address.');
+        document.getElementById('to_email').focus();
+        return;
+    }
+    // Basic email format check
+    var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRe.test(toEmail)) {
+        alert('Please enter a valid recipient email address.');
+        document.getElementById('to_email').focus();
+        return;
+    }
+
+    // Copy editor HTML into hidden field
+    document.getElementById('edited_doc_html').value =
+        document.getElementById('docEditor').innerHTML;
+
+    // Disable button to prevent double-submit
+    var btn = document.getElementById('reviewBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading\u2026';
+
+    // Submit the form for real
+    this.submit();
+});
+
+// Re-enable button on bfcache restore (browser back from confirm page)
+window.addEventListener('pageshow', function(e) {
+    if (e.persisted) {
+        var btn = document.getElementById('reviewBtn');
+        if (btn) {
+            btn.disabled = {% if accounts %}false{% else %}true{% endif %};
+            btn.innerHTML = '<i class="fas fa-arrow-right"></i> Review &amp; Confirm';
+        }
+    }
+});
+
+// Save draft via AJAX
+function saveDraft() {
+    var btn = document.getElementById('draftBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving…';
+
+    var fromSel = document.getElementById('from_email');
+    var selectedOpt = fromSel.options[fromSel.selectedIndex];
+    var accountId = selectedOpt ? (selectedOpt.getAttribute('data-account-id') || '') : '';
+
+    var data = new FormData();
+    data.append('csrfmiddlewaretoken', _csrfToken);
+    data.append('account_id',        accountId);
+    data.append('from_email',        fromSel.value);
+    data.append('to_email',          document.getElementById('to_email').value);
+    data.append('subject',           document.getElementById('subject').value);
+    data.append('body',              document.getElementById('body').value);
+    data.append('attachment_format', document.querySelector('input[name="attachment_format"]:checked').value);
+    data.append('edited_doc_html',   document.getElementById('docEditor').innerHTML);
+
+    fetch(_saveUrl, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: data,
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Save Draft';
+        if (res.success) {
+            showToast();
+        } else {
+            alert('Failed to save draft: ' + (res.error || 'Unknown error'));
+        }
+    })
+    .catch(function() {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Save Draft';
+        alert('Network error saving draft.');
+    });
+}
+
+function showToast() {
+    var toast = document.getElementById('draftToast');
+    toast.classList.add('show');
+    setTimeout(function() { toast.classList.remove('show'); }, 2500);
+}
+</script>
 {% endblock %}

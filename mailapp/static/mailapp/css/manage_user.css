@@ -950,3 +950,78 @@
     .assign-arrow { display: none; }
     .picker-block + .picker-block { margin-top: 1rem; }
 }
+
+/* ── Theme-based dropdown/select overrides ─────────────────────────────────
+   Remove browser-default blue highlight on all selects in this page.
+   Use warm brown theme colours throughout.
+──────────────────────────────────────────────────────────────────────────── */
+
+/* All selects on the page — base style */
+select {
+    accent-color: #7E6B56;
+    color-scheme: light;
+}
+
+/* Every select element — override blue focus ring with brown */
+select:focus {
+    outline: none !important;
+    border-color: #7E6B56 !important;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.15) !important;
+}
+
+/* Inline selects (change-group row, create-user group picker) */
+.change-group-form select,
+.tab-panel select {
+    border-color: rgba(126, 107, 86, 0.25) !important;
+    color: #2C2620;
+    background: #FCFBF9;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.change-group-form select:focus,
+.tab-panel select:focus {
+    border-color: #7E6B56 !important;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.12) !important;
+    outline: none !important;
+    background: #fff;
+}
+
+/* Picker footer buttons — keep brown hover */
+.picker-select-all:hover,
+.picker-clear:hover {
+    background: rgba(126, 107, 86, 0.12) !important;
+    color: #7E6B56 !important;
+}
+
+/* Remove any residual blue from picker items */
+.picker-item:focus,
+.picker-item:focus-visible {
+    outline: 2px solid rgba(126, 107, 86, 0.4) !important;
+    outline-offset: -2px;
+}
+
+/* data-table selects (inside users tab) */
+.data-table select {
+    border: 1.5px solid rgba(126, 107, 86, 0.25);
+    border-radius: 0.6rem;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.78rem;
+    color: #2C2620;
+    background: #FCFBF9;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.18s, box-shadow 0.18s;
+    appearance: auto;
+    -webkit-appearance: auto;
+}
+
+.data-table select:hover {
+    border-color: rgba(126, 107, 86, 0.5);
+}
+
+.data-table select:focus {
+    outline: none;
+    border-color: #7E6B56;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.12);
+    background: #fff;
+}

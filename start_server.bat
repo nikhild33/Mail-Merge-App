@@ -22,7 +22,7 @@ echo.
 :: ------------------------------------------------------------
 :: STEP 1 — Check Python is installed
 :: ------------------------------------------------------------
-echo  [1/5] Checking Python installation...
+echo  [1/6] Checking Python installation...
 python --version >nul 2>&1
 if errorlevel 1 (
     color 0C
@@ -42,10 +42,38 @@ for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo         Found: %%v
 
 
 :: ------------------------------------------------------------
-:: STEP 2 — Set up virtual environment (only first time)
+:: STEP 2 — Check LibreOffice (needed for PDF export + preview)
 :: ------------------------------------------------------------
 echo.
-echo  [2/5] Checking virtual environment...
+echo  [2/6] Checking LibreOffice installation...
+where soffice >nul 2>&1
+if errorlevel 1 (
+    color 0E
+    echo.
+    echo  [WARNING] LibreOffice is NOT installed on this PC.
+    echo.
+    echo  Without LibreOffice:
+    echo    - Downloading documents as PDF will NOT work
+    echo    - Template preview panel will NOT work
+    echo    - All other features (fill form, generate DOCX,
+    echo      send email, merge history) work fine.
+    echo.
+    echo  To enable PDF and preview, install LibreOffice from:
+    echo  https://www.libreoffice.org/download/
+    echo.
+    echo  Press any key to continue starting the server anyway...
+    pause >nul
+    color 0A
+) else (
+    for /f "tokens=*" %%v in ('soffice --version 2^>^&1') do echo         Found: %%v
+)
+
+
+:: ------------------------------------------------------------
+:: STEP 3 — Set up virtual environment (only first time)
+:: ------------------------------------------------------------
+echo.
+echo  [3/6] Checking virtual environment...
 
 if not exist "envv\Scripts\python.exe" (
     echo         Virtual environment not found. Creating one...
@@ -68,10 +96,10 @@ call envv\Scripts\activate.bat
 
 
 :: ------------------------------------------------------------
-:: STEP 3 — Install / update dependencies
+:: STEP 4 — Install / update dependencies
 :: ------------------------------------------------------------
 echo.
-echo  [3/5] Installing dependencies (this may take a moment)...
+echo  [4/6] Installing dependencies (this may take a moment)...
 pip install -r requirements.txt --quiet --disable-pip-version-check
 if errorlevel 1 (
     color 0C
@@ -85,10 +113,10 @@ echo         Dependencies ready.
 
 
 :: ------------------------------------------------------------
-:: STEP 4 — Run database migrations
+:: STEP 5 — Run database migrations
 :: ------------------------------------------------------------
 echo.
-echo  [4/5] Running database migrations...
+echo  [5/6] Running database migrations...
 python manage.py migrate --run-syncdb >nul 2>&1
 if errorlevel 1 (
     color 0C
@@ -101,10 +129,10 @@ echo         Database ready.
 
 
 :: ------------------------------------------------------------
-:: STEP 5 — Collect static files
+:: STEP 6 — Collect static files
 :: ------------------------------------------------------------
 echo.
-echo  [5/5] Collecting static files...
+echo  [6/6] Collecting static files...
 python manage.py collectstatic --noinput >nul 2>&1
 if errorlevel 1 (
     color 0C
@@ -158,12 +186,3 @@ python serve.py
 echo.
 echo  Server has stopped.
 pause
-
-
-
-
-
-
-
-
-

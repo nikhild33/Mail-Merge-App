@@ -176,7 +176,7 @@ class MergedField(models.Model):
 
 
 class TemplateAssignment(models.Model):
-    """Admin assigns specific templates to specific users"""
+    """Admin assigns specific templates to specific users (legacy - kept for migration)"""
     template = models.ForeignKey(
         TemplateFile,
         on_delete=models.CASCADE,
@@ -195,3 +195,26 @@ class TemplateAssignment(models.Model):
 
     def __str__(self):
         return f"{self.template.name} -> {self.user.username}"
+
+
+class GroupTemplateAssignment(models.Model):
+    """Admin assigns specific templates to user groups"""
+    template = models.ForeignKey(
+        TemplateFile,
+        on_delete=models.CASCADE,
+        related_name='group_assignments'
+    )
+    # Import lazily to avoid circular import; stored as string ref
+    group = models.ForeignKey(
+        'mailapp.UserGroup',
+        on_delete=models.CASCADE,
+        related_name='template_assignments'
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ['template', 'group']
+        ordering = ['-assigned_at']
+
+    def __str__(self):
+        return f"{self.template.name} -> Group: {self.group.name}"

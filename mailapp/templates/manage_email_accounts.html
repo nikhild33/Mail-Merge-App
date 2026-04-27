@@ -49,7 +49,7 @@
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Name</th>
+                
                     <th>Provider</th>
                     <th>SMTP Host</th>
                     <th>Username</th>
@@ -61,7 +61,6 @@
             <tbody>
                 {% for acc in accounts %}
                 <tr id="row-{{ acc.id }}">
-                    <td><strong style="color:#2C2620;">{{ acc.name }}</strong></td>
                     <td>
                         <span class="provider-badge badge-{{ acc.provider }}">
                             {% if acc.provider == 'gmail' %}<i class="fab fa-google"></i>

@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // On load: restore tab from URL hash
     (function() {
         const hash = location.hash.replace('#', '');
-        const validTabs = ['templates', 'create', 'assign', 'users'];
+        const validTabs = ['templates', 'groups', 'assign', 'create', 'users'];
         if (validTabs.includes(hash)) {
             const btn = document.querySelector(`.tab-btn[data-tab="${hash}"]`);
             if (btn) switchTab(hash, btn);
@@ -170,11 +170,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const submitBtn  = document.getElementById('assignSubmitBtn');
         const summaryTxt = document.getElementById('assignSummaryText');
-        const userCountEl = document.getElementById('userCount');
-        const tmplCountEl = document.getElementById('templateCount');
+        const groupCountEl = document.getElementById('groupCount');
+        const tmplCountEl  = document.getElementById('templateCount');
 
         // Wire each picker block
-        function initPicker(listId, searchId, checkClass, countEl) {
+        function initPicker(listId, searchId) {
             const list   = document.getElementById(listId);
             const search = document.getElementById(searchId);
             if (!list || !search) return;
@@ -219,37 +219,35 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         function updateCounts() {
-            const userChecked  = form.querySelectorAll('.user-checkbox:checked').length;
+            const groupChecked = form.querySelectorAll('.group-checkbox:checked').length;
             const tmplChecked  = form.querySelectorAll('.template-checkbox:checked').length;
 
-            if (userCountEl)  userCountEl.textContent  = userChecked  + ' selected';
+            if (groupCountEl) groupCountEl.textContent = groupChecked + ' selected';
             if (tmplCountEl)  tmplCountEl.textContent  = tmplChecked  + ' selected';
 
-            const ready = userChecked > 0 && tmplChecked > 0;
+            const ready = groupChecked > 0 && tmplChecked > 0;
             if (submitBtn) submitBtn.disabled = !ready;
 
             if (summaryTxt) {
                 if (ready) {
-                    const combos = userChecked * tmplChecked;
                     summaryTxt.innerHTML =
                         `Assign <strong>${tmplChecked} template${tmplChecked > 1 ? 's' : ''}</strong>` +
-                        ` to <strong>${userChecked} user${userChecked > 1 ? 's' : ''}</strong>` +
-                        ` &mdash; <strong>${combos}</strong> assignment${combos > 1 ? 's' : ''} total`;
+                        ` to <strong>${groupChecked} group${groupChecked > 1 ? 's' : ''}</strong>`;
                 } else {
-                    summaryTxt.innerHTML = 'Select users and templates above to assign';
+                    summaryTxt.innerHTML = 'Select groups and templates above to assign';
                 }
             }
         }
 
-        initPicker('userList',     'userSearch',     'user-checkbox',     userCountEl);
-        initPicker('templateList', 'templateSearch', 'template-checkbox', tmplCountEl);
+        initPicker('groupList',    'groupSearch');
+        initPicker('templateList', 'templateSearch');
         updateCounts();
 
         // Submit: show loading
         form.addEventListener('submit', function(e) {
-            const userChecked  = form.querySelectorAll('.user-checkbox:checked').length;
+            const groupChecked = form.querySelectorAll('.group-checkbox:checked').length;
             const tmplChecked  = form.querySelectorAll('.template-checkbox:checked').length;
-            if (!userChecked || !tmplChecked) {
+            if (!groupChecked || !tmplChecked) {
                 e.preventDefault();
                 return;
             }

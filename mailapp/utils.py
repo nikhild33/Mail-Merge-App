@@ -192,6 +192,26 @@ def get_next_output_filename(template):
     return f"merged_{template.id}_{padded}.docx"
 
 
+def format_date_fields(field_values):
+    """
+    Convert any YYYY-MM-DD values (submitted by <input type=\"date\">) to
+    DD/MM/YYYY for display inside merged documents.
+
+    Only transforms values that match the ISO date pattern exactly —
+    all other values are passed through unchanged.
+    """
+    import re as _re
+    _iso = _re.compile(r'^(\d{4})-(\d{2})-(\d{2})$')
+    result = {}
+    for key, val in field_values.items():
+        m = _iso.match(str(val).strip()) if val else None
+        if m:
+            result[key] = f"{m.group(3)}/{m.group(2)}/{m.group(1)}"
+        else:
+            result[key] = val
+    return result
+
+
 def generate_single_document(template, field_values, created_by=None):
     """
     Single canonical function to generate one merged document.
@@ -211,6 +231,8 @@ def generate_single_document(template, field_values, created_by=None):
     # Map submitted values to placeholders
     placeholders = extract_placeholders(template.file.path)
     field_values_clean = {p: field_values.get(p, "") for p in placeholders}
+    # Convert YYYY-MM-DD → DD/MM/YYYY for all date fields before merging
+    field_values_clean = format_date_fields(field_values_clean)
 
     # Merge into a temp file
     output_path = tempfile.mktemp(prefix="merged_single_", suffix=".docx")
@@ -246,3 +268,27 @@ def generate_single_document(template, field_values, created_by=None):
         as_attachment=True,
         filename=output_filename
     )
+
+# ── Group-based template access helpers ────────────────────────────────────────
+
+def get_user_accessible_template_ids(user):
+    """Return a set of template IDs accessible to a regular user via their group."""
+    from mailapp.models import UserProfile
+    from template.models import GroupTemplateAssignment
+    try:
+        profile = user.profile
+        if profile.group_id:
+            return set(
+                GroupTemplateAssignment.objects.filter(group_id=profile.group_id)
+                .values_list('template_id', flat=True)
+            )
+    except UserProfile.DoesNotExist:
+        pass
+    return set()
+
+
+def user_can_access_template(user, template):
+    """Check if a regular user can access a template (via group or assigned_to_all)."""
+    if template.assigned_to_all:
+        return True
+    return template.id in get_user_accessible_template_ids(user)

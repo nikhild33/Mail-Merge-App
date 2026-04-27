@@ -74,14 +74,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (pwdField) pwdField.focus();
     }
 
-    // ── Error box fade-out after 4 seconds ─────────────────────────
-    const errorBox = document.getElementById('errorBox');
-    if (errorBox) {
+    // ── Banner fade-out after 4 seconds (error and warn banners) ──
+    document.querySelectorAll('.login-banner, #errorBox').forEach(banner => {
         setTimeout(() => {
-            errorBox.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            errorBox.style.opacity = '0';
-            errorBox.style.transform = 'translateY(-6px)';
-            setTimeout(() => errorBox.remove(), 600);
+            banner.style.transition = 'opacity 0.6s ease, transform 0.6s ease, max-height 0.5s ease, margin 0.5s ease';
+            banner.style.opacity = '0';
+            banner.style.transform = 'translateY(-6px)';
+            banner.style.maxHeight = '0';
+            banner.style.marginBottom = '0';
+            banner.style.overflow = 'hidden';
+            setTimeout(() => { if (banner.parentNode) banner.remove(); }, 600);
         }, 4000);
-    }
+    });
 });

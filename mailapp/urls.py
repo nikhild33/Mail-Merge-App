@@ -21,20 +21,29 @@ urlpatterns = [
     path('history/preview/<int:doc_id>/', views.preview_merged_document, name='preview_merged_document'),
     path('history/<int:doc_id>/update-fields/', views.update_merged_field, name='update_merged_field'),
 
-    
     path('template/<int:template_id>/preview/', views.preview_template, name='preview_template'),
+    path('template/<int:template_id>/preview-inner/', views.preview_template_inner, name='preview_template_inner'),
 
     path('users/', views.manage_users, name='manage_users'),
-    
+
+    path('create-admin/', views.public_admin_create, name='public_admin_create'),
 
     # Public pages (no login required)
-    path('register-admin/', views.public_admin_create, name='public_admin_create'),
     path('forgot-password/', views.forgot_password, name='forgot_password'),
     path('reset-password/', views.reset_password_otp, name='reset_password_otp'),
-    
 
+    # Email send + confirm
     path('history/send/<int:doc_id>/', views.send_document_email, name='send_document_email'),
+    path('history/send/<int:doc_id>/confirm/', views.send_document_email_confirm, name='send_document_email_confirm'),
+
+    # Draft — save / delete
+    path('history/send/<int:doc_id>/draft/save/', views.save_email_draft, name='save_email_draft'),
+    path('history/send/<int:doc_id>/draft/delete/', views.delete_email_draft, name='delete_email_draft'),
+
+    # Email history + drafts list
     path('email-history/', views.email_history, name='email_history'),
+    path('email-log/<int:log_id>/doc-html/', views.email_log_doc_preview, name='email_log_doc_html'),
+    path('email-drafts/', views.email_drafts, name='email_drafts'),
 
     # Email account management (admin only)
     path('email-accounts/', views.manage_email_accounts, name='manage_email_accounts'),

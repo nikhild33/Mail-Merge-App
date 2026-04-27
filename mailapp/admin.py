@@ -1,5 +1,11 @@
 from django.contrib import admin
-from .models import FieldPreset, EmailAccount, EmailLog
+from .models import FieldPreset, EmailAccount, EmailLog, UserGroup
+
+
+@admin.register(UserGroup)
+class UserGroupAdmin(admin.ModelAdmin):
+    list_display = ('name', 'created_by', 'created_at')
+    search_fields = ('name',)
 
 
 @admin.register(EmailAccount)
