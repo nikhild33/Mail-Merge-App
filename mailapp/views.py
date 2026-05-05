@@ -363,10 +363,16 @@ def download_merged_document(request, doc_id):
         if fmt == 'pdf' and not file_path.endswith('.zip'):
             # Convert docx → PDF using LibreOffice headless
             with tempfile.TemporaryDirectory() as tmp_dir:
+                import platform as _platform
+                if _platform.system() == 'Windows':
+                    _soffice = r'C:\Program Files\LibreOffice\program\soffice.exe'
+                else:
+                    import shutil as _shutil
+                    _soffice = _shutil.which('soffice') or _shutil.which('libreoffice') or 'libreoffice'
                 result = subprocess.run(
-                    ['libreoffice', '--headless', '--convert-to', 'pdf',
-                     '--outdir', tmp_dir, file_path],
-                    capture_output=True, timeout=30
+                [_soffice, '--headless', '--convert-to', 'pdf',
+                '--outdir', tmp_dir, file_path],
+                capture_output=True, timeout=60
                 )
                 if result.returncode != 0:
                     messages.error(request, "PDF conversion failed. Please try downloading as DOCX.")
@@ -893,7 +899,7 @@ def manage_users(request):
         if action == 'create_user':
             username = request.POST.get('username', '').strip()
             password = request.POST.get('password', '').strip()
-            group_id = request.POST.get('group_id', '').strip()
+            group_ids = request.POST.getlist('group_ids')
 
             if not username or not password:
                 messages.error(request, 'Username and password are required.')
@@ -903,17 +909,18 @@ def manage_users(request):
                 new_user = AuthUser.objects.create_user(
                     username=username, password=password, is_staff=False
                 )
-                group_obj = None
-                if group_id:
-                    try:
-                        group_obj = UserGroup.objects.get(id=group_id, created_by=request.user)
-                    except UserGroup.DoesNotExist:
-                        pass
-                UserProfile.objects.create(
-                    user=new_user, created_by=request.user, group=group_obj
+                profile = UserProfile.objects.create(
+                    user=new_user, created_by=request.user
                 )
-                grp_label = f' in group "{group_obj.name}"' if group_obj else ''
-                messages.success(request, f'User "{username}" created{grp_label}.')
+                selected_groups = UserGroup.objects.filter(
+                    id__in=group_ids, created_by=request.user
+                )
+                if selected_groups.exists():
+                    profile.groups.set(selected_groups)
+                    grp_label = ', '.join(g.name for g in selected_groups)
+                    messages.success(request, f'User "{username}" created in group(s): {grp_label}.')
+                else:
+                    messages.success(request, f'User "{username}" created.')
             return redirect('manage_users')
 
         # ── Delete user ──
@@ -928,18 +935,20 @@ def manage_users(request):
             messages.success(request, f'User "{username}" deleted.')
             return redirect('manage_users')
 
-        # ── Change user group ──
+        # ── Change user groups ──
         if action == 'change_user_group':
-            user_id  = request.POST.get('user_id')
-            group_id = request.POST.get('group_id', '').strip()
-            profile  = get_object_or_404(UserProfile, user_id=user_id, created_by=request.user)
-            if group_id:
-                grp = get_object_or_404(UserGroup, id=group_id, created_by=request.user)
-                profile.group = grp
+            user_id   = request.POST.get('user_id')
+            group_ids = request.POST.getlist('group_ids')
+            profile   = get_object_or_404(UserProfile, user_id=user_id, created_by=request.user)
+            selected_groups = UserGroup.objects.filter(
+                id__in=group_ids, created_by=request.user
+            )
+            profile.groups.set(selected_groups)
+            if selected_groups.exists():
+                grp_label = ', '.join(g.name for g in selected_groups)
+                messages.success(request, f'Groups updated for "{profile.user.username}": {grp_label}.')
             else:
-                profile.group = None
-            profile.save()
-            messages.success(request, f'Group updated for "{profile.user.username}".')
+                messages.success(request, f'Removed all groups from "{profile.user.username}".')
             return redirect('manage_users')
 
         # ── Assign templates to groups ──
@@ -1007,7 +1016,7 @@ def manage_users(request):
     users        = AuthUser.objects.filter(
         is_staff=False,
         profile__created_by=request.user
-    ).select_related('profile__group').order_by('username')
+    ).prefetch_related('profile__groups').order_by('username')
     my_templates = list(TFile.objects.filter(user=request.user).order_by('name'))
 
     group_assignments = GroupTemplateAssignment.objects.filter(
@@ -1548,8 +1557,14 @@ def send_document_email_confirm(request, doc_id):
                     import subprocess as _sp
                     import tempfile as _tf2
                     with _tf2.TemporaryDirectory() as td:
+                        import platform as _platform2
+                        if _platform2.system() == 'Windows':
+                            _soffice2 = r'C:\Program Files\LibreOffice\program\soffice.exe'
+                        else:
+                            import shutil as _shutil2
+                            _soffice2 = _shutil2.which('soffice') or _shutil2.which('libreoffice') or 'libreoffice'
                         r = _sp.run(
-                            ['libreoffice', '--headless', '--convert-to', 'pdf',
+                            [_soffice2, '--headless', '--convert-to', 'pdf',
                              '--outdir', td, tmp_docx],
                             capture_output=True, timeout=30
                         )

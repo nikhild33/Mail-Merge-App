@@ -272,14 +272,15 @@ def generate_single_document(template, field_values, created_by=None):
 # ── Group-based template access helpers ────────────────────────────────────────
 
 def get_user_accessible_template_ids(user):
-    """Return a set of template IDs accessible to a regular user via their group."""
+    """Return a set of template IDs accessible to a regular user via their groups."""
     from mailapp.models import UserProfile
     from template.models import GroupTemplateAssignment
     try:
         profile = user.profile
-        if profile.group_id:
+        group_ids = list(profile.groups.values_list('id', flat=True))
+        if group_ids:
             return set(
-                GroupTemplateAssignment.objects.filter(group_id=profile.group_id)
+                GroupTemplateAssignment.objects.filter(group_id__in=group_ids)
                 .values_list('template_id', flat=True)
             )
     except UserProfile.DoesNotExist:

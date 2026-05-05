@@ -5,6 +5,147 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
+<style>
+/* ── Password field enhancements ── */
+.password-field-wrap {
+    position: relative;
+}
+.password-field-wrap input {
+    padding-right: 2.6rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+.toggle-pw-btn {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9C8B7A;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    font-size: 0.95rem;
+    transition: color 0.15s;
+}
+.toggle-pw-btn:hover { color: #7E6B56; }
+
+/* ── Compact group pills in Users table ── */
+.group-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(126,107,86,0.1);
+    color: #7E6B56;
+    border-radius: 2rem;
+    padding: 0.18rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    margin: 2px;
+    white-space: nowrap;
+}
+.group-pill i { font-size: 0.68rem; }
+
+/* ── Group dropdown popover ── */
+.group-picker-wrap {
+    position: relative;
+    display: inline-block;
+}
+.group-picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.7rem;
+    background: rgba(126,107,86,0.08);
+    border: 1.5px solid rgba(126,107,86,0.22);
+    border-radius: 0.55rem;
+    font-size: 0.75rem;
+    color: #7E6B56;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+.group-picker-trigger:hover {
+    background: rgba(126,107,86,0.15);
+    border-color: rgba(126,107,86,0.4);
+}
+.group-picker-trigger i { font-size: 0.72rem; }
+
+/* Use fixed positioning so it escapes overflow:hidden on table/card */
+.group-dropdown {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: #fff;
+    border: 1.5px solid rgba(126,107,86,0.22);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 28px rgba(44,38,32,0.14);
+    min-width: 190px;
+    padding: 0.4rem 0;
+    overflow: hidden;
+}
+.group-dropdown.open { display: block; }
+
+.group-dropdown-header {
+    padding: 0.4rem 0.9rem 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #9C8B7A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(126,107,86,0.1);
+    margin-bottom: 0.2rem;
+}
+.group-dropdown label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.38rem 0.9rem;
+    font-size: 0.8rem;
+    color: #2C2620;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+.group-dropdown label:hover { background: rgba(126,107,86,0.06); }
+.group-dropdown label input[type="checkbox"] { accent-color: #7E6B56; }
+.group-dropdown label i { color: #7E6B56; font-size: 0.72rem; }
+
+.group-dropdown-footer {
+    border-top: 1px solid rgba(126,107,86,0.1);
+    padding: 0.45rem 0.9rem 0.35rem;
+    margin-top: 0.2rem;
+}
+.group-dropdown-footer .btn-save-groups {
+    width: 100%;
+    padding: 0.35rem 0.6rem;
+    background: #7E6B56;
+    color: #fff;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 0.76rem;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: background 0.15s;
+}
+.group-dropdown-footer .btn-save-groups:hover { background: #6B5A47; }
+
+/* ── Users table: make CHANGE GROUPS column narrower ── */
+.users-table td.col-change-groups { vertical-align: middle; }
+.users-table th.col-change-groups { white-space: nowrap; }
+.users-table .col-groups { max-width: 200px; }
+
+/* ── No-group badge ── */
+.no-group-text { color: #9C8B7A; font-size: 0.78rem; font-style: italic; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -249,19 +390,40 @@
                     </div>
                     <div class="form-group">
                         <label>Password</label>
-                        <input type="password" name="password" placeholder="Enter password" required autocomplete="new-password">
+                        <div class="password-field-wrap">
+                            <input type="password" name="password" id="createPassword" placeholder="Enter password" required autocomplete="new-password">
+                            <button type="button" class="toggle-pw-btn" data-target="createPassword" title="Show/hide password">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="form-group">
-                        <label>Assign to Group <span style="color:#9C8B7A;font-weight:400;">(optional)</span></label>
-                        <select name="group_id" style="width:100%;padding:0.6rem 0.85rem;border:1.5px solid rgba(126,107,86,0.25);border-radius:0.75rem;font-size:0.88rem;color:#2C2620;background:#fff;outline:none;font-family:inherit;">
-                            <option value="">— No group —</option>
-                            {% for grp in my_groups %}<option value="{{ grp.id }}">{{ grp.name }}</option>{% endfor %}
-                        </select>
-                        {% if not my_groups %}
+                        <label>Confirm Password</label>
+                        <div class="password-field-wrap">
+                            <input type="password" name="confirm_password" id="confirmPassword" placeholder="Re-enter password" required autocomplete="new-password">
+                            <button type="button" class="toggle-pw-btn" data-target="confirmPassword" title="Show/hide password">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <small id="pwMatchMsg" style="display:none;margin-top:0.3rem;font-size:0.78rem;"></small>
+                    </div>
+                    <div class="form-group">
+                        <label>Assign to Group(s) <span style="color:#9C8B7A;font-weight:400;">(optional, select multiple)</span></label>
+                        {% if my_groups %}
+                            <div style="border:1.5px solid rgba(126,107,86,0.25);border-radius:0.75rem;padding:0.5rem 0.9rem;background:#fff;max-height:180px;overflow-y:auto;">
+                                {% for grp in my_groups %}
+                                <label style="display:grid;grid-template-columns:18px 16px 1fr;align-items:center;gap:0.5rem;padding:0.32rem 0;cursor:pointer;font-size:0.86rem;color:#2C2620;{% if not forloop.last %}border-bottom:1px solid rgba(126,107,86,0.07);{% endif %}">
+                                    <input type="checkbox" name="group_ids" value="{{ grp.id }}" style="accent-color:#7E6B56;width:15px;height:15px;margin:0;">
+                                    <i class="fas fa-object-group" style="color:#7E6B56;font-size:0.75rem;"></i>
+                                    <span>{{ grp.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        {% else %}
                             <small style="color:#9C8B7A;margin-top:0.3rem;display:block;"><i class="fas fa-info-circle"></i> Create a group first in the Groups tab.</small>
                         {% endif %}
                     </div>
-                    <button type="submit" class="btn-submit"><i class="fas fa-user-plus"></i> Create User</button>
+                    <button type="submit" class="btn-submit" id="createUserSubmit"><i class="fas fa-user-plus"></i> Create User</button>
                 </form>
             </div>
         </div>
@@ -272,32 +434,59 @@
         <div class="card">
             <div class="card-header"><i class="fas fa-users"></i><h2>Users ({{ users|length }})</h2></div>
             {% if users %}
-                <table class="data-table">
-                    <thead><tr><th>Username</th><th>Group</th><th>Change Group</th><th>Action</th></tr></thead>
+                <table class="data-table users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Groups</th>
+                            <th class="col-change-groups">Change Groups</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         {% for u in users %}
                         <tr>
                             <td><span class="user-badge"><i class="fas fa-user-circle"></i> {{ u.username }}</span></td>
-                            <td>
-                                {% if u.profile.group %}
-                                    <span style="background:rgba(126,107,86,0.1);color:#7E6B56;border-radius:1rem;padding:0.2rem 0.75rem;font-size:0.78rem;font-weight:500;">
-                                        <i class="fas fa-object-group"></i> {{ u.profile.group.name }}
-                                    </span>
+                            <td class="col-groups">
+                                {% with ugroups=u.profile.groups.all %}
+                                {% if ugroups %}
+                                    {% for g in ugroups %}
+                                        <span class="group-pill"><i class="fas fa-object-group"></i>{{ g.name }}</span>
+                                    {% endfor %}
                                 {% else %}
-                                    <span style="color:#9C8B7A;font-size:0.8rem;">No group</span>
+                                    <span class="no-group-text">No group</span>
                                 {% endif %}
+                                {% endwith %}
                             </td>
-                            <td>
-                                <form method="POST" class="change-group-form" style="display:flex;gap:0.4rem;align-items:center;">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="action" value="change_user_group">
-                                    <input type="hidden" name="user_id" value="{{ u.id }}">
-                                    <select name="group_id" style="padding:0.3rem 0.6rem;border:1.5px solid rgba(126,107,86,0.25);border-radius:0.6rem;font-size:0.78rem;color:#2C2620;background:#fff;outline:none;font-family:inherit;">
-                                        <option value="">— No group —</option>
-                                        {% for grp in my_groups %}<option value="{{ grp.id }}" {% if u.profile.group_id == grp.id %}selected{% endif %}>{{ grp.name }}</option>{% endfor %}
-                                    </select>
-                                    <button type="submit" style="padding:0.3rem 0.7rem;background:#7E6B56;color:white;border:none;border-radius:0.55rem;font-size:0.75rem;cursor:pointer;font-family:inherit;" title="Apply group change"><i class="fas fa-check"></i></button>
-                                </form>
+                            <td class="col-change-groups">
+                                {% if my_groups %}
+                                <div class="group-picker-wrap" data-user-id="{{ u.id }}">
+                                    <button type="button" class="group-picker-trigger">
+                                        <i class="fas fa-pen"></i> Edit Groups
+                                        <i class="fas fa-chevron-down" style="font-size:0.6rem;margin-left:0.2rem;"></i>
+                                    </button>
+                                    <div class="group-dropdown">
+                                        <div class="group-dropdown-header">Assign to groups</div>
+                                        <form method="POST" class="change-group-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="change_user_group">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            {% for grp in my_groups %}
+                                            <label>
+                                                <input type="checkbox" name="group_ids" value="{{ grp.id }}"
+                                                    {% for ug in u.profile.groups.all %}{% if ug.id == grp.id %}checked{% endif %}{% endfor %}>
+                                                <i class="fas fa-object-group"></i> {{ grp.name }}
+                                            </label>
+                                            {% endfor %}
+                                            <div class="group-dropdown-footer">
+                                                <button type="submit" class="btn-save-groups"><i class="fas fa-check"></i> Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <span class="no-group-text">No groups created</span>
+                                {% endif %}
                             </td>
                             <td>
                                 <form method="POST" class="delete-user-form"
@@ -327,7 +516,8 @@
 <script src="{% static 'mailapp/js/manage_user.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Delete group confirmation
+
+    // ── Delete group confirmation ──
     document.querySelectorAll('.delete-group-form').forEach(function(form) {
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
@@ -338,6 +528,127 @@ document.addEventListener('DOMContentLoaded', function () {
             if (ok) this.submit();
         });
     });
+
+    // ── Password eye toggle ──
+    document.querySelectorAll('.toggle-pw-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const targetId = this.dataset.target;
+            const input = document.getElementById(targetId);
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+    });
+
+    // ── Confirm password match feedback ──
+    const pwInput = document.getElementById('createPassword');
+    const confirmInput = document.getElementById('confirmPassword');
+    const pwMatchMsg = document.getElementById('pwMatchMsg');
+    const createUserSubmit = document.getElementById('createUserSubmit');
+
+    function checkPasswordMatch() {
+        if (!confirmInput.value) {
+            pwMatchMsg.style.display = 'none';
+            return;
+        }
+        if (pwInput.value === confirmInput.value) {
+            pwMatchMsg.style.display = 'block';
+            pwMatchMsg.style.color = '#2e7d32';
+            pwMatchMsg.innerHTML = '<i class="fas fa-check-circle"></i> Passwords match';
+        } else {
+            pwMatchMsg.style.display = 'block';
+            pwMatchMsg.style.color = '#c62828';
+            pwMatchMsg.innerHTML = '<i class="fas fa-times-circle"></i> Passwords do not match';
+        }
+    }
+
+    if (pwInput && confirmInput) {
+        pwInput.addEventListener('input', checkPasswordMatch);
+        confirmInput.addEventListener('input', checkPasswordMatch);
+
+        document.getElementById('createUserForm').addEventListener('submit', function(e) {
+            if (pwInput.value !== confirmInput.value) {
+                e.preventDefault();
+                checkPasswordMatch();
+                confirmInput.focus();
+            }
+        });
+    }
+
+    // ── Group dropdown popover (Edit Groups) ──
+    // Dropdowns use position:fixed so they escape overflow:hidden on table/card.
+    // We position them manually using getBoundingClientRect.
+    function positionDropdown(trigger, dropdown) {
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const dropH = dropdown.offsetHeight || 200;
+        if (spaceBelow < dropH && rect.top > dropH) {
+            // Open upward
+            dropdown.style.top = (rect.top - dropH - 4) + 'px';
+        } else {
+            dropdown.style.top = (rect.bottom + 4) + 'px';
+        }
+        dropdown.style.left = rect.left + 'px';
+    }
+
+    document.querySelectorAll('.group-picker-wrap').forEach(function(wrap) {
+        const trigger = wrap.querySelector('.group-picker-trigger');
+        const dropdown = wrap.querySelector('.group-dropdown');
+
+        // Move dropdown to body so it is never clipped
+        document.body.appendChild(dropdown);
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.contains('open');
+            // Close all other open dropdowns
+            document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+                d.classList.remove('open');
+            });
+            if (!isOpen) {
+                dropdown.classList.add('open');
+                positionDropdown(trigger, dropdown);
+            }
+        });
+
+        dropdown.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+
+    // Reposition on scroll/resize
+    window.addEventListener('scroll', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    }, true);
+    window.addEventListener('resize', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    });
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    });
+
+    // Close dropdown on Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+                d.classList.remove('open');
+            });
+        }
+    });
+
 });
 </script>
 {% endblock %}

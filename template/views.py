@@ -189,9 +189,7 @@ def upload_template(request):
         form = TemplateUploadForm()
     
     categories = Category.objects.filter(user=request.user)
-    existing_groups = TemplateGroup.objects.filter(
-        created_by=request.user
-    ).prefetch_related('members__template').order_by('name')
+    existing_groups = TemplateGroup.objects.all().prefetch_related('members__template').order_by('name')
 
     # Annotate each group with its taken step numbers and whether it is full
     MAX_GROUP_STEPS = 10
@@ -716,7 +714,7 @@ def overview(request):
     user_stats = []
     for u in raw_users:
         try:
-            group_id = UP.objects.get(user=u).group_id
+            group_id = UP.objects.get(user=u).groups.values_list('id', flat=True).first()
             individual = group_count_map.get(group_id, 0) if group_id else 0
         except UP.DoesNotExist:
             individual = 0

@@ -164,6 +164,10 @@
         font-size: 12px;
         color: #5F5344;
         margin: 3px 4px 3px 0;
+        /* always non-interactive */
+        cursor: default;
+        pointer-events: none;
+        user-select: none;
     }
 
     .group-chip i {
@@ -173,7 +177,6 @@
 
     .group-chip-full {
         opacity: 0.45;
-        cursor: not-allowed !important;
         background: rgba(192,90,74,0.06) !important;
         border-color: rgba(192,90,74,0.2) !important;
         color: #c05a4a !important;
@@ -346,7 +349,6 @@
                 </div>
 
                 <div class="group-body" id="groupBody">
-                   
 
                     <div class="group-option-row">
                         <!-- Group Name with Select2 Dropdown -->
@@ -397,22 +399,14 @@
                             <i class="fas fa-layer-group"></i> Existing Groups
                         </div>
                         {% for g in existing_groups %}
-                            <span class="group-chip {% if g.is_full %}group-chip-full{% endif %}"
-                                  title="{% if g.is_full %}This group is full ({{ max_group_steps }}/{{ max_group_steps }} steps){% else %}Click to use this group{% endif %}"
-                                  {% if not g.is_full %}onclick="$('#groupNameSelect').val('{{ g.name }}').trigger('change');"
-                                  style="cursor:pointer;"{% else %}style="opacity:0.45;cursor:not-allowed;"{% endif %}>
+                            <span class="group-chip {% if g.is_full %}group-chip-full{% endif %}">
                                 <i class="fas fa-{% if g.is_full %}lock{% else %}link{% endif %}"></i>
                                 {{ g.name }}
-                                <span style="color:#CBBAA8;font-size:10px;">
-                                    ({{ g.members.count }}/{{ max_group_steps }}
-                                    {% if g.is_full %} — Full{% else %}
-                                        — Free: Step{{ g.available_steps|length|pluralize }} {{ g.available_steps|join:", " }}
-                                    {% endif %})
-                                </span>
                             </span>
                         {% endfor %}
                     </div>
                     {% endif %}
+
                 </div>
             </div>
             {% endif %}
@@ -469,7 +463,7 @@
         $('#groupNameSelect').select2({
             placeholder: "Select or type a new group name...",
             allowClear: true,
-            tags: true,  // Allows creating new groups by typing
+            tags: true,
             width: '100%',
             dropdownCssClass: 'group-select2-dropdown',
             containerCssClass: 'group-select2-container',
@@ -480,12 +474,10 @@
             }
         });
         
-        // Handle custom new group creation - ensure the value is properly captured
         $('#groupNameSelect').on('select2:select', function(e) {
             console.log('Group selected:', e.params.data.text);
         });
 
-        // For new tags (custom entries)
         $('#groupNameSelect').on('select2:selecting', function(e) {
             return true;
         });
@@ -530,7 +522,6 @@
         }
 
         $('#groupNameSelect').on('change', updateStepOptions);
-        // Run once on load in case a group is pre-selected
         updateStepOptions();
     });
 </script>

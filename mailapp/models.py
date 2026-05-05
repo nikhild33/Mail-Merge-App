@@ -41,10 +41,8 @@ class UserProfile(models.Model):
         blank=True,
         related_name='created_users'
     )
-    group = models.ForeignKey(
+    groups = models.ManyToManyField(
         UserGroup,
-        on_delete=models.SET_NULL,
-        null=True,
         blank=True,
         related_name='members'
     )
