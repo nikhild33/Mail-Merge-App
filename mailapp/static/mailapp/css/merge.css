@@ -1,0 +1,397 @@
+/* merge.css - Slate Blue-Grey Theme */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #f0f3f5 0%, #e3e8ec 100%);
+    min-height: 100vh;
+}
+
+/* Main Content Adjustment */
+.main-content {
+    padding: 20px;
+    min-height: calc(100vh - 140px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+/* Back Arrow - Left Top Corner */
+.back-arrow {
+    position: fixed;
+    top: 80px;
+    left: 30px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border: 1px solid #d0d9e0;
+    border-radius: 12px;
+    color: #4A5C6A;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    transition: all 0.2s ease;
+    z-index: 1000;
+}
+
+.back-arrow:hover {
+    background: #4A5C6A;
+    color: white;
+    border-color: #4A5C6A;
+    transform: translateX(-3px);
+    box-shadow: 0 8px 18px rgba(74, 92, 106, 0.15);
+}
+
+.back-arrow i {
+    font-size: 20px;
+}
+
+/* Template Wrapper - Centers the card */
+.template-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+/* Template Container - Professional Card */
+.template-container {
+    width: 100%;
+    max-width: 500px;
+    background: white;
+    border-radius: 28px;
+    box-shadow: 0 20px 40px -12px rgba(74, 92, 106, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    overflow: hidden;
+    animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Header Section */
+.header-section {
+    padding: 30px 25px 15px 25px;
+    text-align: center;
+    border-bottom: 1px solid #e0e6ec;
+}
+
+.page-title {
+    color: #2c3e50;
+    font-size: 24px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+
+.page-title i {
+    color: #4A5C6A;
+    font-size: 24px;
+    background: #e3e8ec;
+    padding: 10px;
+    border-radius: 14px;
+}
+
+/* Template Form */
+.template-form {
+    width: 100%;
+}
+
+/* Form Group */
+.form-group {
+    padding: 25px 25px 15px 25px;
+    text-align: center;
+}
+
+.form-label {
+    display: block;
+    color: #4b5563;
+    font-weight: 500;
+    font-size: 15px;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+/* Icon styling removed - no icon in label */
+
+/* Select Wrapper */
+.select-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+/* Select2 Custom Styling - Smaller Size */
+.select2-container {
+    width: 100% !important;
+    max-width: 350px !important;
+}
+
+.select2-container .select2-selection--single {
+    height: 42px !important;
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 14px !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    background-color: #f9fafc !important;
+}
+
+.select2-container .select2-selection--single:hover {
+    border-color: #4A5C6A !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(74, 92, 106, 0.08) !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #1e293b !important;
+    line-height: 22px !important;
+    padding-left: 4px !important;
+    font-size: 14px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+    color: #94a3b8 !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 38px !important;
+    right: 8px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+    border-color: #4A5C6A transparent transparent transparent !important;
+    border-width: 5px 4px 0 4px !important;
+}
+
+/* Dropdown Results Styling */
+.select2-dropdown {
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05) !important;
+}
+
+.select2-results__option {
+    padding: 10px 12px !important;
+    font-size: 14px !important;
+    font-family: 'Inter', sans-serif !important;
+}
+
+.select2-results__option--highlighted {
+    background-color: #4A5C6A !important;
+    color: white !important;
+}
+
+.select2-container--default .select2-results__option--selected {
+    background-color: #e3e8ec !important;
+    color: #4A5C6A !important;
+}
+
+/* Search Field in Dropdown */
+.select2-search--dropdown {
+    padding: 10px !important;
+}
+
+.select2-search--dropdown .select2-search__field {
+    border: 2px solid #d0d9e0 !important;
+    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    font-family: 'Inter', sans-serif !important;
+    outline: none !important;
+}
+
+.select2-search--dropdown .select2-search__field:focus {
+    border-color: #4A5C6A !important;
+}
+
+/* Bottom Bar - Only Next Button */
+.bottom-bar {
+    padding: 10px 25px 35px 25px;
+    background: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-top: 1px solid #e0e6ec;
+}
+
+/* Next Button - Select Templates Style */
+.submit-btn {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, #4A5C6A, #2E3F4D);
+    color: white;
+    border: none;
+    border-radius: 40px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+    min-width: 130px;
+    justify-content: center;
+    box-shadow: 0 8px 16px -6px rgba(74, 92, 106, 0.3);
+}
+
+.submit-btn i {
+    font-size: 15px;
+    transition: transform 0.2s ease;
+}
+
+.submit-btn:hover {
+    background: linear-gradient(135deg, #5A6C7A, #3E4F5D);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 20px -8px rgba(74, 92, 106, 0.4);
+}
+
+.submit-btn:hover i {
+    transform: translateX(5px);
+}
+
+.submit-btn:active {
+    transform: translateY(0);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .back-arrow {
+        top: 70px;
+        left: 20px;
+        width: 40px;
+        height: 40px;
+    }
+    
+    .back-arrow i {
+        font-size: 18px;
+    }
+    
+    .template-container {
+        max-width: 450px;
+        border-radius: 24px;
+    }
+    
+    .header-section {
+        padding: 25px 20px 12px 20px;
+    }
+    
+    .page-title {
+        font-size: 22px;
+    }
+    
+    .page-title i {
+        font-size: 22px;
+        padding: 8px;
+    }
+    
+    .form-group {
+        padding: 20px 20px 10px 20px;
+    }
+    
+    .form-label {
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    
+    /* Removed .form-label i styles */
+    
+    .select2-container {
+        max-width: 300px !important;
+    }
+    
+    .bottom-bar {
+        padding: 5px 20px 30px 20px;
+    }
+    
+    .submit-btn {
+        padding: 9px 24px;
+        font-size: 14px;
+        min-width: 120px;
+    }
+}
+
+@media (max-width: 480px) {
+    .back-arrow {
+        top: 60px;
+        left: 15px;
+        width: 36px;
+        height: 36px;
+    }
+    
+    .back-arrow i {
+        font-size: 16px;
+    }
+    
+    .template-container {
+        max-width: 92%;
+        border-radius: 20px;
+    }
+    
+    .header-section {
+        padding: 22px 18px 10px 18px;
+    }
+    
+    .page-title {
+        font-size: 20px;
+    }
+    
+    .page-title i {
+        font-size: 20px;
+        padding: 7px;
+    }
+    
+    .form-group {
+        padding: 18px 18px 8px 18px;
+    }
+    
+    .form-label {
+        font-size: 13px;
+        text-align: center;
+    }
+    
+    /* Removed .form-label i styles */
+    
+    .select2-container {
+        max-width: 100% !important;
+    }
+    
+    .bottom-bar {
+        padding: 5px 18px 25px 18px;
+    }
+    
+    .submit-btn {
+        width: 100%;
+        padding: 10px 20px;
+        font-size: 14px;
+        min-width: auto;
+    }
+}

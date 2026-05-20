@@ -1,0 +1,127 @@
+/* ===== ARCHIVED TEMPLATES PAGE OVERRIDES ===== */
+
+/* Page-level tint — subtle warm-grey to distinguish from active */
+.templates-wrapper {
+    background: transparent;
+}
+
+/* Archive notice banner */
+.archive-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: rgba(154, 136, 117, 0.1);
+    border: 1px solid rgba(154, 136, 117, 0.25);
+    border-radius: 10px;
+    padding: 0.75rem 1.2rem;
+    font-size: 0.84rem;
+    color: #7E6B56;
+    margin-bottom: 1.25rem;
+}
+
+.archive-notice i {
+    font-size: 1rem;
+    flex-shrink: 0;
+    color: #9A8875;
+}
+
+/* Archived template cards — slightly muted */
+.template-card-archived {
+    opacity: 0.88;
+    border-left: 3px solid rgba(154, 136, 117, 0.4) !important;
+    background: rgba(248, 246, 243, 0.7) !important;
+}
+
+.template-card-archived:hover {
+    opacity: 1;
+    border-left-color: #9A8875 !important;
+}
+
+/* Archived icon — muted warm-grey */
+.template-icon-archived {
+    background: rgba(154, 136, 117, 0.12) !important;
+    color: #9A8875 !important;
+}
+
+/* Archived badge on the template name */
+.archived-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    background: rgba(154, 136, 117, 0.15);
+    color: #7E6B56;
+    padding: 2px 9px;
+    border-radius: 20px;
+    margin-left: 8px;
+    vertical-align: middle;
+    border: 1px solid rgba(154, 136, 117, 0.3);
+}
+
+.archived-badge i {
+    font-size: 0.6rem;
+}
+
+/* Unarchive action button */
+.action-btn.unarchive {
+    background: rgba(126, 107, 86, 0.05);
+    color: #5F5344;
+}
+
+.action-btn.unarchive:hover {
+    background: #5F4F3E;
+    color: white;
+    transform: translateY(-1px);
+}
+
+/* Bulk toolbar variant for archived page */
+.bulk-toolbar-archived {
+    background: rgba(126, 107, 86, 0.06) !important;
+    border-color: rgba(126, 107, 86, 0.2) !important;
+}
+
+/* Unarchive bulk button */
+.bulk-btn-unarchive {
+    background: #7E6B56 !important;
+    color: white !important;
+    border-color: #7E6B56 !important;
+}
+
+.bulk-btn-unarchive:hover {
+    background: #6B5A47 !important;
+    border-color: #6B5A47 !important;
+    transform: translateY(-1px);
+}
+
+/* Archived badge in assign picker (manage_users) */
+.badge-archived {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    background: rgba(154, 136, 117, 0.15);
+    color: #7E6B56;
+    padding: 1px 7px;
+    border-radius: 10px;
+    margin-left: 4px;
+    border: 1px solid rgba(154, 136, 117, 0.25);
+}
+
+/* Picker item for archived template in assign dropdown */
+.picker-item-archived {
+    opacity: 0.8;
+    background: rgba(248, 246, 243, 0.6);
+}
+
+.picker-item-archived:hover {
+    opacity: 1;
+}
+
+/* Archived template row dim in manage_users table */
+.template-row-archived td {
+    color: #9A8875;
+}

@@ -1,0 +1,502 @@
+/* ===== FILL DETAILS (MULTI-MERGE) - MINIMAL ELEGANT DESIGN ===== */
+
+.details-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 20px 40px 80px;
+    animation: fadeInUp 0.45s ease-out;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Fixed Back navigation */
+.back-arrow {
+    position: fixed;
+    top: 80px; left: 30px;
+    width: 44px; height: 44px;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    background: white;
+    border: 1px solid rgba(126, 107, 86, 0.15);
+    border-radius: 12px;
+    color: #7E6B56;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+    z-index: 1000;
+}
+
+.back-arrow:hover {
+    background: #7E6B56;
+    color: white;
+    transform: translateX(-3px);
+}
+
+/* Main container */
+.details-container {
+    background: #FFFFFF;
+    border-radius: 1.75rem;
+    border: 1px solid rgba(126, 107, 86, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+}
+
+/* Header */
+.header-section {
+    padding: 1.8rem 2rem 1rem 2rem;
+    border-bottom: 1px solid rgba(126, 107, 86, 0.1);
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 550;
+    letter-spacing: -0.3px;
+    color: #2C2620;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.5rem;
+}
+
+.page-title i { color: #7E6B56; font-size: 1.4rem; }
+
+.page-subtitle {
+    color: #9C8B7A;
+    font-size: 0.85rem;
+    margin-left: 2.1rem;
+}
+
+/* Form */
+.details-form {
+    padding: 1.8rem 2rem 2rem 2rem;
+}
+
+/* ── 3-COLUMN GRID (matches fill_single exactly) ── */
+.form-fields-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 1.5rem !important;
+    align-items: start !important;
+    margin-bottom: 2rem;
+}
+
+.form-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+    min-width: 0 !important;
+}
+
+/* Labels */
+.form-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #7E6B56;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.form-label i { font-size: 0.45rem; color: #CBBAA8; }
+
+/* Inputs */
+.form-input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: #FCFBF9;
+    border: 1.2px solid #E7E2DB;
+    border-radius: 1rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    color: #2C2620;
+    transition: all 0.2s ease;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.form-input:focus {
+    border-color: #7E6B56;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(126, 107, 86, 0.1);
+}
+
+.form-input::placeholder {
+    color: #C7BCAE;
+    font-weight: 400;
+    font-size: 0.85rem;
+}
+
+/* Combobox */
+.combobox-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.combobox-input {
+    width: 100%;
+    padding-right: 2.5rem;
+    box-sizing: border-box;
+}
+
+.combobox-arrow {
+    position: absolute;
+    right: 0.75rem; top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #9C8B7A;
+    transition: color 0.2s;
+    z-index: 2;
+}
+
+.combobox-arrow:hover { color: #7E6B56; }
+
+/* Preset dropdown (inline in HTML, same as fill_single) */
+.preset-menu {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    background: #FFFFFF;
+    border: 1px solid #E7E2DB;
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 100;
+    display: none;
+    margin-top: 0.25rem;
+}
+
+.preset-menu.show { display: block; }
+
+.preset-item {
+    padding: 0.65rem 1rem;
+    font-size: 0.85rem;
+    color: #5F5344;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.preset-item:hover {
+    background: rgba(126, 107, 86, 0.08);
+    color: #7E6B56;
+}
+
+/* Form actions */
+.form-actions {
+    margin-top: 0;
+    padding-top: 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Submit */
+.submit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    background: #7E6B56;
+    border: none;
+    border-radius: 2rem;
+    padding: 0.85rem 1.8rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 550;
+    font-size: 0.9rem;
+    color: white;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.submit-btn i:first-child { font-size: 0.9rem; }
+.submit-btn i:last-child  { font-size: 0.8rem; transition: transform 0.2s; }
+
+.submit-btn:hover {
+    background: #6A5844;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px -8px rgba(126, 107, 86, 0.35);
+}
+
+.submit-btn:hover i:last-child { transform: translateX(3px); }
+.submit-btn:active { transform: translateY(1px); }
+.submit-btn.loading { pointer-events: none; opacity: 0.7; }
+
+/* Validation */
+.form-input.error {
+    border-color: #c05a4a;
+    background: rgba(192, 90, 74, 0.05);
+}
+
+.error-message {
+    font-size: 0.7rem;
+    color: #c05a4a;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.error-summary {
+    background: rgba(192,90,74,0.08);
+    border: 1px solid rgba(192,90,74,0.2);
+    border-radius: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: #c05a4a;
+    animation: slideInRight 0.3s ease;
+}
+
+.error-summary i { font-size: 0.9rem; }
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(-15px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Responsive (mirrors fill_single breakpoints exactly) ── */
+@media (max-width: 992px) {
+    .form-fields-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .details-wrapper { padding: 10px 20px 40px; }
+    .back-arrow { left: 15px; width: 38px; height: 38px; }
+}
+
+@media (max-width: 680px) {
+    .form-fields-grid { grid-template-columns: 1fr !important; gap: 1rem; }
+    .header-section   { padding: 1.3rem 1.2rem 0.8rem; }
+    .details-form     { padding: 1.3rem 1.2rem 1.5rem; }
+    .page-title       { font-size: 1.3rem; }
+    .page-subtitle    { margin-left: 0; }
+    .form-actions     { justify-content: stretch; }
+    .submit-btn       { width: 100%; justify-content: center; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TEMPLATE + FIELD SUMMARY PANEL
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Header top row */
+.header-top {
+    margin-bottom: 1.2rem;
+}
+
+/* Summary panel sits below the title inside header-section */
+.summary-panel {
+    background: rgba(126, 107, 86, 0.03);
+    border: 1px solid rgba(126, 107, 86, 0.1);
+    border-radius: 1rem;
+    padding: 1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+/* ── Per-template chips row ── */
+.summary-templates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.tmpl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: #fff;
+    border: 1px solid rgba(126, 107, 86, 0.14);
+    border-radius: 0.75rem;
+    padding: 0.45rem 0.85rem 0.45rem 0.55rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    transition: border-color 0.18s;
+}
+
+.tmpl-chip:hover {
+    border-color: rgba(126, 107, 86, 0.28);
+}
+
+.tmpl-chip-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 0.45rem;
+    background: rgba(126, 107, 86, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tmpl-chip-icon i {
+    font-size: 0.7rem;
+    color: #7E6B56;
+}
+
+.tmpl-chip-body {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.tmpl-chip-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2C2620;
+    white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tmpl-chip-count {
+    font-size: 0.65rem;
+    color: #9C8B7A;
+}
+
+/* ── Field stats row ── */
+.summary-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.85rem;
+    border-radius: 2rem;
+    font-size: 0.73rem;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.stat-pill strong {
+    font-weight: 700;
+}
+
+.stat-total {
+    background: rgba(126, 107, 86, 0.09);
+    color: #5F5344;
+}
+
+.stat-total i { color: #7E6B56; font-size: 0.65rem; }
+
+.stat-common {
+    background: rgba(90, 138, 94, 0.1);
+    color: #3A6A3E;
+}
+
+.stat-common i { color: #5A8A5E; font-size: 0.65rem; }
+
+.stat-unique {
+    background: rgba(126, 107, 86, 0.06);
+    color: #7E6B56;
+}
+
+.stat-unique i { font-size: 0.65rem; }
+
+/* Separator dot between pills */
+.summary-stats .stat-pill + .stat-pill::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #CBBAA8;
+    margin-right: 0.6rem;
+    flex-shrink: 0;
+}
+
+/* ── Common field legend ── */
+.common-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+}
+
+.common-legend.hidden { display: none; }
+
+.legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.common-dot {
+    background: #5A8A5E;
+}
+
+.legend-label {
+    font-size: 0.68rem;
+    color: #9C8B7A;
+    white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMMON FIELD INDICATOR ON FORM GROUPS
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Left accent bar on common fields */
+.form-group.is-common {
+    position: relative;
+    padding-left: 0.7rem;
+}
+
+.form-group.is-common::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: #5A8A5E;
+}
+
+/* Common badge icon next to label */
+.common-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(90, 138, 94, 0.15);
+    color: #5A8A5E;
+    margin-left: auto;
+}
+
+.common-badge i {
+    font-size: 0.55rem;
+}
+
+/* Subtle green tint on input focus for common fields */
+.form-group.is-common .form-input:focus {
+    border-color: #5A8A5E;
+    box-shadow: 0 0 0 3px rgba(90, 138, 94, 0.12);
+}
+
+/* ── Responsive adjustments ── */
+@media (max-width: 768px) {
+    .summary-stats {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .common-legend {
+        margin-left: 0;
+    }
+    .tmpl-chip-name {
+        max-width: 140px;
+    }
+}

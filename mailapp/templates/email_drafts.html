@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load tz %}
+
+{% block title %}Email Drafts · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/email_history.css' %}">
+<style>
+    .drafts-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .drafts-table th {
+        background: rgba(126, 107, 86, 0.06);
+        color: #7E6B56;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 10px 14px;
+        text-align: left;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.12);
+    }
+
+    .drafts-table td {
+        padding: 12px 14px;
+        font-size: 13px;
+        color: #2C2620;
+        border-bottom: 1px solid rgba(126, 107, 86, 0.06);
+        vertical-align: middle;
+    }
+
+    .drafts-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .drafts-table tr:hover td {
+        background: rgba(126, 107, 86, 0.02);
+    }
+
+    .badge-draft {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(126, 107, 86, 0.10);
+        color: #7E6B56;
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .btn-resume {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        background: #7E6B56;
+        color: white;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+
+    .btn-resume:hover {
+        background: #5C4637;
+        color: white;
+    }
+
+    .btn-del-draft {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: none;
+        color: #c05a4a;
+        border: 1px solid rgba(192, 90, 74, 0.25);
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+    }
+
+    .btn-del-draft:hover {
+        background: rgba(192, 90, 74, 0.06);
+    }
+
+    .tab-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 18px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        border: 1px solid rgba(126, 107, 86, 0.18);
+        color: #7E6B56;
+        background: white;
+    }
+
+    .tab-btn.active {
+        background: #7E6B56;
+        color: white;
+        border-color: #7E6B56;
+    }
+
+    .tab-btn:hover:not(.active) {
+        background: rgba(126, 107, 86, 0.06);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #9C8B7A;
+    }
+
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        display: block;
+    }
+
+    .empty-state p {
+        font-size: 14px;
+    }
+
+    .to-cell {
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .subj-cell {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="email-hist-wrapper">
+
+    <a href="{% url 'dashboard' %}" class="back-arrow">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+   <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+
+    <!-- LEFT SIDE -->
+    <div style="display:flex;align-items:center;gap:12px;">
+        <div class="page-header-icon">
+            <i class="fas fa-file-signature"></i>
+        </div>
+        <div>
+            <h1>Email Drafts</h1>
+            <p>Saved drafts — resume and send when ready</p>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE (UNCHANGED) -->
+    <div class="tab-row">
+        <a href="{% url 'email_history' %}" class="tab-btn">
+            <i class="fas fa-envelope-open-text"></i> Sent History
+        </a>
+        <a href="{% url 'email_drafts' %}" class="tab-btn active">
+            <i class="fas fa-file-signature"></i> Drafts
+            {% if drafts %}
+            <span style="background:rgba(255,255,255,0.25);border-radius:10px;padding:1px 7px;font-size:11px;">
+                {{ drafts|length }}
+            </span>
+            {% endif %}
+        </a>
+    </div>
+
+</div>
+
+
+    <div class="main-content">
+        {% if drafts %}
+        <div
+            style="background:white;border-radius:16px;border:1px solid rgba(126,107,86,0.10);box-shadow:0 2px 8px rgba(0,0,0,0.03);overflow:hidden;">
+            <table class="drafts-table">
+                <thead>
+                    <tr>
+                        <th>Document</th>
+                        <th>To</th>
+                        <th>Subject</th>
+                        <th>Format</th>
+                        <th>Last Saved</th>
+                        <th style="text-align:right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for draft in drafts %}
+                    <tr>
+                        <td>
+                            <div style="font-weight:600;color:#2C2620;">{{ draft.merged_doc.template.name }}</div>
+                            <div style="font-size:11px;color:#9C8B7A;margin-top:2px;">
+                                Doc #{{ draft.merged_doc.id }}
+                                {% if draft.merged_doc.summary %} · {{ draft.merged_doc.summary|truncatechars:30 }}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="to-cell" title="{{ draft.to_email }}">
+                            {% if draft.to_email %}
+                            {{ draft.to_email }}
+                            {% else %}
+                            <span style="color:#CBBAA8;">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="subj-cell" title="{{ draft.subject }}">
+                            {% if draft.subject %}
+                            {{ draft.subject }}
+                            {% else %}
+                            <span style="color:#CBBAA8;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if draft.attachment_format == 'pdf' %}
+                            <span class="badge-draft"><i class="fas fa-file-pdf"></i> PDF</span>
+                            {% else %}
+                            <span class="badge-draft"><i class="fas fa-file-word"></i> DOCX</span>
+                            {% endif %}
+                        </td>
+                        <td style="white-space:nowrap;color:#9C8B7A;font-size:12px;">
+                            {{ draft.saved_at|localtime|date:"d M Y" }}<br>
+                            <span style="font-size:11px;">{{ draft.saved_at|localtime|time:"H:i" }}</span>
+                        </td>
+                        <td style="text-align:right;">
+                            <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;">
+                                <a href="{% url 'send_document_email' draft.merged_doc.id %}" class="btn-resume"
+                                    title="Resume this draft">
+                                    <i class="fas fa-edit"></i> Resume
+                                </a>
+                                <form method="POST"
+                                    action="{% url 'delete_email_draft' draft.merged_doc.id %}?next={% url 'email_drafts' %}"
+                                    data-confirm="Are you sure you want to delete this draft? This cannot be undone."
+                                    data-confirm-title="Delete Draft?"
+                                    data-confirm-ok="Delete"
+                                    style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-del-draft" title="Delete draft">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div style="background:white;border-radius:16px;border:1px solid rgba(126,107,86,0.10);">
+            <div class="empty-state">
+                <i class="fas fa-file-signature" style="color:rgba(126,107,86,0.25);"></i>
+                <p>No drafts saved yet.</p>
+                <p style="font-size:12px;margin-top:6px;">
+                    Click <strong>Save Draft</strong> on the send email page to save your progress.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

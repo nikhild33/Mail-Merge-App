@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}Field Presets · {{ template.name }} · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_presets.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="presets-wrapper">
+    <!-- Back Arrow -->
+    <a href="{% url 'existing_template' %}" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="presets-container">
+        <!-- Header -->
+        <div class="header-section">
+            <div class="header-icon">
+                <i class="fas fa-sliders-h"></i>
+            </div>
+            <div class="header-title">
+                <h1 class="page-title">Field Presets</h1>
+                <p class="page-subtitle">{{ template.name }}</p>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-section">
+            <div class="search-wrapper">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="fieldSearch" class="search-input" placeholder="Search for a field...">
+                <button class="search-btn" id="searchBtn">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+            <div id="searchResult" class="search-result"></div>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" id="message-{{ forloop.counter }}">
+                        <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Fields List -->
+        <div class="fields-list" id="fieldsList">
+            {% for field in fields %}
+                <div class="field-card" data-field-name="{{ field.name|lower }}" data-field-id="{{ field.id }}" data-field-original="{{ field.name }}">
+                    <div class="field-header">
+                        <div class="field-title">
+                            <i class="fas fa-tag"></i>
+                            <h3>{{ field.name }}</h3>
+                            <span class="preset-count">{{ field.presets.count }} preset{{ field.presets.count|pluralize }}</span>
+                        </div>
+                    </div>
+
+                    <form method="POST" class="add-preset-form" data-field-id="{{ field.id }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="field_id" value="{{ field.id }}">
+                        <div class="input-wrapper">
+                            <input type="text" name="preset_value" class="form-input" placeholder="Add new preset value" required autocomplete="off">
+                            <button type="submit" class="btn-add">
+                                <i class="fas fa-plus"></i>
+                                <span>Add</span>
+                            </button>
+                        </div>
+                        {% if field.presets.count > 0 %}
+                            <a href="{% url 'edit_field_presets' field.id %}" class="btn-edit">
+                                <i class="fas fa-pencil-alt"></i>
+                                <span>Edit All</span>
+                            </a>
+                        {% endif %}
+                    </form>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    <i class="fas fa-inbox"></i>
+                    <h3>No Fields Available</h3>
+                    <p>This template doesn't contain any merge fields. Add placeholders like <code>{{ name }}</code> to your template first.</p>
+                    <a href="javascript:history.back()" class="btn-outline">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Templates
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/manage_presets.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,656 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Users · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/manage_user.css' %}">
+<style>
+/* ── Password field enhancements ── */
+.password-field-wrap {
+    position: relative;
+}
+.password-field-wrap input {
+    padding-right: 2.6rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+.toggle-pw-btn {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9C8B7A;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    font-size: 0.95rem;
+    transition: color 0.15s;
+}
+.toggle-pw-btn:hover { color: #7E6B56; }
+
+/* ── Compact group pills in Users table ── */
+.group-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(126,107,86,0.1);
+    color: #7E6B56;
+    border-radius: 2rem;
+    padding: 0.18rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 500;
+    margin: 2px;
+    white-space: nowrap;
+}
+.group-pill i { font-size: 0.68rem; }
+
+/* ── Group dropdown popover ── */
+.group-picker-wrap {
+    position: relative;
+    display: inline-block;
+}
+.group-picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.7rem;
+    background: rgba(126,107,86,0.08);
+    border: 1.5px solid rgba(126,107,86,0.22);
+    border-radius: 0.55rem;
+    font-size: 0.75rem;
+    color: #7E6B56;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+.group-picker-trigger:hover {
+    background: rgba(126,107,86,0.15);
+    border-color: rgba(126,107,86,0.4);
+}
+.group-picker-trigger i { font-size: 0.72rem; }
+
+/* Use fixed positioning so it escapes overflow:hidden on table/card */
+.group-dropdown {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: #fff;
+    border: 1.5px solid rgba(126,107,86,0.22);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 28px rgba(44,38,32,0.14);
+    min-width: 190px;
+    padding: 0.4rem 0;
+    overflow: hidden;
+}
+.group-dropdown.open { display: block; }
+
+.group-dropdown-header {
+    padding: 0.4rem 0.9rem 0.35rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #9C8B7A;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(126,107,86,0.1);
+    margin-bottom: 0.2rem;
+}
+.group-dropdown label {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.38rem 0.9rem;
+    font-size: 0.8rem;
+    color: #2C2620;
+    cursor: pointer;
+    transition: background 0.12s;
+}
+.group-dropdown label:hover { background: rgba(126,107,86,0.06); }
+.group-dropdown label input[type="checkbox"] { accent-color: #7E6B56; }
+.group-dropdown label i { color: #7E6B56; font-size: 0.72rem; }
+
+.group-dropdown-footer {
+    border-top: 1px solid rgba(126,107,86,0.1);
+    padding: 0.45rem 0.9rem 0.35rem;
+    margin-top: 0.2rem;
+}
+.group-dropdown-footer .btn-save-groups {
+    width: 100%;
+    padding: 0.35rem 0.6rem;
+    background: #7E6B56;
+    color: #fff;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 0.76rem;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    transition: background 0.15s;
+}
+.group-dropdown-footer .btn-save-groups:hover { background: #6B5A47; }
+
+/* ── Users table: make CHANGE GROUPS column narrower ── */
+.users-table td.col-change-groups { vertical-align: middle; }
+.users-table th.col-change-groups { white-space: nowrap; }
+.users-table .col-groups { max-width: 200px; }
+
+/* ── No-group badge ── */
+.no-group-text { color: #9C8B7A; font-size: 0.78rem; font-style: italic; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="manage-wrapper">
+    <a href="javascript:history.back()" class="back-arrow" title="Go back">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+    <div class="page-header">
+        <div class="page-header-icon"><i class="fas fa-users-cog"></i></div>
+        <div>
+            <h1>Manage Users</h1>
+            <p>Create groups, assign templates to groups, and add users into groups</p>
+        </div>
+    </div>
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+    <div class="tab-bar">
+        <button class="tab-btn active" data-tab="templates"><i class="fas fa-layer-group"></i> Templates</button>
+        <button class="tab-btn" data-tab="groups"><i class="fas fa-object-group"></i> Groups{% if my_groups %}<span style="background:rgba(126,107,86,0.1);border-radius:1rem;padding:0.1rem 0.5rem;margin-left:0.3rem;">{{ my_groups|length }}</span>{% endif %}</button>
+        <button class="tab-btn" data-tab="assign"><i class="fas fa-file-import"></i> Assign Template</button>
+        <button class="tab-btn" data-tab="create"><i class="fas fa-user-plus"></i> Create User</button>
+        <button class="tab-btn" data-tab="users"><i class="fas fa-users"></i> Users{% if users %}<span style="background:rgba(126,107,86,0.1);border-radius:1rem;padding:0.1rem 0.5rem;margin-left:0.3rem;">{{ users|length }}</span>{% endif %}</button>
+    </div>
+
+    <!-- TAB 1: Templates -->
+    <div id="tab-templates" class="tab-panel active">
+        <div class="card">
+            <div class="card-header-templates">
+                <div class="card-header-left">
+                    <i class="fas fa-layer-group"></i>
+                    <h2>Templates</h2>
+                    <small>Shows which groups each template is assigned to</small>
+                </div>
+                <div class="search-bar-wrapper">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="templateSearchInput" placeholder="Search templates..." autocomplete="off">
+                        <button class="clear-search-template" id="clearTemplateSearch" style="display:none;"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+            </div>
+            {% if my_templates %}
+                <table class="data-table" id="templatesTable">
+                    <thead><tr><th>Template</th><th>Public Access</th><th>Assigned Groups</th></tr></thead>
+                    <tbody id="templatesTableBody">
+                        {% for t in my_templates %}
+                        <tr class="template-row" data-template-name="{{ t.name|lower }}">
+                            <td>
+                                <i class="fas {% if t.is_archived %}fa-archive{% else %}fa-file-word{% endif %}" style="color:{% if t.is_archived %}#9A8875{% else %}#7E6B56{% endif %};margin-right:0.5rem;"></i>{{ t.name }}
+                                {% if t.assigned_to_all %}<span class="badge-all"><i class="fas fa-globe"></i> All Users</span>{% endif %}
+                                {% if t.is_archived %}<span class="badge-archived" style="font-size:0.7rem;background:rgba(154,136,117,0.15);color:#7E6B56;padding:2px 8px;border-radius:12px;margin-left:4px;"><i class="fas fa-archive"></i> Archived</span>{% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" class="toggle-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_assign_all">
+                                    <input type="hidden" name="template_id" value="{{ t.id }}">
+                                    <div class="toggle-wrap">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" class="toggle-checkbox" {% if t.assigned_to_all %}checked{% endif %}>
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                        <span class="toggle-label {% if t.assigned_to_all %}on{% endif %}">
+                                            {% if t.assigned_to_all %}Public{% else %}Restricted{% endif %}
+                                        </span>
+                                    </div>
+                                </form>
+                            </td>
+                            <td class="assigned-users-cell">
+                                {% if t.assigned_to_all %}
+                                    <span class="all-users-badge"><i class="fas fa-globe"></i> All Users</span>
+                                {% else %}
+                                    {% if t.assigned_group_list %}
+                                        <div class="assigned-users-list">
+                                            {% for entry in t.assigned_group_list %}
+                                            <span class="user-assigned-badge">
+                                                <i class="fas fa-object-group"></i> {{ entry.group_name }}
+                                                <form method="POST" style="display:inline;" class="revoke-form">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="action" value="revoke_template">
+                                                    <input type="hidden" name="assignment_id" value="{{ entry.assignment_id }}">
+                                                    <input type="hidden" name="template_id" value="{{ t.id }}">
+                                                    <button type="submit" class="btn-revoke" title="Revoke from group"><i class="fas fa-times"></i></button>
+                                                </form>
+                                            </span>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <span class="no-users-badge"><i class="fas fa-ban"></i> No groups assigned</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div id="noTemplateResults" class="no-results-msg" style="display:none;">
+                    <i class="fas fa-search"></i>
+                    <p>No templates found matching "<span id="templateSearchQuery"></span>"</p>
+                </div>
+            {% else %}
+                <div class="empty-msg"><i class="fas fa-file-alt"></i><p>No templates uploaded yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TAB 2: Groups -->
+    <div id="tab-groups" class="tab-panel">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-object-group"></i><h2>User Groups</h2></div>
+            <div class="card-body" style="max-width:420px;">
+                <form method="POST" id="createGroupForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_group">
+                    <div class="form-group">
+                        <label>Group Name</label>
+                        <input type="text" name="group_name" placeholder="e.g. HR Team, Sales" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn-submit"><i class="fas fa-plus"></i> Create Group</button>
+                </form>
+            </div>
+            {% if my_groups %}
+                <table class="data-table" style="margin-top:1rem;">
+                    <thead><tr><th>Group Name</th><th>Members</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for grp in my_groups %}
+                        <tr>
+                            <td><span class="user-badge"><i class="fas fa-object-group"></i> {{ grp.name }}</span></td>
+                            <td><span style="color:#7E6B56;font-size:0.82rem;">{{ grp.members.count }} user{{ grp.members.count|pluralize }}</span></td>
+                            <td>
+                                <form method="POST" class="delete-group-form" data-groupname="{{ grp.name }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_group_user">
+                                    <input type="hidden" name="group_id" value="{{ grp.id }}">
+                                    <button type="submit" class="btn-sm-red"><i class="fas fa-trash"></i> Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-msg" style="margin-top:1rem;"><i class="fas fa-object-group"></i><p>No groups yet. Create one above.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- TAB 3: Assign Template to Groups -->
+    <div id="tab-assign" class="tab-panel">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-file-import"></i><h2>Assign Templates to Groups</h2></div>
+            <div class="card-body">
+                {% if my_groups and my_templates %}
+                    <form method="POST" id="assignTemplateForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="assign_template">
+                        <div class="assign-grid">
+                            <!-- Groups picker -->
+                            <div class="picker-block">
+                                <div class="picker-label"><i class="fas fa-object-group"></i> Groups <span class="picker-hint">Select one or more</span></div>
+                                <div class="picker-search-wrap">
+                                    <i class="fas fa-search picker-search-icon"></i>
+                                    <input type="text" class="picker-search" id="groupSearch" placeholder="Search groups…" autocomplete="off">
+                                </div>
+                                <div class="picker-list" id="groupList">
+                                    {% for grp in my_groups %}
+                                    <label class="picker-item" data-name="{{ grp.name|lower }}">
+                                        <input type="checkbox" name="group_ids" value="{{ grp.id }}" class="picker-checkbox group-checkbox">
+                                        <span class="picker-check-icon"><i class="fas fa-check"></i></span>
+                                        <span class="picker-item-text">
+                                            <i class="fas fa-object-group picker-avatar"></i>
+                                            {{ grp.name }}
+                                            <small style="color:#9C8B7A;margin-left:0.4rem;">{{ grp.members.count }} user{{ grp.members.count|pluralize }}</small>
+                                        </span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <div class="picker-footer">
+                                    <button type="button" class="picker-select-all" data-target="group-checkbox">Select all</button>
+                                    <button type="button" class="picker-clear" data-target="group-checkbox">Clear</button>
+                                    <span class="picker-count" id="groupCount">0 selected</span>
+                                </div>
+                            </div>
+                            <div class="assign-arrow"><i class="fas fa-arrow-right"></i></div>
+                            <!-- Templates picker -->
+                            <div class="picker-block">
+                                <div class="picker-label"><i class="fas fa-file-alt"></i> Templates <span class="picker-hint">Select one or more</span></div>
+                                <div class="picker-search-wrap">
+                                    <i class="fas fa-search picker-search-icon"></i>
+                                    <input type="text" class="picker-search" id="templateSearch" placeholder="Search templates…" autocomplete="off">
+                                </div>
+                                <div class="picker-list" id="templateList">
+                                    {% for t in my_templates %}
+                                    <label class="picker-item{% if t.is_archived %} picker-item-archived{% endif %}" data-name="{{ t.name|lower }}">
+                                        <input type="checkbox" name="template_ids" value="{{ t.id }}" class="picker-checkbox template-checkbox">
+                                        <span class="picker-check-icon"><i class="fas fa-check"></i></span>
+                                        <span class="picker-item-text">
+                                            <i class="fas {% if t.is_archived %}fa-archive{% else %}fa-file-word{% endif %} picker-file-icon"></i>
+                                            {{ t.name }}
+                                            {% if t.assigned_to_all %}<span class="badge-public">Public</span>{% endif %}
+                                            {% if t.is_archived %}<span class="badge-archived"><i class="fas fa-archive"></i> Archived</span>{% endif %}
+                                        </span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <div class="picker-footer">
+                                    <button type="button" class="picker-select-all" data-target="template-checkbox">Select all</button>
+                                    <button type="button" class="picker-clear" data-target="template-checkbox">Clear</button>
+                                    <span class="picker-count" id="templateCount">0 selected</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="assign-summary" id="assignSummary">
+                            <span class="assign-summary-text" id="assignSummaryText">Select groups and templates above to assign</span>
+                            <button type="submit" class="btn-submit" id="assignSubmitBtn" disabled>Assign</button>
+                        </div>
+                    </form>
+                {% elif not my_groups %}
+                    <div class="empty-msg"><i class="fas fa-object-group"></i><p>No groups yet. Create a group first in the Groups tab.</p></div>
+                {% else %}
+                    <div class="empty-msg"><i class="fas fa-file-alt"></i><p>No templates yet. Upload a template first.</p></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: Create User -->
+    <div id="tab-create" class="tab-panel">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-user-plus"></i><h2>Create New User</h2></div>
+            <div class="card-body" style="max-width:420px;">
+                <form method="POST" id="createUserForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_user">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" name="username" placeholder="Enter username" required autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <div class="password-field-wrap">
+                            <input type="password" name="password" id="createPassword" placeholder="Enter password" required autocomplete="new-password">
+                            <button type="button" class="toggle-pw-btn" data-target="createPassword" title="Show/hide password">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <div class="password-field-wrap">
+                            <input type="password" name="confirm_password" id="confirmPassword" placeholder="Re-enter password" required autocomplete="new-password">
+                            <button type="button" class="toggle-pw-btn" data-target="confirmPassword" title="Show/hide password">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <small id="pwMatchMsg" style="display:none;margin-top:0.3rem;font-size:0.78rem;"></small>
+                    </div>
+                    <div class="form-group">
+                        <label>Assign to Group(s) <span style="color:#9C8B7A;font-weight:400;">(optional, select multiple)</span></label>
+                        {% if my_groups %}
+                            <div style="border:1.5px solid rgba(126,107,86,0.25);border-radius:0.75rem;padding:0.5rem 0.9rem;background:#fff;max-height:180px;overflow-y:auto;">
+                                {% for grp in my_groups %}
+                                <label style="display:grid;grid-template-columns:18px 16px 1fr;align-items:center;gap:0.5rem;padding:0.32rem 0;cursor:pointer;font-size:0.86rem;color:#2C2620;{% if not forloop.last %}border-bottom:1px solid rgba(126,107,86,0.07);{% endif %}">
+                                    <input type="checkbox" name="group_ids" value="{{ grp.id }}" style="accent-color:#7E6B56;width:15px;height:15px;margin:0;">
+                                    <i class="fas fa-object-group" style="color:#7E6B56;font-size:0.75rem;"></i>
+                                    <span>{{ grp.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <small style="color:#9C8B7A;margin-top:0.3rem;display:block;"><i class="fas fa-info-circle"></i> Create a group first in the Groups tab.</small>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn-submit" id="createUserSubmit"><i class="fas fa-user-plus"></i> Create User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 5: Users List -->
+    <div id="tab-users" class="tab-panel">
+        <div class="card">
+            <div class="card-header"><i class="fas fa-users"></i><h2>Users ({{ users|length }})</h2></div>
+            {% if users %}
+                <table class="data-table users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Groups</th>
+                            <th class="col-change-groups">Change Groups</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td><span class="user-badge"><i class="fas fa-user-circle"></i> {{ u.username }}</span></td>
+                            <td class="col-groups">
+                                {% with ugroups=u.profile.groups.all %}
+                                {% if ugroups %}
+                                    {% for g in ugroups %}
+                                        <span class="group-pill"><i class="fas fa-object-group"></i>{{ g.name }}</span>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="no-group-text">No group</span>
+                                {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td class="col-change-groups">
+                                {% if my_groups %}
+                                <div class="group-picker-wrap" data-user-id="{{ u.id }}">
+                                    <button type="button" class="group-picker-trigger">
+                                        <i class="fas fa-pen"></i> Edit Groups
+                                        <i class="fas fa-chevron-down" style="font-size:0.6rem;margin-left:0.2rem;"></i>
+                                    </button>
+                                    <div class="group-dropdown">
+                                        <div class="group-dropdown-header">Assign to groups</div>
+                                        <form method="POST" class="change-group-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="change_user_group">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            {% for grp in my_groups %}
+                                            <label>
+                                                <input type="checkbox" name="group_ids" value="{{ grp.id }}"
+                                                    {% for ug in u.profile.groups.all %}{% if ug.id == grp.id %}checked{% endif %}{% endfor %}>
+                                                <i class="fas fa-object-group"></i> {{ grp.name }}
+                                            </label>
+                                            {% endfor %}
+                                            <div class="group-dropdown-footer">
+                                                <button type="submit" class="btn-save-groups"><i class="fas fa-check"></i> Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                {% else %}
+                                <span class="no-group-text">No groups created</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" class="delete-user-form"
+                                      data-username="{{ u.username }}"
+                                      data-confirm="Delete user &quot;{{ u.username }}&quot;? This cannot be undone."
+                                      data-confirm-title="Delete User?"
+                                      data-confirm-ok="Delete">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_user">
+                                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                                    <button type="submit" class="btn-sm-red"><i class="fas fa-trash"></i> Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="empty-msg"><i class="fas fa-users"></i><p>No users created yet.</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/manage_user.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ── Delete group confirmation ──
+    document.querySelectorAll('.delete-group-form').forEach(function(form) {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const name = this.dataset.groupname;
+            const ok = window.dwConfirm
+                ? await window.dwConfirm({ title: 'Delete Group?', msg: `Delete group "${name}"? Users in this group will lose template access.`, okText: 'Delete' })
+                : confirm(`Delete group "${name}"?`);
+            if (ok) this.submit();
+        });
+    });
+
+    // ── Password eye toggle ──
+    document.querySelectorAll('.toggle-pw-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const targetId = this.dataset.target;
+            const input = document.getElementById(targetId);
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        });
+    });
+
+    // ── Confirm password match feedback ──
+    const pwInput = document.getElementById('createPassword');
+    const confirmInput = document.getElementById('confirmPassword');
+    const pwMatchMsg = document.getElementById('pwMatchMsg');
+    const createUserSubmit = document.getElementById('createUserSubmit');
+
+    function checkPasswordMatch() {
+        if (!confirmInput.value) {
+            pwMatchMsg.style.display = 'none';
+            return;
+        }
+        if (pwInput.value === confirmInput.value) {
+            pwMatchMsg.style.display = 'block';
+            pwMatchMsg.style.color = '#2e7d32';
+            pwMatchMsg.innerHTML = '<i class="fas fa-check-circle"></i> Passwords match';
+        } else {
+            pwMatchMsg.style.display = 'block';
+            pwMatchMsg.style.color = '#c62828';
+            pwMatchMsg.innerHTML = '<i class="fas fa-times-circle"></i> Passwords do not match';
+        }
+    }
+
+    if (pwInput && confirmInput) {
+        pwInput.addEventListener('input', checkPasswordMatch);
+        confirmInput.addEventListener('input', checkPasswordMatch);
+
+        document.getElementById('createUserForm').addEventListener('submit', function(e) {
+            if (pwInput.value !== confirmInput.value) {
+                e.preventDefault();
+                checkPasswordMatch();
+                confirmInput.focus();
+            }
+        });
+    }
+
+    // ── Group dropdown popover (Edit Groups) ──
+    // Dropdowns use position:fixed so they escape overflow:hidden on table/card.
+    // We position them manually using getBoundingClientRect.
+    function positionDropdown(trigger, dropdown) {
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const dropH = dropdown.offsetHeight || 200;
+        if (spaceBelow < dropH && rect.top > dropH) {
+            // Open upward
+            dropdown.style.top = (rect.top - dropH - 4) + 'px';
+        } else {
+            dropdown.style.top = (rect.bottom + 4) + 'px';
+        }
+        dropdown.style.left = rect.left + 'px';
+    }
+
+    document.querySelectorAll('.group-picker-wrap').forEach(function(wrap) {
+        const trigger = wrap.querySelector('.group-picker-trigger');
+        const dropdown = wrap.querySelector('.group-dropdown');
+
+        // Move dropdown to body so it is never clipped
+        document.body.appendChild(dropdown);
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.contains('open');
+            // Close all other open dropdowns
+            document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+                d.classList.remove('open');
+            });
+            if (!isOpen) {
+                dropdown.classList.add('open');
+                positionDropdown(trigger, dropdown);
+            }
+        });
+
+        dropdown.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+
+    // Reposition on scroll/resize
+    window.addEventListener('scroll', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    }, true);
+    window.addEventListener('resize', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    });
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+            d.classList.remove('open');
+        });
+    });
+
+    // Close dropdown on Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.group-dropdown.open').forEach(function(d) {
+                d.classList.remove('open');
+            });
+        }
+    });
+
+});
+</script>
+{% endblock %}

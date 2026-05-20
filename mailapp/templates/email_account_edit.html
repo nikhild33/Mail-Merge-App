@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit {{ account.name }} · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/email_account_add.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="ea-wrapper">
+
+    <a href="{% url 'manage_email_accounts' %}" class="back-arrow" title="Back to accounts">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+
+    <div class="page-header">
+        <div class="page-header-icon"><i class="fas fa-pen"></i></div>
+        <div>
+            <h1>Edit Email Account</h1>
+            <p>Update settings for <strong>{{ account.display_email }}</strong></p>
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert-{% if message.tags == 'success' %}success{% else %}error{% endif %}">
+                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
+                <div>{{ message }}</div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if errors %}
+            <div class="alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <div>Please fix the errors below before saving.</div>
+            </div>
+        {% endif %}
+
+        <form method="POST" id="editEmailAccountForm">
+            {% csrf_token %}
+
+            <!-- ── Essential fields (same layout as Add page) ── -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-envelope"></i>
+                    <h2>Email Details</h2>
+                    <span class="card-hint">Your email credentials</span>
+                </div>
+                <div class="card-body">
+
+                    <!-- Provider pills -->
+                    <div class="form-group">
+                        <label>Email Provider</label>
+                        <div class="provider-pills" id="providerPills">
+                            <button type="button" class="provider-pill {% if account.provider == 'gmail' %}active{% endif %}"
+                                    data-provider="gmail" data-host="smtp.gmail.com" data-port="587">
+                                <i class="fas fa-envelope-circle-check"></i> Gmail
+                            </button>
+                            <button type="button" class="provider-pill {% if account.provider == 'outlook' %}active{% endif %}"
+                                    data-provider="outlook" data-host="smtp-mail.outlook.com" data-port="587">
+                                <i class="fas fa-envelope"></i> Outlook
+                            </button>
+                            <button type="button" class="provider-pill {% if account.provider == 'custom' %}active{% endif %}"
+                                    data-provider="custom" data-host="" data-port="587">
+                                <i class="fas fa-server"></i> Other
+                            </button>
+                        </div>
+                        <input type="hidden" name="provider" id="providerInput" value="{{ account.provider }}">
+                    </div>
+
+                    <!-- Email address -->
+                    <div class="form-group">
+                        <label>Your Email Address <span class="req">*</span></label>
+                        <input type="email" name="display_email" id="displayEmail"
+                               value="{{ account.display_email }}"
+                               placeholder="you@gmail.com" required autocomplete="email">
+                        <div class="hint">This is the From address recipients will see</div>
+                        {% if errors.display_email %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.display_email }}</div>{% endif %}
+                    </div>
+
+                    <!-- Sender display name -->
+                    <div class="form-group">
+                        <label>Sender Name <span class="opt">(optional)</span></label>
+                        <input type="text" name="sender_name"
+                               value="{{ account.sender_name }}"
+                               placeholder="Name shown in recipient's inbox."
+                               autocomplete="off" maxlength="100">
+                    </div>
+
+                    <!-- Password — optional on edit -->
+                    <div class="form-group">
+                        <label>App Password <span class="opt">(optional — leave blank to keep current)</span></label>
+                        <div class="pw-wrap">
+                            <input type="password" name="password" id="passwordInput"
+                                   placeholder="Leave blank to keep existing password"
+                                   autocomplete="new-password">
+                            <button type="button" class="pw-eye" id="pwEye" tabindex="-1">
+                                <i class="fas fa-eye" id="pwEyeIcon"></i>
+                            </button>
+                        </div>
+                        <div class="hint" id="pwHint">
+                            Only fill this if you want to change the app password.
+                            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="hint-link">
+                                <i class="fas fa-external-link-alt"></i> Generate Gmail App Password
+                            </a>
+                        </div>
+                        {% if errors.password %}<div class="error-msg"><i class="fas fa-times-circle"></i>{{ errors.password }}</div>{% endif %}
+                    </div>
+
+                    <!-- Hidden fields — synced from provider pills / advanced -->
+                    <input type="hidden" name="name"      id="hiddenName"     value="{{ account.name }}">
+                    <input type="hidden" name="username"  id="hiddenUsername" value="{{ account.username }}">
+                    <input type="hidden" name="smtp_host" id="hiddenSmtpHost" value="{{ account.smtp_host }}">
+                    <input type="hidden" name="smtp_port" id="hiddenSmtpPort" value="{{ account.smtp_port }}">
+                    <input type="hidden" name="use_tls"   id="hiddenUseTls"   value="{% if account.use_tls %}on{% endif %}">
+                    <input type="hidden" name="is_active" id="hiddenIsActive" value="{% if account.is_active %}on{% endif %}">
+
+                </div>
+            </div>
+
+            <!-- ── Advanced Options (collapsible) ── -->
+            <div class="advanced-toggle" id="advancedToggle">
+                <span class="advanced-toggle-label">
+                    <i class="fas fa-sliders-h"></i>
+                    Advanced Options
+                </span>
+                <span class="advanced-toggle-hint">SMTP host, port, account label, TLS</span>
+                <i class="fas fa-chevron-down advanced-arrow" id="advancedArrow"></i>
+            </div>
+
+            <div class="advanced-body" id="advancedBody">
+                <div class="card" style="margin-top:0;border-top-left-radius:0;border-top-right-radius:0;border-top:none;">
+                    <div class="card-body">
+
+                        <div class="form-group">
+                            <label>Account Label <span class="opt">(optional)</span></label>
+                            <input type="text" id="advName"
+                                   placeholder="e.g. Company Gmail"
+                                   value="{{ account.name }}"
+                                   autocomplete="off">
+                            <div class="hint">Friendly name shown in the sender picker.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>SMTP Username <span class="opt">(optional)</span></label>
+                            <input type="email" id="advUsername"
+                                   placeholder="Same as email address"
+                                   value="{{ account.username }}"
+                                   autocomplete="off">
+                            <div class="hint">Usually the same as your email address.</div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>SMTP Host</label>
+                                <input type="text" id="advSmtpHost"
+                                       value="{{ account.smtp_host }}"
+                                       placeholder="smtp.gmail.com">
+                                <div class="quick-badges">
+                                    <span class="badge" data-host="smtp.gmail.com"       data-port="587">Gmail</span>
+                                    <span class="badge" data-host="smtp-mail.outlook.com" data-port="587">Outlook</span>
+                                    <span class="badge" data-host="smtp.office365.com"   data-port="587">Office365</span>
+                                </div>
+                            </div>
+                            <div class="form-group" style="max-width:130px;">
+                                <label>Port</label>
+                                <input type="number" id="advSmtpPort"
+                                       value="{{ account.smtp_port }}"
+                                       min="1" max="65535">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <div class="checkbox-row">
+                                    <input type="checkbox" id="advUseTls" {% if account.use_tls %}checked{% endif %}>
+                                    <label for="advUseTls">Use TLS (recommended)</label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <div class="checkbox-row">
+                                    <input type="checkbox" id="advIsActive" {% if account.is_active %}checked{% endif %}>
+                                    <label for="advIsActive">Active — appears in sender picker</label>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+                <a href="{% url 'manage_email_accounts' %}" class="btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+
+        </form>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone" style="margin-top:24px;border:1px solid rgba(192,90,74,0.2);border-radius:14px;overflow:hidden;">
+            <div style="background:rgba(192,90,74,0.05);border-bottom:1px solid rgba(192,90,74,0.15);padding:12px 18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#c05a4a;">
+                <i class="fas fa-exclamation-triangle"></i> Danger Zone
+            </div>
+            <div style="padding:16px 18px;">
+                <p style="font-size:13px;color:#9C8B7A;margin:0 0 12px;">
+                    Deleting this account is permanent. Email logs referencing it will remain but lose the account link.
+                </p>
+                <form method="POST" action="{% url 'email_account_delete' account.id %}"
+                      id="deleteAccountForm"
+                      data-confirm="Delete &quot;{{ account.name }}&quot;? This cannot be undone."
+                      data-confirm-title="Delete Email Account?"
+                      data-confirm-ok="Delete">
+                    {% csrf_token %}
+                    <button type="submit" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#c05a4a;color:white;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">
+                        <i class="fas fa-trash"></i> Delete This Account
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="tips-box" style="margin-top:20px;">
+            <h4><i class="fas fa-lightbulb" style="color:#7E6B56;margin-right:4px;"></i> Gmail Quick Setup</h4>
+            <ul>
+                <li>Enable <strong>2-Step Verification</strong> in your Google Account</li>
+                <li>Go to <strong>Security → App Passwords</strong> and create one for "Mail"</li>
+                <li>Paste the 16-character password in the App Password field above</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/email_account_add.js' %}"></script>
+{% endblock %}

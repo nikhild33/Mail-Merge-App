@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Templates Library · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/existing_templates.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="templates-wrapper">
+
+    <!-- Messages Block -->
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="header-section">
+        <div class="header-left">
+            <a href="{% url 'dashboard' %}" class="back-arrow" title="Back to Dashboard">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <h2 class="page-title">
+                <i class="fas fa-folder-open"></i>
+                Templates Library
+            </h2>
+        </div>
+
+        <div class="header-right-btns">
+            <a href="{% url 'archived_templates' %}" class="btn-archived">
+                <i class="fas fa-archive"></i>
+                Archived
+            </a>
+
+            {% if request.user.is_staff %}
+            <a href="{% url 'manage_groups' %}" class="btn-groups">
+                <i class="fas fa-layer-group"></i>
+                Groups
+            </a>
+            {% else %}
+            <a href="{% url 'manage_groups' %}" class="btn-groups">
+                <i class="fas fa-layer-group"></i>
+                My Groups
+            </a>
+            {% endif %}
+
+            <a href="{% url 'multi_merge_category' %}" class="btn-multiple">
+                <i class="fas fa-layer-group"></i>
+                Multiple Merge
+            </a>
+
+            {% if request.user.is_staff %}
+            <div class="manage-templates-wrap" id="manageTemplatesWrap">
+                <button type="button" id="manageTemplatesBtn" class="btn-manage">
+                    <i class="fas fa-tasks"></i>
+                    Manage Templates
+                </button>
+                <div class="manage-dropdown" id="manageDropdown" style="display:none;">
+                    <button type="button" class="manage-dropdown-item" id="bulkArchiveBtn">
+                        <i class="fas fa-archive"></i>
+                        <span>Archive Selected</span>
+                    </button>
+                    <button type="button" class="manage-dropdown-item manage-dropdown-item--danger" id="bulkDeleteBtn">
+                        <i class="fas fa-trash"></i>
+                        <span>Delete Selected</span>
+                    </button>
+                    <div class="manage-dropdown-divider"></div>
+                    <button type="button" class="manage-dropdown-item manage-dropdown-item--cancel" id="cancelManageBtn">
+                        <i class="fas fa-times"></i>
+                        <span>Cancel</span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="get" class="filter-bar" id="filterForm">
+        <div class="filter-controls-wrapper">
+            <div class="filter-group">
+                <div class="filter-item">
+                    <label for="categoryFilter">
+                        <i class="fas fa-tag"></i>
+                    </label>
+                    <select id="categoryFilter" name="category" class="filter-select">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}"
+                                {% if request.GET.category == cat.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label for="sortBy">
+                        <i class="fas fa-sort-amount-down"></i>
+                    </label>
+                    <select id="sortBy" name="sort" class="filter-select">
+                        <option value="-id" {% if request.GET.sort == '-id' or not request.GET.sort %}selected{% endif %}>Newest</option>
+                        <option value="id" {% if request.GET.sort == 'id' %}selected{% endif %}>Oldest</option>
+                        <option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>A-Z</option>
+                        <option value="-name" {% if request.GET.sort == '-name' %}selected{% endif %}>Z-A</option>
+                    </select>
+                </div>
+            </div>
+
+            <span class="filter-separator"></span>
+
+            <div class="search-bar-inline">
+                <i class="fas fa-search"></i>
+                <input type="text" id="liveSearch" placeholder="Search templates...">
+            </div>
+        </div>
+
+        {% if request.GET.category or request.GET.sort %}
+            <a href="{% url 'existing_template' %}" class="clear-filters">
+                <i class="fas fa-times"></i> Clear
+            </a>
+        {% endif %}
+    </form>
+
+    <!-- Bulk Action Toolbar (admin only, hidden by default) -->
+    {% if request.user.is_staff %}
+    <form method="POST" action="{% url 'bulk_template_action' %}" id="bulkActionForm">
+        {% csrf_token %}
+        <div class="bulk-toolbar bulk-toolbar-minimal" id="bulkToolbar" style="display:none;">
+            <label class="bulk-select-all-label">
+                <input type="checkbox" id="selectAllCheckbox">
+                <span>Select All</span>
+            </label>
+            <span class="bulk-count" id="bulkCount">0 selected</span>
+            <input type="hidden" name="action" id="bulkActionInput" value="">
+        </div>
+    </form>
+    {% endif %}
+
+    <!-- Templates List -->
+    <div class="templates-container" id="templatesContainer">
+        {% for t in templates %}
+        <div class="template-card" data-id="{{ t.id }}">
+
+            {% if request.user.is_staff %}
+            <div class="template-checkbox-wrapper" style="display:none;">
+                <input type="checkbox" class="template-checkbox" name="template_ids" value="{{ t.id }}" form="bulkActionForm">
+            </div>
+            {% endif %}
+
+            <div class="template-info">
+                <div class="template-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+
+                <div class="template-details">
+                    <h3 class="template-name" data-name="{{ t.name|default:t.file.name|lower }}">
+                        {{ t.name|default:t.file.name }}
+                    </h3>
+
+                    <div class="template-meta">
+                        {% if t.category %}
+                        <span class="meta-item">
+                            <i class="fas fa-tag"></i>
+                            {{ t.category.name }}
+                        </span>
+                        {% endif %}
+
+                        <span class="meta-item">
+                            <i class="far fa-calendar"></i>
+                            {{ t.uploaded_at|date:"M d, Y" }}
+                        </span>
+                        
+                        {% if t.output_prefix %}
+                        <span class="meta-item">
+                            <i class="fas fa-file-signature"></i>
+                            {{ t.output_prefix }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="template-actions">
+                <a href="{% url 'fill_single_document' t.id %}" class="action-btn single">
+                    <i class="fas fa-file-signature"></i>
+                    <span>Single</span>
+                </a>
+
+                {% if request.user.is_staff %}
+                <a href="{% url 'manage_field_presets' t.id %}" class="action-btn presets">
+                    <i class="fas fa-sliders-h"></i>
+                    <span>Presets</span>
+                </a>
+                {% endif %}
+
+                <a href="{% url 'merge_history' %}?template={{ t.id }}" class="action-btn history">
+                    <i class="fas fa-history"></i>
+                    <span>History</span>
+                </a>
+
+                <a href="{% url 'email_history' %}?template={{ t.id }}" class="action-btn email-hist">
+                    <i class="fas fa-envelope"></i>
+                    <span>Emails</span>
+                </a>
+
+                {% if request.user.is_staff %}
+                <form method="POST"
+                     action="{% url 'delete_template' t.id %}"
+                     style="display:inline;"
+                     class="delete-template-form"
+                     data-confirm="Delete &quot;{{ t.name|default:t.file.name }}&quot;? This cannot be undone."
+                     data-confirm-title="Delete Template?"
+                     data-confirm-ok="Delete">
+                    {% csrf_token %}
+                    <button type="submit" class="action-btn delete">
+                        <i class="fas fa-trash"></i>
+                        <span>Delete</span>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state" id="initialEmptyState">
+            <i class="fas fa-folder-open"></i>
+            <h3>No Templates Found</h3>
+            <p>
+                {% if request.GET.category %}
+                    No templates found in selected category.
+                    <a href="{% url 'existing_template' %}" class="clear-link">Clear filters</a>
+                {% else %}
+                    Upload your first template to get started with document generation.
+                {% endif %}
+            </p>
+            <a href="{% url 'upload_template' %}" class="btn-upload">
+                <i class="fas fa-cloud-upload-alt"></i>
+                Upload Template
+            </a>
+        </div>
+        {% endfor %}
+        
+        <div class="empty-state" id="noSearchResults" style="display: none;">
+            <i class="fas fa-search"></i>
+            <h3>No Matching Templates</h3>
+            <p>No templates found matching "<span id="searchQuery"></span>"</p>
+            <button class="clear-search-btn" id="clearSearchBtn">
+                <i class="fas fa-times"></i> Clear
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/existing_templates.js' %}"></script>
+{% endblock %}

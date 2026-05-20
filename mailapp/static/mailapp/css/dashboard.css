@@ -1,0 +1,388 @@
+* {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #F6F5F2;
+            color: #2C2620;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* elegant background accents */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -15%;
+            right: -5%;
+            width: 450px;
+            height: 450px;
+            background: rgba(126, 107, 86, 0.04);
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -10%;
+            left: -8%;
+            width: 500px;
+            height: 500px;
+            background: rgba(126, 107, 86, 0.03);
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* navbar - minimal glassmorphism */
+        .navbar {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(126, 107, 86, 0.12);
+            padding: 0.9rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 1.3rem;
+            font-weight: 550;
+            letter-spacing: -0.3px;
+            background: linear-gradient(135deg, #7E6B56 0%, #5F4F3E 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .brand i {
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+            color: #7E6B56;
+            font-size: 1.5rem;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 1.8rem;
+        }
+
+        .welcome-text {
+            font-size: 0.85rem;
+            font-weight: 450;
+            color: #5F5344;
+            background: #F1EFEA;
+            padding: 0.45rem 1rem;
+            border-radius: 40px;
+            letter-spacing: -0.2px;
+        }
+
+        .logout-form button {
+            background: transparent;
+            border: 1px solid #E1D9D2;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #7E6B56;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logout-form button:hover {
+            background: #7E6B56;
+            border-color: #7E6B56;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(126, 107, 86, 0.2);
+        }
+
+        /* main container */
+        .container {
+            max-width: 1280px;
+            margin: 2.5rem auto;
+            padding: 0 2rem;
+            flex: 1;
+            width: 100%;
+            z-index: 2;
+            position: relative;
+        }
+
+        /* elegant page intro */
+        .page-header {
+            margin-bottom: 2.2rem;
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 550;
+            letter-spacing: -0.4px;
+            color: #2C2620;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .page-header h1 i {
+            color: #7E6B56;
+            font-size: 1.8rem;
+        }
+
+        .page-header p {
+            color: #8B7A69;
+            font-size: 0.95rem;
+            margin-top: 0.4rem;
+            border-left: 3px solid #E1D9D2;
+            padding-left: 1rem;
+        }
+
+        /* card grid - responsive modern layout */
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.8rem;
+            margin-top: 1.2rem;
+        }
+
+        /* premium card design */
+        .card {
+            background: #FFFFFF;
+            border-radius: 1.75rem;
+            padding: 1.6rem 1.8rem 1.9rem;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(126, 107, 86, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #7E6B56, #CBBAA8);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 24px 36px -16px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.02);
+            border-color: rgba(126, 107, 86, 0.2);
+        }
+
+        .card:hover::after {
+            opacity: 1;
+        }
+
+        .card h3 {
+            font-size: 1.35rem;
+            font-weight: 570;
+            margin-bottom: 0.65rem;
+            letter-spacing: -0.2px;
+            color: #2C2620;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .card h3 i {
+            color: #7E6B56;
+            font-size: 1.3rem;
+        }
+
+        .card p {
+            color: #9C8B7A;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            margin: 0.6rem 0 1.4rem 0;
+            flex-grow: 1;
+        }
+
+        /* elegant action link / button inside card */
+        .card a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: transparent;
+            border: 1px solid #E1D9D2;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #7E6B56;
+            transition: all 0.2s ease;
+            width: fit-content;
+            margin-top: 0.25rem;
+        }
+
+        .card a i {
+            font-size: 0.8rem;
+            transition: transform 0.2s;
+        }
+
+        .card a:hover {
+            background: #7E6B56;
+            border-color: #7E6B56;
+            color: white;
+            box-shadow: 0 6px 14px rgba(126, 107, 86, 0.18);
+        }
+
+        .card a:hover i {
+            transform: translateX(3px);
+            color: white;
+        }
+
+        /* footer minimal */
+        .footer {
+            margin-top: 3rem;
+            padding: 1.8rem 2rem;
+            border-top: 1px solid rgba(126, 107, 86, 0.1);
+            text-align: center;
+            background: rgba(246, 245, 242, 0.7);
+            backdrop-filter: blur(4px);
+        }
+
+        .copyright p {
+            font-size: 0.7rem;
+            color: #B8A898;
+            letter-spacing: 0.3px;
+        }
+
+        /* empty state or role based subtle badge */
+        .role-badge {
+            background: #F1EFEA;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.8rem;
+            font-weight: 500;
+            color: #7E6B56;
+            display: inline-block;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+        
+        /* Welcome text styling - matching base.html navbar */
+        .welcome-text {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 450;
+            color: #5F5344;
+            background: rgba(126, 107, 86, 0.08);
+            padding: 0.45rem 1rem;
+            border-radius: 40px;
+            letter-spacing: -0.2px;
+        }
+        
+        .welcome-text i {
+            font-size: 0.9rem;
+            color: #7E6B56;
+        }
+        
+        .role-badge {
+            background: rgba(126, 107, 86, 0.12);
+            border-radius: 20px;
+            font-size: 0.65rem;
+            padding: 0.2rem 0.6rem;
+            font-weight: 500;
+            color: #7E6B56;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-left: 0.25rem;
+        }
+        
+        .role-badge i {
+            font-size: 0.6rem;
+        }
+
+
+        /* responsive */
+        @media (max-width: 680px) {
+            .navbar {
+                padding: 0.9rem 1.2rem;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .nav-right {
+                justify-content: space-between;
+            }
+            .container {
+                padding: 0 1.2rem;
+                margin: 1.8rem auto;
+            }
+            .card-container {
+                gap: 1.2rem;
+            }
+            .card {
+                padding: 1.4rem 1.4rem 1.6rem;
+            }
+            .page-header h1 {
+                font-size: 1.6rem;
+            }
+        }
+
+        /* subtle animation for cards */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            animation: fadeInUp 0.4s ease backwards;
+        }
+
+        .card:nth-child(1) { animation-delay: 0.05s; }
+        .card:nth-child(2) { animation-delay: 0.1s; }
+        .card:nth-child(3) { animation-delay: 0.15s; }
+        .card:nth-child(4) { animation-delay: 0.2s; }
+        
+        /* custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #EFEBE6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBBAA8;
+            border-radius: 8px;
+        }

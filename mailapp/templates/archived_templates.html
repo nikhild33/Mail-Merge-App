@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Archived Templates · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/existing_templates.css' %}">
+<link rel="stylesheet" href="{% static 'mailapp/css/archived_templates.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="templates-wrapper">
+
+    <!-- Messages -->
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Header -->
+    <div class="header-section">
+        <div class="header-left">
+            <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates Library">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <h2 class="page-title">
+                <i class="fas fa-archive"></i>
+                Archived Templates
+            </h2>
+        </div>
+
+        <div class="header-right-btns">
+            <a href="{% url 'existing_template' %}" class="btn-groups">
+                <i class="fas fa-folder-open"></i>
+                Active Templates
+            </a>
+
+            {# Manage button — Admin only #}
+            {% if request.user.is_staff %}
+            <div class="manage-templates-wrap" id="manageTemplatesWrap">
+                <button type="button" id="manageTemplatesBtn" class="btn-manage">
+                    <i class="fas fa-tasks"></i>
+                    Manage Archived
+                </button>
+                <div class="manage-dropdown" id="manageDropdown" style="display:none;">
+                    <button type="button" class="manage-dropdown-item" id="bulkUnarchiveBtn">
+                        <i class="fas fa-box-open"></i>
+                        <span>Unarchive Selected</span>
+                    </button>
+                    <button type="button" class="manage-dropdown-item manage-dropdown-item--danger" id="bulkDeleteBtn">
+                        <i class="fas fa-trash"></i>
+                        <span>Delete Selected</span>
+                    </button>
+                    <div class="manage-dropdown-divider"></div>
+                    <button type="button" class="manage-dropdown-item manage-dropdown-item--cancel" id="cancelManageBtn">
+                        <i class="fas fa-times"></i>
+                        <span>Cancel</span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="get" class="filter-bar" id="filterForm">
+        <div class="filter-controls-wrapper">
+            <div class="filter-group">
+                <div class="filter-item">
+                    <label for="categoryFilter"><i class="fas fa-tag"></i></label>
+                    <select id="categoryFilter" name="category" class="filter-select">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}"
+                                {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="sortBy"><i class="fas fa-sort-amount-down"></i></label>
+                    <select id="sortBy" name="sort" class="filter-select">
+                        <option value="-id" {% if request.GET.sort == '-id' or not request.GET.sort %}selected{% endif %}>Newest</option>
+                        <option value="id"  {% if request.GET.sort == 'id' %}selected{% endif %}>Oldest</option>
+                        <option value="name"  {% if request.GET.sort == 'name' %}selected{% endif %}>A–Z</option>
+                        <option value="-name" {% if request.GET.sort == '-name' %}selected{% endif %}>Z–A</option>
+                    </select>
+                </div>
+            </div>
+            <span class="filter-separator"></span>
+            <div class="search-bar-inline">
+                <i class="fas fa-search"></i>
+                <input type="text" id="liveSearch" placeholder="Search archived templates...">
+            </div>
+        </div>
+        {% if request.GET.category or request.GET.sort %}
+            <a href="{% url 'archived_templates' %}" class="clear-filters">
+                <i class="fas fa-times"></i> Clear
+            </a>
+        {% endif %}
+    </form>
+
+    {# ── Bulk toolbar — Admin only ── #}
+    {% if request.user.is_staff %}
+    <form method="POST" action="{% url 'bulk_template_action' %}" id="bulkActionForm">
+        {% csrf_token %}
+        <div class="bulk-toolbar bulk-toolbar-minimal" id="bulkToolbar" style="display:none;">
+            <label class="bulk-select-all-label">
+                <input type="checkbox" id="selectAllCheckbox">
+                <span>Select All</span>
+            </label>
+            <span class="bulk-count" id="bulkCount">0 selected</span>
+            <input type="hidden" name="action" id="bulkActionInput" value="">
+        </div>
+    </form>
+    {% endif %}
+
+    <!-- Templates List -->
+    <div class="templates-container" id="templatesContainer">
+        {% for t in templates %}
+        <div class="template-card template-card-archived" data-id="{{ t.id }}">
+
+            {# Checkbox — Admin only, hidden until Manage mode #}
+            {% if request.user.is_staff %}
+            <div class="template-checkbox-wrapper" style="display:none;">
+                <input type="checkbox" class="template-checkbox" name="template_ids" value="{{ t.id }}" form="bulkActionForm">
+            </div>
+            {% endif %}
+
+            <div class="template-info">
+                <div class="template-icon template-icon-archived">
+                    <i class="fas fa-archive"></i>
+                </div>
+                <div class="template-details">
+                    <h3 class="template-name" data-name="{{ t.name|default:t.file.name|lower }}">
+                        {{ t.name|default:t.file.name }}
+                        <span class="archived-badge"><i class="fas fa-archive"></i> Archived</span>
+                    </h3>
+                    <div class="template-meta">
+                        {% if t.category %}
+                        <span class="meta-item">
+                            <i class="fas fa-tag"></i> {{ t.category.name }}
+                        </span>
+                        {% endif %}
+                        <span class="meta-item">
+                            <i class="far fa-calendar"></i> {{ t.uploaded_at|date:"M d, Y" }}
+                        </span>
+                        {% if t.output_prefix %}
+                        <span class="meta-item">
+                            <i class="fas fa-file-signature"></i> {{ t.output_prefix }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="template-actions">
+
+                {# ── Merge (available to ALL assigned users) ── #}
+                <a href="{% url 'fill_single_document' t.id %}" class="action-btn single" title="Merge this archived template">
+                    <i class="fas fa-file-signature"></i>
+                    <span>Single</span>
+                </a>
+
+                <a href="{% url 'merge_history' %}?template={{ t.id }}" class="action-btn history">
+                    <i class="fas fa-history"></i>
+                    <span>History</span>
+                </a>
+
+                <a href="{% url 'email_history' %}?template={{ t.id }}" class="action-btn email-hist">
+                    <i class="fas fa-envelope"></i>
+                    <span>Emails</span>
+                </a>
+
+                {# ── Unarchive & Delete — Admin only ── #}
+                {% if request.user.is_staff %}
+                <form method="POST"
+                      action="{% url 'bulk_template_action' %}"
+                      style="display:inline;"
+                      class="unarchive-single-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="unarchive">
+                    <input type="hidden" name="template_ids" value="{{ t.id }}">
+                    <input type="hidden" name="confirm_title" value="Unarchive Template?">
+                    <input type="hidden" name="confirm_msg" value="Unarchive &quot;{{ t.name|default:t.file.name }}&quot;? It will become visible again in the active Templates Library.">
+                    <button type="submit" class="action-btn unarchive">
+                        <i class="fas fa-box-open"></i>
+                        <span>Unarchive</span>
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="{% url 'delete_template' t.id %}"
+                      style="display:inline;"
+                      class="delete-template-form"
+                      data-confirm="Permanently delete &quot;{{ t.name|default:t.file.name }}&quot;? This cannot be undone."
+                      data-confirm-title="Delete Template?"
+                      data-confirm-ok="Delete">
+                    {% csrf_token %}
+                    <button type="submit" class="action-btn delete">
+                        <i class="fas fa-trash"></i>
+                        <span>Delete</span>
+                    </button>
+                </form>
+                {% endif %}
+
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state" id="initialEmptyState">
+            <i class="fas fa-archive"></i>
+            <h3>No Archived Templates</h3>
+            <p>
+                {% if request.GET.category %}
+                    No archived templates in the selected category.
+                    <a href="{% url 'archived_templates' %}" class="clear-link">Clear filters</a>
+                {% else %}
+                    No archived templates have been assigned to you yet.
+                {% endif %}
+            </p>
+            <a href="{% url 'existing_template' %}" class="btn-upload">
+                <i class="fas fa-folder-open"></i>
+                View Active Templates
+            </a>
+        </div>
+        {% endfor %}
+
+        <div class="empty-state" id="noSearchResults" style="display:none;">
+            <i class="fas fa-search"></i>
+            <h3>No Matching Archived Templates</h3>
+            <p>No archived templates found matching "<span id="searchQuery"></span>"</p>
+            <button class="clear-search-btn" id="clearSearchBtn">
+                <i class="fas fa-times"></i> Clear
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/archived_templates.js' %}"></script>
+{% endblock %}

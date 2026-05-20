@@ -1,0 +1,780 @@
+{% extends 'base.html' %}
+
+{% load static %}
+{% load tz %}
+
+{% block title %}Merge History · Docu-Weave{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mailapp/css/merge_history.css' %}">
+<style>
+    .back-arrow {
+        position: fixed;
+        top: 80px;
+        left: 30px;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border: 1px solid rgba(126, 107, 86, 0.15);
+        border-radius: 12px;
+        color: #7E6B56;
+        text-decoration: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        transition: all 0.2s;
+        z-index: 1000;
+    }
+    .back-arrow:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateX(-3px);
+    }
+    .header-top-bar {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding: 0;
+    }
+    .history-wrapper {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 10px 20px 40px;
+        animation: fadeInUp 0.45s ease-out;
+    }
+    .history-container {
+        margin-left: 60px;
+        background: #FFFFFF;
+        border-radius: 1.75rem;
+        border: 1px solid rgba(126, 107, 86, 0.08);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+    .live-search-info {
+        font-size: 11px;
+        color: var(--brown-text-light);
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .live-search-info i { font-size: 10px; }
+    .filter-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--brown-bg-light);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        color: var(--brown-primary);
+    }
+    .highlight-match {
+        background-color: rgba(126, 107, 86, 0.2);
+        font-weight: 600;
+        padding: 0 2px;
+        border-radius: 3px;
+    }
+
+    /* File info row - flex layout for same line */
+    .file-info-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .file-name-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    /* Next template badges - inline with file name */
+    .next-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .next-badge.success {
+        background: rgba(39,174,96,0.12);
+        color: #1e8449;
+    }
+    .next-badge.pending {
+        background: rgba(243,156,18,0.1);
+        color: #b7770d;
+    }
+    .next-badge i { font-size: 8px; }
+    
+    .group-badge-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        background: rgba(126,107,86,0.1);
+        color: #7E6B56;
+        border-radius: 20px;
+        padding: 2px 8px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .group-badge-row i { font-size: 9px; }
+
+    /* File details - keep template name below */
+    .file-template {
+        font-size: 11px;
+        color: var(--brown-text-light);
+        margin-top: 4px;
+    }
+
+    /* Next Template button - consistent with action buttons */
+    .next-template-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(126,107,86,0.08);
+        color: #7E6B56;
+        border: none;
+        border-radius: 0.6rem;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+    .next-template-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    .next-template-btn i { font-size: 11px; }
+
+    /* Done state — already generated */
+    .next-template-done {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    /* Blocked state — not assigned to user */
+    .next-template-blocked {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+        cursor: not-allowed;
+        position: relative;
+    }
+    .next-template-blocked:hover {
+        background: rgba(192, 90, 74, 0.15);
+        color: #c05a4a;
+        transform: none;
+    }
+
+    /* Blocked badge */
+    .next-badge.blocked {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+        border: 1px solid rgba(192, 90, 74, 0.2);
+    }
+
+    /* Consistent action button styling */
+    .action-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 0.6rem;
+        border: none;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+        text-decoration: none;
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+    .action-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    
+    a.action-btn {
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+    }
+    a.action-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+    
+    .delete-btn {
+        background: rgba(192, 90, 74, 0.08);
+        color: #c05a4a;
+    }
+    .delete-btn:hover {
+        background: #c05a4a;
+        color: white;
+        transform: translateY(-1px);
+    }
+    .duplicate-btn {
+        background: rgba(90, 120, 192, 0.08);
+        color: #5a78c0;
+        border: 1px solid rgba(90, 120, 192, 0.2) !important;
+    }
+    .duplicate-btn:hover {
+        background: #5a78c0;
+        color: white;
+        transform: translateY(-1px);
+        border-color: #5a78c0 !important;
+    }
+    
+    .chain-btn {
+        background: rgba(126, 107, 86, 0.08);
+        color: #7E6B56;
+        border-radius: 0.6rem;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .chain-btn:hover {
+        background: #7E6B56;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    @media (max-width: 768px) {
+        .history-container { margin-left: 0; }
+        .back-arrow { position: fixed; top: 80px; left: 15px; width: 38px; height: 38px; }
+        .header-top-bar { justify-content: center; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-wrapper">
+    <div class="header-top-bar">
+        <a href="{% url 'existing_template' %}" class="back-arrow" title="Back to Templates">
+            <i class="fas fa-arrow-left"></i>
+        </a>
+        
+        <a href="{% url 'email_history' %}{% if template %}?template={{ template.id }}{% endif %}"
+           class="email-history-btn">
+            <i class="fas fa-envelope"></i>
+            <span>Email History</span>
+        </a>
+    </div>
+
+    <div class="history-container">
+        <!-- Header Section -->
+        <div class="header-section">
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="header-title">
+                        <div class="header-icon"><i class="fas fa-clock"></i></div>
+                        <h1 class="page-title">Merge History</h1>
+                    </div>
+                    {% if template %}
+                        <div class="template-badge">
+                            <i class="fas fa-file-alt"></i> {{ template.name }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="stats">
+                    <div class="stat-number">{{ total_files }}</div>
+                    <div class="stat-label">TOTAL FILES</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-card">
+            <div class="filters-header">
+                <i class="fas fa-sliders-h"></i>
+                <span>Filter History</span>
+            </div>
+            <div class="filters-body">
+                <div class="filter-row">
+                    <div class="filter-item">
+                        <label class="filter-label"><i class="fas fa-file-alt"></i> FILE NAME</label>
+                        <div class="search-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="fileNameSearch" name="file_search" class="filter-input"
+                                placeholder="Search by filename..." value="{{ file_search|default:'' }}">
+                            <span class="filter-clear" id="clearFileName" title="Clear">×</span>
+                        </div>
+                    </div>
+                    <div class="filter-item">
+                        <label class="filter-label"><i class="fas fa-tag"></i> FIELD</label>
+                        <div class="search-wrapper">
+                            <select name="search_field" class="filter-select" id="fieldSelect">
+                                <option value="">All Fields</option>
+                                {% for field in available_fields %}
+                                    <option value="{{ field }}" {% if search_field == field %}selected{% endif %}>{{ field }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-item">
+                        <label class="filter-label"><i class="fas fa-font"></i> VALUE</label>
+                        <div class="search-wrapper">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" name="search_value" class="filter-input"
+                                placeholder="Enter value..." value="{{ search_value|default:'' }}"
+                                id="valueInput" autocomplete="off">
+                            <span class="filter-clear" id="clearValue" title="Clear">×</span>
+                        </div>
+                        <div id="liveSearchInfo" class="live-search-info"></div>
+                    </div>
+                    <div class="filter-action">
+                        <button type="button" class="search-btn" id="applyFilters">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% if search_field and search_value or file_search %}
+                <div class="active-filters">
+                    <i class="fas fa-filter"></i>
+                    <span>Active filters:</span>
+                    {% if file_search %}
+                        <span class="filter-tag"><i class="fas fa-file-alt"></i> File: "{{ file_search }}"</span>
+                    {% endif %}
+                    {% if search_field and search_value %}
+                        <span class="filter-tag"><i class="fas fa-tag"></i> {{ search_field }}: "{{ search_value }}"</span>
+                    {% endif %}
+                    <a href="{% url 'merge_history' %}{% if template %}?template={{ template.id }}{% endif %}" class="clear-all-link">
+                        <i class="fas fa-times"></i> Clear all
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" id="message-{{ forloop.counter }}">
+                        <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Table -->
+        <div class="table-container" id="tableContainer">
+            {% if merged_docs %}
+                <div class="table-header" id="tableHeader">
+                    <span class="results-count" id="resultsCount">
+                        {{ merged_docs|length }} file{{ merged_docs|length|pluralize }} found
+                    </span>
+                </div>
+                <table class="history-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>FILE</th>
+                            <th>DATE & TIME</th>
+                            {% if request.user.is_staff %}<th>MERGED BY</th>{% endif %}
+                            <th>ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        {% for doc in merged_docs %}
+                            <tr class="file-row"
+                                data-doc-id="{{ doc.id }}"
+                                data-group-id="{{ doc.template_group_id }}"
+                                data-group-name="{{ doc.template_group_name }}"
+                                data-field-values='{{ doc.field_values_json|default:"[]" }}'
+                                data-filename="{{ doc.file.name|slice:'17:'|lower }}"
+                                data-template="{{ doc.template.name|lower }}">
+
+                                <!-- File Info -->
+                                <td>
+                                    <div class="file-info">
+                                        <div class="file-icon {% if doc.file.name|slice:'-4:' == '.zip' %}zip{% endif %}">
+                                            <i class="fas {% if doc.file.name|slice:'-4:' == '.zip' %}fa-file-archive{% else %}fa-file-word{% endif %}"></i>
+                                        </div>
+                                        <div class="file-details">
+                                            <!-- File name and badges on the same line -->
+                                            <div class="file-info-row">
+                                                <span class="file-name" title="{{ doc.file.name|slice:'17:' }}">
+                                                    {{ doc.file.name|slice:"17:" }}
+                                                </span>
+                                                
+                                                <!-- Group badge inline -->
+                                                {% if doc.template_group %}
+                                                    <span class="group-badge-row">
+                                                        <i class="fas fa-link"></i>
+                                                        {{ doc.template_group_name }}
+                                                    </span>
+                                                {% endif %}
+                                                
+                                                <!-- Next template status badge inline -->
+                                                {% if doc.has_generated_next %}
+                                                    <span class="next-badge success">
+                                                        <i class="fas fa-check-circle"></i>
+                                                        Next template generated
+                                                    </span>
+                                                {% elif doc.has_next_template %}
+                                                    {% if doc.next_template_blocked %}
+                                                        <span class="next-badge blocked" title="You don't have permission to access the next template">
+                                                            <i class="fas fa-lock"></i>
+                                                            Next template locked
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="next-badge pending">
+                                                            <i class="fas fa-arrow-right"></i>
+                                                            Next template pending
+                                                        </span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Template name below -->
+                                            <div class="file-template">
+                                                <i class="fas fa-level-down-alt"></i> {{ doc.template.name }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                 </div>
+
+                                <!-- Date & Time -->
+                                <td>
+                                    <div class="date-time">
+                                        <div>{{ doc.created_at|localtime|date:"M d, Y" }}</div>
+                                        <div class="time">{{ doc.created_at|localtime|date:"h:i A" }}</div>
+                                    </div>
+                                 </div>
+
+                                <!-- Merged By (admin only) -->
+                                {% if request.user.is_staff %}
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <i class="fas fa-user" style="color:#CBBAA8;font-size:11px;"></i>
+                                        <span style="font-size:12px;color:#5F5344;">
+                                            {{ doc.created_by.username|default:"—" }}
+                                        </span>
+                                    </div>
+                                 </div>
+                                {% endif %}
+
+                                <!-- Actions -->
+                                <td>
+                                    <div class="actions">
+                                        {% if doc.file.name|slice:"-4:" != '.zip' %}
+                                            <a href="{% url 'merge_history_detail' doc.id %}" class="action-btn" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <button class="action-btn preview-btn" title="Preview Document"
+                                                data-preview-url="{% url 'preview_merged_document' doc.id %}"
+                                                data-preview-name="{{ doc.file.name|slice:'17:' }}">
+                                                <i class="fas fa-file-word"></i>
+                                            </button>
+                                        {% endif %}
+                                        <button class="action-btn download-btn" title="Download"
+                                            onclick="openDownloadModal({{ doc.id }}, '{{ doc.file.name|slice:'-4:' }}')">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        {% if doc.file.name|slice:"-4:" != '.zip' %}
+                                            <a href="{% url 'send_document_email' doc.id %}" class="action-btn" title="Send Email">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if doc.file.name|slice:"-4:" != '.zip' %}
+                                            <a href="{% url 'duplicate_merge' doc.id %}"
+                                               class="action-btn duplicate-btn"
+                                               title="Duplicate Merge — open this document's fields pre-filled to generate a new one">
+                                                <i class="fas fa-copy"></i>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if doc.template_group %}
+                                            <a href="{% url 'doc_chain_history' doc.id %}"
+                                               class="action-btn chain-btn" title="View chain history for this document">
+                                                <i class="fas fa-link"></i>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if doc.has_next_template and doc.file.name|slice:"-4:" != '.zip' %}
+                                            {% if doc.has_generated_next %}
+                                                <span class="next-template-btn next-template-done" title="Next template already generated">
+                                                    <i class="fas fa-check"></i> Done
+                                                </span>
+                                            {% elif doc.next_template_blocked %}
+                                                <span class="next-template-btn next-template-blocked"
+                                                      title="You don't have permission to access the next template. Contact your admin.">
+                                                    <i class="fas fa-lock"></i> Next
+                                                </span>
+                                            {% else %}
+                                                <a href="{% url 'group_next_template' doc.template_group_id doc.id %}"
+                                                   class="next-template-btn" title="Generate next template in group: {{ doc.template_group_name }}">
+                                                    <i class="fas fa-arrow-right"></i> Next
+                                                </a>
+                                            {% endif %}
+                                        {% endif %}
+
+
+                                        <form method="POST" action="{% url 'delete_merged_document' doc.id %}" 
+                                            class="delete-form"
+                                            data-confirm="Delete this document permanently? This action cannot be undone">
+                                            {% csrf_token %}
+                                            <button type="submit" class="action-btn delete-btn" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                 </div>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div id="initialEmptyState" class="empty-state">
+                    <i class="fas fa-inbox empty-icon"></i>
+                    <h2 class="empty-title">
+                        {% if search_field and search_value or file_search %}No Matching Documents
+                        {% else %}No Documents Yet{% endif %}
+                    </h2>
+                    <p class="empty-text">
+                        {% if search_field and search_value or file_search %}
+                            No documents found matching your filters.
+                        {% elif template %}
+                            This template hasn't been used to generate any documents yet.
+                        {% else %}
+                            Start creating merged documents from your templates to see them here.
+                        {% endif %}
+                    </p>
+                    <a href="javascript:history.back()" class="btn-back-bottom">
+                        <i class="fas fa-arrow-left"></i> Go Back
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- No Results for Live Search -->
+        <div id="noResultsMessage" class="empty-state" style="display:none;">
+            <i class="fas fa-search"></i>
+            <h2 class="empty-title">No Matching Documents</h2>
+            <p class="empty-text" id="noResultsText">No documents found matching your search criteria.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Download Format Modal -->
+<div id="downloadModal" style="display:none;position:fixed;inset:0;z-index:2000;
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(3px);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:20px;padding:36px 32px 28px;width:340px;
+        max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);text-align:center;animation:modalPop 0.2s ease-out;">
+        <div style="width:52px;height:52px;border-radius:14px;background:rgba(126,107,86,0.1);
+            display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <i class="fas fa-download" style="font-size:20px;color:#7E6B56;"></i>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;color:#3B2F24;font-weight:600;">Download As</h3>
+        <p style="margin:0 0 24px;font-size:13px;color:#9E8C7C;">Choose the format you want to download</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-bottom:20px;">
+            <button id="dlDocxBtn" onclick="triggerDownload('docx')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-word" style="font-size:22px;color:#2B579A;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">Word (.docx)</span>
+            </button>
+            <button id="dlPdfBtn" onclick="triggerDownload('pdf')" style="flex:1;padding:14px 10px;
+                border-radius:12px;border:2px solid #D6C8B8;background:#fff;cursor:pointer;
+                transition:all 0.2s;display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <i class="fas fa-file-pdf" style="font-size:22px;color:#C0392B;"></i>
+                <span style="font-size:13px;font-weight:600;color:#3B2F24;">PDF (.pdf)</span>
+            </button>
+        </div>
+        <button onclick="closeDownloadModal()" style="background:none;border:none;color:#9E8C7C;
+            cursor:pointer;font-size:13px;padding:4px 12px;border-radius:8px;">Cancel</button>
+    </div>
+</div>
+
+<style>
+@keyframes modalPop { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+#dlDocxBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+#dlPdfBtn:hover{border-color:#7E6B56;background:#FAF7F4;}
+</style>
+
+<!-- Preview Modal -->
+<div id="previewModal" class="preview-modal-overlay">
+    <div class="preview-modal">
+        <div class="preview-modal-header">
+            <div class="preview-modal-title">
+                <i class="fas fa-file-word"></i>
+                <span id="previewModalTitle">Document Preview</span>
+            </div>
+            <button class="preview-modal-close" onclick="closePreview()" title="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="preview-modal-body">
+            <div id="previewLoading" class="preview-loading">
+                <i class="fas fa-spinner fa-pulse"></i>
+                <span>Loading preview...</span>
+            </div>
+            <iframe id="previewFrame" src="" frameborder="0"></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+    const applyFiltersBtn = document.getElementById('applyFilters');
+    const fileNameSearch  = document.getElementById('fileNameSearch');
+    const fieldSelect     = document.getElementById('fieldSelect');
+    const valueInput      = document.getElementById('valueInput');
+    const clearFileName   = document.getElementById('clearFileName');
+    const clearValue      = document.getElementById('clearValue');
+    const liveSearchInfo  = document.getElementById('liveSearchInfo');
+    const noResultsMessage= document.getElementById('noResultsMessage');
+    const resultsCountSpan= document.getElementById('resultsCount');
+    const tableBody       = document.getElementById('tableBody');
+    let liveSearchTimeout = null;
+
+    function getFieldValuesFromRow(row) {
+        try { return JSON.parse(row.getAttribute('data-field-values') || '[]'); }
+        catch(e) { return []; }
+    }
+
+    function getSearchableFieldText(row) {
+        return getFieldValuesFromRow(row).map(f => f.value || '').join(' ').toLowerCase();
+    }
+
+    function performLiveSearch() {
+        if (!tableBody) return;
+        const searchValue = valueInput.value.trim().toLowerCase();
+        const rows = document.querySelectorAll('#tableBody .file-row');
+        if (!searchValue) {
+            rows.forEach(r => r.style.display = '');
+            if (liveSearchInfo) liveSearchInfo.innerHTML = '';
+            if (noResultsMessage) noResultsMessage.style.display = 'none';
+            if (resultsCountSpan) resultsCountSpan.textContent = `${rows.length} file${rows.length!==1?'s':''} found`;
+            return;
+        }
+        const selectedField = fieldSelect.value;
+        let matchCount = 0;
+        rows.forEach(row => {
+            let matches = false;
+            if (selectedField) {
+                const fv = getFieldValuesFromRow(row);
+                matches = fv.some(f => f.name && f.name.toLowerCase()===selectedField.toLowerCase() && f.value && f.value.toLowerCase().includes(searchValue));
+            } else {
+                matches = getSearchableFieldText(row).includes(searchValue);
+            }
+            row.style.display = matches ? '' : 'none';
+            if (matches) matchCount++;
+        });
+        if (liveSearchInfo) {
+            liveSearchInfo.innerHTML = matchCount===0
+                ? `<i class="fas fa-info-circle"></i> No matches for "${escapeHtml(searchValue)}"`
+                : `<i class="fas fa-check-circle"></i> ${matchCount} match${matchCount!==1?'es':''} for "${escapeHtml(searchValue)}"`;
+            liveSearchInfo.style.color = matchCount===0 ? '#c05a4a' : '#7E6B56';
+        }
+        if (resultsCountSpan) resultsCountSpan.textContent = `${matchCount} file${matchCount!==1?'s':''} found`;
+        if (noResultsMessage) {
+            noResultsMessage.style.display = matchCount===0 ? 'block' : 'none';
+            const t = document.getElementById('noResultsText');
+            if (t) t.textContent = `No documents found with field values matching "${escapeHtml(searchValue)}"`;
+        }
+    }
+
+    function escapeHtml(str) {
+        return (str||'').replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]||m));
+    }
+
+    function applyFilters() {
+        const params = new URLSearchParams(window.location.search);
+        fileNameSearch.value ? params.set('file_search', fileNameSearch.value) : params.delete('file_search');
+        fieldSelect.value ? params.set('search_field', fieldSelect.value) : params.delete('search_field');
+        valueInput.value ? params.set('search_value', valueInput.value) : params.delete('search_value');
+        window.location.search = params.toString();
+    }
+
+    // Field value live search (inline only — not handled by external JS)
+    if (valueInput) valueInput.addEventListener('input', () => {
+        clearTimeout(liveSearchTimeout);
+        liveSearchTimeout = setTimeout(performLiveSearch, 300);
+    });
+    if (fieldSelect) fieldSelect.addEventListener('change', () => { if (valueInput.value.trim()) performLiveSearch(); });
+    // Apply button — server-side reload
+    if (applyFiltersBtn) applyFiltersBtn.addEventListener('click', applyFilters);
+    // Value field: Enter key triggers server search
+    if (valueInput) valueInput.addEventListener('keypress', e => { if (e.key==='Enter') { e.preventDefault(); applyFilters(); } });
+    // Clear value: reset live search
+    if (clearValue) clearValue.addEventListener('click', () => { valueInput.value=''; performLiveSearch(); if (liveSearchInfo) liveSearchInfo.innerHTML=''; });
+    // NOTE: fileNameSearch listeners are handled by merge_history.js (external)
+    // to avoid conflicts. It uses data-filename attribute for client-side filter.
+
+    // Preview modal
+    const previewModal   = document.getElementById('previewModal');
+    const previewFrame   = document.getElementById('previewFrame');
+    const previewLoading = document.getElementById('previewLoading');
+    const modalTitle     = document.getElementById('previewModalTitle');
+
+    function openPreview(url, name) {
+        previewModal.classList.add('active');
+        modalTitle.textContent = name || 'Document Preview';
+        previewLoading.style.display = 'flex';
+        previewFrame.style.display   = 'none';
+        previewFrame.onload = () => { previewLoading.style.display='none'; previewFrame.style.display='block'; };
+        previewFrame.src = url;
+    }
+    function closePreview() {
+        previewModal.classList.remove('active');
+        previewFrame.src = '';
+        previewLoading.style.display = 'flex';
+        previewFrame.style.display   = 'none';
+    }
+    document.querySelectorAll('.preview-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            openPreview(this.getAttribute('data-preview-url'), this.getAttribute('data-preview-name'));
+        });
+    });
+    if (previewModal) previewModal.addEventListener('click', e => { if (e.target===previewModal) closePreview(); });
+
+    // Download format modal
+    let _downloadDocId = null;
+    function openDownloadModal(docId, fileExt) {
+        _downloadDocId = docId;
+        document.getElementById('dlPdfBtn').style.display = fileExt==='.zip' ? 'none' : 'flex';
+        document.getElementById('downloadModal').style.display = 'flex';
+    }
+    function closeDownloadModal() {
+        document.getElementById('downloadModal').style.display = 'none';
+        _downloadDocId = null;
+    }
+    function triggerDownload(format) {
+        if (!_downloadDocId) return;
+        window.location.href = `/history/download/${_downloadDocId}/?format=${format}`;
+        closeDownloadModal();
+    }
+    document.getElementById('downloadModal').addEventListener('click', e => { if (e.target===document.getElementById('downloadModal')) closeDownloadModal(); });
+
+    // Auto-hide messages
+    document.querySelectorAll('.alert').forEach(msg => {
+        setTimeout(() => {
+            if (msg.parentNode) {
+                msg.style.opacity='0'; msg.style.transform='translateX(-10px)'; msg.style.transition='all 0.3s ease';
+                setTimeout(() => { if (msg.parentNode) msg.remove(); }, 300);
+            }
+        }, 4000);
+    });
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'mailapp/js/merge_history.js' %}"></script>
+{% endblock %}
